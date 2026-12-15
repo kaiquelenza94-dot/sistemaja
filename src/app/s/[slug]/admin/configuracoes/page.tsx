@@ -1,0 +1,43 @@
+import { getSystem, systemUrl } from "@/lib/tenant";
+import { saveBranding } from "@/lib/actions/admin";
+import Logo from "@/components/Logo";
+import PaymentsForm from "./PaymentsForm";
+
+export default async function Config({ params }: PageProps<"/s/[slug]/admin/configuracoes">) {
+  const s = await getSystem((await params).slug);
+  return (
+    <div className="space-y-6">
+      <div className="card">
+        <p className="text-sm text-slate-500">Link para divulgar</p>
+        <a href={systemUrl(s.slug)} target="_blank" className="font-semibold brand-text underline">{systemUrl(s.slug)}</a>
+      </div>
+
+      <form action={saveBranding} className="card grid gap-3 sm:grid-cols-2">
+        <input type="hidden" name="system_id" value={s.id} />
+        <h2 className="font-bold sm:col-span-2">Marca e contato</h2>
+        <div><label className="label">Nome</label><input name="name" defaultValue={s.name} required className="input" /></div>
+        <div><label className="label">Frase de destaque</label><input name="tagline" defaultValue={s.tagline ?? ""} className="input" /></div>
+        <div><label className="label">WhatsApp</label><input name="whatsapp" defaultValue={s.whatsapp ?? ""} placeholder="(11) 99999-9999" className="input" /></div>
+        <div><label className="label">Endereço</label><input name="address" defaultValue={s.address ?? ""} className="input" /></div>
+        <div><label className="label">Cor principal</label><input type="color" name="primary_color" defaultValue={s.primary_color} className="h-11 w-20 rounded-lg border border-slate-300" /></div>
+        <div className="flex items-center gap-3">
+          <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
+          <div><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" /></div>
+        </div>
+        <button className="btn sm:col-span-2">Salvar</button>
+      </form>
+
+      <div className="card">
+        <h2 className="font-bold">Receber pagamentos dos clientes</h2>
+        {s.payments_enabled ? (
+          <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. As mensalidades caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber as mensalidades dos seus clientes. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
+            <PaymentsForm systemId={s.id} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

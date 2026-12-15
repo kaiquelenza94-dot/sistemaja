@@ -1,0 +1,55 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+
+const ROOT = (process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000").toLowerCase();
+
+/** Descobre o sistema pelo endereço: barbearia.sistemaja.com.br -> "barbearia". */
+function tenantFromHost(host: string): string | null {
+  const h = host.toLowerCase();
+  if (h === ROOT || h === `www.${ROOT}`) return null;
+  if (h.endsWith(`.${ROOT}`)) {
+    const sub = h.slice(0, -(ROOT.length + 1));
+    return sub && !sub.includes(".") && sub !== "www" ? sub : null;
+  }
+  // Vercel preview ou domínio desconhecido: trata como raiz
+  return null;
+}
+
+export async function proxy(request: NextRequest) {
+  const host = request.headers.get("host") || "";
+  const tenant = tenantFromHost(host);
+  const url = request.nextUrl.clone();
+
+  const requestHeaders = new Headers(request.headers);
+  let response: NextResponse;
+  if (tenant && !url.pathname.startsWith("/s/") && !url.pathname.startsWith("/api/")) {
+    requestHeaders.set("x-tenant-host", tenant);
+    url.pathname = `/s/${tenant}${url.pathname === "/" ? "" : url.pathname}`;
+    response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
+  } else {
+    requestHeaders.delete("x-tenant-host");
+    response = NextResponse.next({ request: { headers: requestHeaders } });
+  }
+
+  // Renova a sessão do Supabase
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    {
+      cookies: {
+        getAll() {
+          return request.cookies.getAll();
+        },
+        setAll(toSet) {
+          toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+        },
+      },
+    },
+  );
+  await supabase.auth.getUser();
+  return response;
+}
+
+export const config = {
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+};

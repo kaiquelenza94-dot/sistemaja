@@ -1,0 +1,48 @@
+import { getSystem, tenantBase } from "@/lib/tenant";
+import { createClient } from "@/lib/supabase/server";
+import { savePlan, deletePlan } from "@/lib/actions/admin";
+import ConfirmButton from "@/components/ConfirmButton";
+import Link from "next/link";
+
+const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
+
+export default async function Planos({ params }: PageProps<"/s/[slug]/admin/planos">) {
+  const { slug } = await params;
+  const s = await getSystem(slug);
+  const base = await tenantBase(slug);
+  const supabase = await createClient();
+  const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).order("sort").order("price_cents");
+  const planForm = (p?: { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; active: boolean }) => (
+    <form action={savePlan} className="grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="system_id" value={s.id} />
+      {p && <input type="hidden" name="id" value={p.id} />}
+      <div><label className="label">Nome do plano</label><input name="name" defaultValue={p?.name} required className="input" /></div>
+      <div><label className="label">Preço mensal (R$)</label><input name="price" defaultValue={p ? money(p.price_cents) : ""} required className="input" /></div>
+      <div className="sm:col-span-2"><label className="label">Descrição curta</label><input name="description" defaultValue={p?.description ?? ""} className="input" /></div>
+      <div className="sm:col-span-2"><label className="label">Benefícios (um por linha)</label><textarea name="benefits" rows={3} defaultValue={((p?.benefits as string[]) ?? []).join("\n")} className="input" /></div>
+      <div className="flex items-end gap-2">
+        <select name="active" defaultValue={p?.active === false ? "off" : "on"} className="input"><option value="on">À venda</option><option value="off">Pausado</option></select>
+        <button className="btn shrink-0">{p ? "Salvar" : "Criar plano"}</button>
+      </div>
+    </form>
+  );
+  return (
+    <div className="space-y-4">
+      {!s.payments_enabled && (
+        <div className="card border-amber-200 bg-amber-50 text-sm text-amber-800">
+          Para receber as mensalidades online, ative os pagamentos em <Link href={`${base}/admin/configuracoes`} className="underline">Configurações</Link>.
+        </div>
+      )}
+      <div className="card"><h2 className="mb-3 font-bold">Novo plano mensal</h2>{planForm()}</div>
+      {plans?.map((p) => (
+        <div key={p.id} className="card space-y-2">
+          {planForm(p)}
+          <form action={deletePlan} className="text-right">
+            <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
+            <ConfirmButton message={`Apagar o plano "${p.name}"?`}>Apagar plano</ConfirmButton>
+          </form>
+        </div>
+      ))}
+    </div>
+  );
+}

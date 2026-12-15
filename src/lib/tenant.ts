@@ -1,0 +1,35 @@
+import { headers } from "next/headers";
+import { notFound } from "next/navigation";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+
+export type System = {
+  id: string; owner_id: string; niche_slug: string; name: string; slug: string; tagline: string | null;
+  logo_url: string | null; logo_svg: string | null; primary_color: string; whatsapp: string | null;
+  address: string | null; payments_enabled: boolean; active: boolean;
+};
+
+export const getSystem = cache(async (slug: string) => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("systems").select("*").eq("slug", slug).maybeSingle();
+  if (!data) notFound();
+  return data as System;
+});
+
+/** Prefixo dos links: "" no subdomínio próprio, "/s/slug" no endereço da plataforma. */
+export async function tenantBase(slug: string) {
+  const h = await headers();
+  return h.get("x-tenant-host") === slug ? "" : `/s/${slug}`;
+}
+
+export function rootUrl(path = "") {
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
+  const proto = root.startsWith("localhost") ? "http" : "https";
+  return `${proto}://${root}${path}`;
+}
+
+export function systemUrl(slug: string) {
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
+  if (root.startsWith("localhost")) return `http://${root}/s/${slug}`;
+  return `https://${slug}.${root}`;
+}

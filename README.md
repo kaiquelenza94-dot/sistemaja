@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SistemaJá
 
-## Getting Started
+Plataforma por assinatura onde cada assinante escolhe um nicho (barbearia, salão, estética, banho e tosa, manicure, personal trainer),
+coloca nome e logo (ou gera com IA) e recebe um sistema white-label com:
 
-First, run the development server:
+- **Site do cliente**: serviços, planos mensais, agendamento online e área "Minha conta".
+- **Painel do administrador**: agenda do dia, serviços, equipe e horários, planos, clientes, marca e pagamentos.
 
+Você (dono da plataforma) cobra os assinantes pelo Asaas; cada assinante ganha uma subconta Asaas e recebe dos clientes dele.
+
+## Tecnologia
+Next.js 16 · Supabase (banco, login, arquivos) · Asaas (Pix, boleto, cartão) · Claude (nomes e logos, opcional) · Vercel.
+
+## Rodar localmente
 ```bash
+cp .env.example .env.local   # preencha as chaves
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
+Sem domínio, cada sistema abre em `http://localhost:3000/s/<endereco>`. Em produção, em `https://<endereco>.SEU_DOMINIO`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Variáveis de ambiente
+| Nome | O que é |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Projeto Supabase (chave pública) |
+| `SUPABASE_SECRET_KEY` | Chave secreta do Supabase (só no servidor: webhooks e Asaas) |
+| `NEXT_PUBLIC_ROOT_DOMAIN` | Domínio raiz, ex.: `sistemaja.com.br` |
+| `ASAAS_API_URL` | `https://api-sandbox.asaas.com/v3` (teste) ou `https://api.asaas.com/v3` |
+| `ASAAS_API_KEY` | Chave da sua conta Asaas |
+| `ASAAS_WEBHOOK_TOKEN` | Senha que você inventa e cadastra no webhook do Asaas |
+| `ANTHROPIC_API_KEY` | Opcional: gera nomes e logos com IA |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Colocar no ar (Vercel)
+1. Importe o repositório na Vercel e cadastre as variáveis acima.
+2. Em Domains, adicione `SEU_DOMINIO` e `*.SEU_DOMINIO` (subdomínio curinga para os sistemas).
+3. No Supabase: Authentication > URL Configuration > Site URL = `https://SEU_DOMINIO` e Redirect URLs = `https://*.SEU_DOMINIO/**`.
+4. No Asaas: Integrações > Webhooks > URL `https://SEU_DOMINIO/api/asaas/webhook` com o token de `ASAAS_WEBHOOK_TOKEN`.
+5. Para virar dono da plataforma: `update profiles set is_platform_owner = true where id = '<seu id>'`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Estrutura
+- `src/app/page.tsx`: página de vendas · `src/app/painel`: área do assinante · `src/app/admin`: painel do dono
+- `src/app/s/[slug]`: sistema gerado (site do cliente, agendamento, minha conta, admin)
+- `src/proxy.ts`: direciona `slug.dominio` para `/s/slug`
+- `supabase/migrations`: banco de dados (tabelas, segurança RLS, funções de agendamento)
