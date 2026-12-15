@@ -25,6 +25,7 @@ Sem domínio, cada sistema abre em `http://localhost:3000/s/<endereco>`. Em prod
 | `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Projeto Supabase (chave pública) |
 | `SUPABASE_SECRET_KEY` | Chave secreta do Supabase (só no servidor: webhooks e Asaas) |
 | `NEXT_PUBLIC_ROOT_DOMAIN` | Domínio raiz, ex.: `sistemaja.com.br` |
+| `NEXT_PUBLIC_WILDCARD_SUBDOMAINS` | `true` só quando o domínio próprio e o curinga estiverem prontos; senão os sistemas abrem em `/s/endereco` |
 | `ASAAS_API_URL` | `https://api-sandbox.asaas.com/v3` (teste) ou `https://api.asaas.com/v3` |
 | `ASAAS_API_KEY` | Chave da sua conta Asaas |
 | `ASAAS_WEBHOOK_TOKEN` | Senha que você inventa e cadastra no webhook do Asaas |

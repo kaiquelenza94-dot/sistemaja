@@ -26,5 +26,5 @@ export default async function NovoPage() {
     color: (n.defaults as { color?: string }).color ?? "#7c3aed",
     tagline: (n.defaults as { tagline?: string }).tagline ?? "",
   }));
-  return <NovoSistemaWizard niches={list} root={process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000"} />;
+  return <NovoSistemaWizard niches={list} root={process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000"} wildcard={process.env.NEXT_PUBLIC_WILDCARD_SUBDOMAINS === "true"} />;
 }

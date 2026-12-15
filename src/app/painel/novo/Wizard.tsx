@@ -17,7 +17,7 @@ function monogram(name: string, color: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect x="4" y="4" width="112" height="112" rx="28" fill="${color}"/><text x="60" y="61" dominant-baseline="central" text-anchor="middle" font-family="Arial" font-weight="700" font-size="44" fill="#fff">${ini}</text></svg>`;
 }
 
-export default function NovoSistemaWizard({ niches, root }: { niches: Niche[]; root: string }) {
+export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: Niche[]; root: string; wildcard: boolean }) {
   const [step, setStep] = useState(1);
   const [niche, setNiche] = useState<Niche | null>(null);
   const [name, setName] = useState("");
@@ -57,7 +57,7 @@ export default function NovoSistemaWizard({ niches, root }: { niches: Niche[]; r
   }
 
   const previewSvg = logoSvg || (name ? monogram(name, color) : "");
-  const address = root.startsWith("localhost") ? `${root}/s/${slug || "seu-negocio"}` : `${slug || "seu-negocio"}.${root}`;
+  const address = wildcard ? `${slug || "seu-negocio"}.${root}` : `${root}/s/${slug || "seu-negocio"}`;
 
   return (
     <div className="mx-auto max-w-3xl" style={{ ["--brand" as string]: color }}>

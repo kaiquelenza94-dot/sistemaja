@@ -30,6 +30,8 @@ export function rootUrl(path = "") {
 
 export function systemUrl(slug: string) {
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "localhost:3000";
-  if (root.startsWith("localhost")) return `http://${root}/s/${slug}`;
-  return `https://${slug}.${root}`;
+  const proto = root.startsWith("localhost") ? "http" : "https";
+  // Subdomínio por sistema só funciona com domínio próprio + curinga configurado na Vercel
+  if (process.env.NEXT_PUBLIC_WILDCARD_SUBDOMAINS === "true") return `${proto}://${slug}.${root}`;
+  return `${proto}://${root}/s/${slug}`;
 }
