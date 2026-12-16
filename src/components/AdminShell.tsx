@@ -81,7 +81,7 @@ export default function AdminShell({
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
         {logo}
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">{systemName}</p>
+          <p className="truncate text-sm font-bold text-slate-900">{systemName === "SistemaJá" ? <>Sistema<span className="brand-text">Já</span></> : systemName}</p>
           <p className="text-xs text-slate-400">{subtitle}</p>
         </div>
       </div>
