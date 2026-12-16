@@ -108,7 +108,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className={`${dark ? "tema-escuro " : ""}fixed inset-0 z-50 flex bg-slate-50`}>
+    <div className={`tema-escuro fixed inset-0 z-50 flex bg-slate-50`}>
       <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
