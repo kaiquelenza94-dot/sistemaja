@@ -1,27 +1,30 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
+import AdminShell from "@/components/AdminShell";
 
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
   const { supabase, user } = await getUser();
   if (!user) redirect("/entrar?next=/painel");
   const { data: profile } = await supabase.from("profiles").select("full_name,is_platform_owner").eq("id", user.id).single();
+  const items = [
+    { href: "/painel", label: "Meus sistemas", icon: "dash", group: "Menu", exact: true },
+    { href: "/painel/novo", label: "Criar sistema", icon: "plus", group: "Menu" },
+    { href: "/painel/assinatura", label: "Assinatura", icon: "card", group: "Conta" },
+    ...(profile?.is_platform_owner ? [{ href: "/admin", label: "Painel do dono", icon: "shield", group: "Plataforma" }] : []),
+  ];
   return (
-    <div className="flex flex-1 flex-col">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <Link href="/painel" className="text-lg font-extrabold">Sistema<span className="brand-text">Já</span></Link>
-          <nav className="flex items-center gap-4 text-sm">
-            <Link href="/painel">Meus sistemas</Link>
-            <Link href="/painel/assinatura">Assinatura</Link>
-            {profile?.is_platform_owner && <Link href="/admin" className="font-semibold brand-text">Dono</Link>}
-            <span className="hidden text-slate-500 sm:inline">{profile?.full_name || user.email}</span>
-            <form action={signOut}><input type="hidden" name="next" value="/" /><button className="text-slate-500 hover:text-slate-900">Sair</button></form>
-          </nav>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
-    </div>
+    <AdminShell
+      dark
+      systemName="SistemaJá"
+      subtitle="Área do assinante"
+      logo={<div className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold text-white">SJ</div>}
+      items={items}
+      tip={{ title: "Venda por mensalidade", text: "Crie um sistema novo e revenda para seus clientes.", href: "/painel/novo", label: "Criar sistema", icon: "plus" }}
+      userName={(profile?.full_name || user.email || "Assinante").split(" ")[0]}
+      userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value="/" /><button className="hover:underline">Sair</button></form>}
+    >
+      {children}
+    </AdminShell>
   );
 }

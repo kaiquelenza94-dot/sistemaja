@@ -25,3 +25,96 @@ export function sanitizeSvg(svg: string): string | null {
 export function svgDataUrl(svg: string) {
   return `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`;
 }
+
+// ---------------------------------------------------------------------------
+// Logos profissionais prontas: símbolo do nicho + moldura + paleta curada.
+// ---------------------------------------------------------------------------
+
+type Glyph = { body: string; fill?: boolean };
+
+/** Símbolos desenhados numa grade de 48x48 (traço arredondado). */
+const GLYPHS: Record<string, Glyph[]> = {
+  barbearia: [
+    { body: '<circle cx="14" cy="36" r="5.5"/><circle cx="34" cy="36" r="5.5"/><path d="M17.5 32L35 7M30.5 32L13 7"/>' },
+    { body: '<rect x="16" y="5" width="16" height="38" rx="8"/><path d="M16 15l16-6M16 25l16-6M16 35l16-6"/>' },
+  ],
+  salao: [
+    { body: '<path d="M24 5c1.6 11 4.4 14 15 15.5-10.6 1.5-13.4 4.5-15 15.5-1.6-11-4.4-14-15-15.5C19.600 19 22.400 16 24 5z"/><path d="M38 33l1.200 3.800L43 38l-3.800 1.200L38 43l-1.200-3.800L33 38l3.800-1.200z"/>', fill: true },
+    { body: '<circle cx="24" cy="19" r="13"/><path d="M24 32v11M18 43h12"/><path d="M17 15a8 8 0 0 1 6-5"/>' },
+  ],
+  estetica: [
+    { body: '<path d="M24 42C11 36 8 22 12 9c9 2 15 9 12 33z"/><path d="M24 42c13-6 16-20 12-33-9 2-15 9-12 33z"/>' },
+    { body: '<path d="M24 5C16 17 11 24 11 31a13 13 0 0 0 26 0c0-7-5-14-13-26z"/><path d="M18 32a6 6 0 0 0 6 6"/>' },
+  ],
+  petshop: [
+    { body: '<ellipse cx="24" cy="32" rx="10" ry="8"/><circle cx="9.500" cy="22" r="4.200"/><circle cx="18.500" cy="12" r="4.200"/><circle cx="29.500" cy="12" r="4.200"/><circle cx="38.500" cy="22" r="4.200"/>', fill: true },
+    { body: '<path d="M24 41S7 31 7 19a8.500 8.500 0 0 1 17-2 8.500 8.500 0 0 1 17 2c0 12-17 22-17 22z"/>' },
+  ],
+  manicure: [
+    { body: '<rect x="14" y="22" width="20" height="21" rx="5"/><rect x="19.500" y="6" width="9" height="16" rx="2.500"/><path d="M14 30h20"/>' },
+    { body: '<path d="M10 17l6-9h16l6 9-14 24z"/><path d="M10 17h28M18 17l6 24 6-24M16 8l8 9 8-9"/>' },
+  ],
+  personal: [
+    { body: '<path d="M6 18v12M12 13v22M36 13v22M42 18v12M12 24h24"/>' },
+    { body: '<path d="M27 4L10 27h13l-2 17 17-24H25z"/>', fill: true },
+  ],
+};
+
+/** Paletas [cor principal escura, cor de destaque clara], escolhidas à mão por nicho. */
+const PALETTES: Record<string, [string, string][]> = {
+  barbearia: [["#161b26", "#c9a24b"], ["#1e3a5f", "#e8c27a"], ["#3a1f14", "#d9a066"]],
+  salao: [["#7a1646", "#f6c6d8"], ["#4c1d95", "#f0b6fb"], ["#8a2a4c", "#ffd9e6"]],
+  estetica: [["#0f5a54", "#a7f0d6"], ["#3a5a14", "#dcf7a1"], ["#8a4f4f", "#f8d9d0"]],
+  petshop: [["#b8400c", "#ffd9b3"], ["#075985", "#bfe7fb"], ["#166534", "#c4f3d2"]],
+  manicure: [["#a31458", "#fde0ee"], ["#5b21b6", "#ece4ff"], ["#8a3412", "#ffe7cf"]],
+  personal: [["#14532d", "#bdf5cf"], ["#151922", "#ff8a2b"], ["#1e40af", "#c4dcff"]],
+};
+
+function shade(hex: string, amt: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v + (amt < 0 ? v * amt : (255 - v) * amt))));
+  const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+}
+
+function glyphSvg(g: Glyph, color: string, size: number) {
+  const s = size / 48;
+  const attrs = g.fill ? `fill="${color}" stroke="${color}" stroke-width="2"` : `fill="none" stroke="${color}" stroke-width="3.200"`;
+  return `<g transform="translate(${60 - size / 2} ${60 - size / 2}) scale(${s})" ${attrs} stroke-linecap="round" stroke-linejoin="round">${g.body}</g>`;
+}
+
+export type LogoOption = { svg: string; color: string; label: string };
+
+/** Seis opções de logo profissionais para o nicho. Não depende de IA nem de rede. */
+export function brandLogos(niche: string, name: string): LogoOption[] {
+  const glyphs = GLYPHS[niche] ?? GLYPHS.barbearia;
+  const pals = PALETTES[niche] ?? PALETTES.barbearia;
+  const words = name.trim().split(/\s+/).filter((w) => !/^(da|de|do|das|dos|e|&)$/i.test(w));
+  const initial = (words[0]?.[0] ?? "S").toUpperCase().replace(/[^A-Z0-9À-Ú]/g, "S");
+  const wrap = (inner: string, defs = "") =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${defs ? `<defs>${defs}</defs>` : ""}${inner}</svg>`;
+  const grad = (id: string, a: string, b: string) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+
+  const out: LogoOption[] = [];
+  for (let k = 0; k < 6; k++) {
+    const [c1, c2] = pals[k % 3];
+    const g = glyphs[k < 3 ? 0 : 1] ?? glyphs[0];
+    let svg = "";
+    let label = "";
+    if (k === 0 || k === 3) {
+      label = "Quadrado moderno";
+      svg = wrap(`<rect x="4" y="4" width="112" height="112" rx="30" fill="url(#g${k})"/><rect x="11" y="11" width="98" height="98" rx="24" fill="none" stroke="${c2}" stroke-opacity=".45" stroke-width="2"/>${glyphSvg(g, "#ffffff", 62)}`, grad(`g${k}`, shade(c1, 0.12), shade(c1, -0.35)));
+    } else if (k === 1 || k === 4) {
+      label = "Anel elegante";
+      svg = wrap(`<circle cx="60" cy="60" r="56" fill="${c1}"/><circle cx="60" cy="60" r="48" fill="none" stroke="${c2}" stroke-width="3"/><circle cx="60" cy="60" r="43" fill="none" stroke="${c2}" stroke-opacity=".35" stroke-width="1.500"/>${glyphSvg(g, c2, 54)}`);
+    } else if (k === 2) {
+      label = "Brasão";
+      svg = wrap(`<path d="M60 4l47 17v36c0 30-20 49-47 59C33 106 13 87 13 57V21z" fill="url(#g2)"/><path d="M60 13l39 14v30c0 25-16 41-39 50C37 98 21 82 21 57V27z" fill="none" stroke="${c2}" stroke-width="2.500"/>${glyphSvg(g, c2, 50)}`, grad("g2", shade(c1, 0.1), shade(c1, -0.4)));
+    } else if (k === 5) {
+      label = "Monograma";
+      svg = wrap(`<circle cx="60" cy="60" r="56" fill="${shade(c2, 0.55)}"/><circle cx="60" cy="60" r="50" fill="none" stroke="${c1}" stroke-width="3"/><circle cx="60" cy="60" r="44" fill="none" stroke="${c1}" stroke-opacity=".4" stroke-width="1.500"/><text x="60" y="62" dominant-baseline="central" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="56" fill="${c1}">${initial}</text>`);
+    }
+    out.push({ svg, color: c1, label });
+  }
+  return out;
+}

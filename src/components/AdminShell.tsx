@@ -3,7 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-type Item = { href: string; label: string; icon: string; group: string };
+export type ShellItem = { href: string; label: string; icon: string; group: string; exact?: boolean };
+type Tip = { title: string; text: string; href: string; label: string; icon?: string; external?: boolean };
 
 const ICONS: Record<string, string> = {
   dash: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
@@ -16,6 +17,12 @@ const ICONS: Record<string, string> = {
   clientes: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   config: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
   site: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  home: "M3 12l9-9 9 9M5 10v10h14V10M10 20v-6h4v6",
+  plus: "M12 5v14M5 12h14",
+  card: "M3 6h18v12H3zM3 10h18M7 15h3",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3",
   menu: "M4 6h16M4 12h16M4 18h16",
   voltar: "M15 18l-6-6 6-6",
 };
@@ -29,15 +36,17 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  base, systemName, logo, items, backHref, userLabel, todayCount, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, dark, children,
 }: {
-  base: string; systemName: string; logo: React.ReactNode; items: Item[]; backHref?: string; userLabel: string; todayCount: number; children: React.ReactNode;
+  systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
+  search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
+  userName: string; userSub?: React.ReactNode; dark?: boolean; children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const root = `${base}/admin`;
-  const isActive = (href: string) => (href === root ? path === root : path.startsWith(href));
-  const current = items.find((i) => isActive(i.href));
+  const clean = (s: string) => (s.length > 1 ? s.replace(/\/$/, "") : s) || "/";
+  const isActive = (i: ShellItem) => (i.exact ? clean(path) === clean(i.href || "/") : path.startsWith(i.href));
+  const current = items.find(isActive);
   const groups = Array.from(new Set(items.map((i) => i.group)));
 
   const nav = (
@@ -47,11 +56,11 @@ export default function AdminShell({
           <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g}</p>
           <ul className="space-y-1">
             {items.filter((i) => i.group === g).map((i) => {
-              const on = isActive(i.href);
+              const on = isActive(i);
               return (
                 <li key={i.href}>
                   <Link
-                    href={i.href}
+                    href={i.href || "/"}
                     onClick={() => setOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${on ? "brand-grad text-white shadow-md" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
@@ -73,23 +82,25 @@ export default function AdminShell({
         {logo}
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-slate-900">{systemName}</p>
-          <p className="text-xs text-slate-400">Painel de gestão</p>
+          <p className="text-xs text-slate-400">{subtitle}</p>
         </div>
       </div>
       {nav}
       <div className="space-y-3 p-3">
-        <div className="brand-soft rounded-2xl p-4 text-center">
-          <p className="text-sm font-bold text-slate-900">Seu site de agendamento</p>
-          <p className="mt-1 text-xs text-slate-500">Veja como seus clientes enxergam o sistema.</p>
-          <Link href={base || "/"} className="brand-grad mt-3 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white">
-            <Icon name="site" className="h-4 w-4" /> Abrir site
-          </Link>
-        </div>
+        {tip && (
+          <div className="brand-soft rounded-2xl p-4 text-center">
+            <p className="text-sm font-bold text-slate-900">{tip.title}</p>
+            <p className="mt-1 text-xs text-slate-500">{tip.text}</p>
+            <a href={tip.href || "/"} target={tip.external ? "_blank" : undefined} className="brand-grad mt-3 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white">
+              <Icon name={tip.icon ?? "site"} className="h-4 w-4" /> {tip.label}
+            </a>
+          </div>
+        )}
         <div className="flex items-center gap-3 rounded-2xl border border-slate-200 p-2.5">
-          <div className="brand-grad flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white">{userLabel[0]?.toUpperCase() ?? "A"}</div>
+          <div className="brand-grad flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white">{userName[0]?.toUpperCase() ?? "A"}</div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-900">{userLabel}</p>
-            {backHref ? <a href={backHref} className="text-xs text-slate-500 hover:underline">← Meus sistemas</a> : <p className="text-xs text-slate-400">Administrador</p>}
+            <p className="truncate text-sm font-semibold text-slate-900">{userName}</p>
+            <div className="text-xs text-slate-500">{userSub}</div>
           </div>
         </div>
       </div>
@@ -97,7 +108,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-slate-50">
+    <div className={`${dark ? "tema-escuro " : ""}fixed inset-0 z-50 flex bg-slate-50`}>
       <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -111,16 +122,20 @@ export default function AdminShell({
             <button onClick={() => setOpen(true)} className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 lg:hidden" aria-label="Abrir menu">
               <Icon name="menu" />
             </button>
-            <form action={`${base}/admin/clientes`} className="relative hidden max-w-md flex-1 sm:block">
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><Icon name="search" className="h-[18px] w-[18px]" /></span>
-              <input name="q" placeholder="Buscar clientes..." className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
-            </form>
+            {search && (
+              <form action={search.action} className="relative hidden max-w-md flex-1 sm:block">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><Icon name="search" className="h-[18px] w-[18px]" /></span>
+                <input name="q" placeholder={search.placeholder} className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
+              </form>
+            )}
             <h1 className="text-lg font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
           </div>
-          <Link href={`${base}/admin/agenda`} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Agendamentos de hoje">
-            <Icon name="bell" />
-            {todayCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{todayCount}</span>}
-          </Link>
+          {bell && (
+            <Link href={bell.href} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Avisos">
+              <Icon name="bell" />
+              {bell.count > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{bell.count}</span>}
+            </Link>
+          )}
         </header>
         <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
           <div className="mx-auto max-w-6xl">

@@ -16,17 +16,29 @@ const STATUS: Record<string, [string, string]> = {
 export default async function PainelPage({ searchParams }: PageProps<"/painel">) {
   const sp = await searchParams;
   const { supabase, user } = await getUser();
-  const [{ data: systems }, { data: sub }, { data: limit }] = await Promise.all([
+  const [{ data: systems }, { data: sub }, { data: limit }, { data: profile }] = await Promise.all([
     supabase.from("systems").select("*, niches(name,icon)").eq("owner_id", user!.id).order("created_at"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name,max_systems)").eq("user_id", user!.id).maybeSingle(),
     supabase.rpc("my_system_limit"),
+    supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
   ]);
   const count = systems?.length ?? 0;
   const canCreate = count < (limit ?? 0);
   const trialExpired = sub?.status === "trial" && new Date(sub.trial_ends_at) < new Date();
 
+  const first = (profile?.full_name || user!.email || "").split(" ")[0].split("@")[0];
   return (
     <div className="space-y-6">
+      <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7">
+        <h2 className="text-3xl font-bold tracking-tight text-slate-900">Olá, {first}! 👋</h2>
+        <p className="mt-2 max-w-md text-slate-600">Crie sistemas para vários nichos e revenda por mensalidade. Cada um já vem com painel de gestão e site para os clientes.</p>
+        {canCreate && <Link href="/painel/novo" className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--brand-d,var(--brand))] px-5 py-2.5 text-sm font-semibold brand-text">Criar novo sistema →</Link>}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[["Sistemas criados", String(count), `de ${sub?.platform_plans?.max_systems ?? 0} no seu plano`], ["Plano", sub?.platform_plans?.name ?? "Sem plano", sub ? (trialExpired ? "Teste encerrado" : STATUS[sub.status]?.[0] ?? "") : "Comece o teste grátis"], ["Teste grátis até", sub?.trial_ends_at ? new Date(sub.trial_ends_at).toLocaleDateString("pt-BR") : "—", "7 dias para experimentar"]].map(([l, v, h]) => (
+          <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-bold text-slate-900">{v}</p><p className="text-xs text-slate-400">{h}</p></div>
+        ))}
+      </div>
       {sp.criado && (
         <div className="card border-green-200 bg-green-50 text-green-800">
           🎉 Seu sistema foi criado! Abra o painel dele para ajustar serviços, horários e preços, e depois divulgue o link.
@@ -55,7 +67,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
       )}
 
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Meus sistemas</h1>
+        <h2 className="text-xl font-bold">Seus sistemas</h2>
         {canCreate ? <Link href="/painel/novo" className="btn">+ Criar sistema</Link>
           : sub && <Link href="/painel/assinatura" className="btn-outline">Fazer upgrade para criar mais</Link>}
       </div>

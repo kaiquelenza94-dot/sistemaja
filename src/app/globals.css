@@ -45,3 +45,35 @@ body {
 .brand-soft-2 { background: color-mix(in srgb, var(--brand) 18%, white); }
 .brand-grad { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 60%, #000)); }
 .hero-grad { background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 14%, white) 0%, color-mix(in srgb, var(--brand) 5%, white) 60%, #fff 100%); }
+
+/* Tema escuro azul-marinho (painel de quem assina, dono e site dos clientes) */
+.tema-escuro {
+  --brand-d: color-mix(in srgb, var(--brand) 68%, #fff);
+  background: #0e1424;
+  color: #e2e8f0;
+}
+.tema-escuro .bg-slate-50 { background-color: #0e1424; }
+.tema-escuro .bg-white { background-color: #172038; }
+.tema-escuro .bg-slate-100, .tema-escuro .hover\:bg-slate-100:hover, .tema-escuro .hover\:bg-slate-50:hover { background-color: #222d4a; }
+.tema-escuro .border-slate-100, .tema-escuro .border-slate-200, .tema-escuro .border-slate-300 { border-color: #29365a; }
+.tema-escuro .divide-slate-100 > * { border-color: #29365a; }
+.tema-escuro .text-slate-900, .tema-escuro .text-slate-800 { color: #f1f5f9; }
+.tema-escuro .text-slate-700, .tema-escuro .text-slate-600 { color: #cbd5e1; }
+.tema-escuro .text-slate-500 { color: #9aa7c2; }
+.tema-escuro .text-slate-400 { color: #7f8dab; }
+.tema-escuro .hover\:text-slate-900:hover { color: #fff; }
+.tema-escuro .card { background: #172038; border-color: #29365a; box-shadow: 0 1px 3px #0006; }
+.tema-escuro .input { background: #101830; border-color: #34436b; color: #f1f5f9; }
+.tema-escuro .input:focus { border-color: var(--brand-d); }
+.tema-escuro .btn-outline { background: #172038; border-color: #34436b; color: #e2e8f0; }
+.tema-escuro .btn-outline:hover { background: #222d4a; }
+.tema-escuro .label { color: #cbd5e1; }
+.tema-escuro .brand-text { color: var(--brand-d); }
+.tema-escuro .brand-soft { background: color-mix(in srgb, var(--brand-d) 16%, #172038); }
+.tema-escuro .brand-grad { background: linear-gradient(135deg, var(--brand-d), var(--brand)); }
+.tema-escuro .hero-grad { background: linear-gradient(120deg, color-mix(in srgb, var(--brand-d) 22%, #172038), #172038 70%); }
+.tema-escuro thead { background: #101830 !important; }
+.tema-escuro .bg-green-50 { background-color: #12301f; }
+.tema-escuro .text-green-800 { color: #86efac; }
+.tema-escuro .border-green-200 { border-color: #1f5a37; }
+.tema-escuro .hover\:border-slate-400:hover { border-color: var(--brand-d); }

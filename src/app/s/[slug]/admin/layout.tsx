@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
-import { todayBR } from "@/lib/format";
 import { getUser } from "@/lib/supabase/server";
+import { todayBR } from "@/lib/format";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
@@ -18,7 +18,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
   const items = [
-    { href: a, label: "Dashboard", icon: "dash", group: "Operação" },
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
@@ -30,13 +30,14 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const backHref = s.owner_id === user.id ? (!root || root.startsWith("localhost") ? "/painel" : `https://${root}/painel`) : undefined;
   return (
     <AdminShell
-      base={base}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      backHref={backHref}
-      todayCount={todayCount ?? 0}
-      userLabel={user.email?.split("@")[0] ?? "Admin"}
+      tip={{ title: "Seu site de agendamento", text: "Veja como seus clientes enxergam o sistema.", href: base || "/", label: "Abrir site" }}
+      search={{ action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
+      bell={{ href: `${a}/agenda`, count: todayCount ?? 0 }}
+      userName={user.email?.split("@")[0] ?? "Admin"}
+      userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : "Administrador"}
     >
       {children}
     </AdminShell>

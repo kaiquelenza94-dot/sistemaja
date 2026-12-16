@@ -1,15 +1,10 @@
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { systemUrl } from "@/lib/tenant";
 
 /** Painel do dono da plataforma (você). */
 export default async function OwnerAdmin() {
-  const { supabase, user } = await getUser();
-  if (!user) redirect("/entrar?next=/admin");
-  const { data: me } = await supabase.from("profiles").select("is_platform_owner").eq("id", user.id).single();
-  if (!me?.is_platform_owner) redirect("/painel");
+  const { supabase } = await getUser();
 
   const [{ data: subs }, { data: systems }] = await Promise.all([
     supabase.from("platform_subscriptions").select("*, platform_plans(name,price_cents), profiles(full_name,phone)").order("created_at", { ascending: false }),
@@ -22,12 +17,8 @@ export default async function OwnerAdmin() {
   systems?.forEach((s) => countBy.set(s.owner_id, (countBy.get(s.owner_id) ?? 0) + 1));
 
   return (
-    <main className="mx-auto w-full max-w-6xl space-y-6 px-6 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Painel do dono · SistemaJá</h1>
-        <Link href="/painel" className="text-sm underline">Meus sistemas</Link>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-4">
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="card"><p className="text-sm text-slate-500">Receita mensal</p><p className="text-2xl font-bold">{brl(mrr)}</p></div>
         <div className="card"><p className="text-sm text-slate-500">Assinantes ativos</p><p className="text-2xl font-bold">{active.length}</p></div>
         <div className="card"><p className="text-sm text-slate-500">Em teste grátis</p><p className="text-2xl font-bold">{trials}</p></div>
@@ -55,6 +46,6 @@ export default async function OwnerAdmin() {
           {systems?.slice(0, 30).map((s) => <li key={s.id}><a href={systemUrl(s.slug)} target="_blank" className="underline">{s.name}</a> <span className="text-slate-500">· {s.niche_slug}</span></li>)}
         </ul>
       </div>
-    </main>
+    </div>
   );
 }

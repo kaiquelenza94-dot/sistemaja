@@ -17,7 +17,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
 
   return (
     <main>
-      <section className="brand-bg px-5 py-14 text-center text-white">
+      <section className="brand-grad rounded-3xl px-5 py-12 text-center text-white">
         <div className="mx-auto flex max-w-2xl flex-col items-center">
           <div className="rounded-2xl bg-white p-2"><Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={88} /></div>
           <h1 className="mt-4 text-3xl font-extrabold">{s.name}</h1>
@@ -29,7 +29,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-5xl px-5 py-10">
+      <section className="py-8">
         <h2 className="mb-4 text-xl font-bold">Serviços</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           {services?.map((sv) => (
@@ -42,7 +42,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
       </section>
 
       {plans && plans.length > 0 && (
-        <section className="mx-auto max-w-5xl px-5 pb-12">
+        <section className="pb-10">
           <h2 className="mb-4 text-xl font-bold">Planos mensais</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {plans.map((p) => (

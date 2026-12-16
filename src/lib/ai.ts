@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
-import { monogramSvg, sanitizeSvg } from "@/lib/logo";
+import { brandLogos, sanitizeSvg } from "@/lib/logo";
 
 const BrandSchema = z.object({
   names: z.array(z.object({ name: z.string(), tagline: z.string() })),
@@ -38,7 +38,8 @@ export async function generateBrand(niche: string, nicheName: string, hint: stri
             `- names: 5 opções de nome curto e memorável (máx. 24 caracteres), cada uma com um slogan de até 60 caracteres.\n` +
             `- color: uma cor principal em hexadecimal (#rrggbb) que combine com o nicho.\n` +
             `- logo_svg: uma logo simples e bonita para o PRIMEIRO nome, em SVG válido com viewBox="0 0 120 120", ` +
-            `usando só formas (rect, circle, path, polygon, ellipse, line) e no máximo um <text>. Sem imagens, links, scripts ou fontes externas.`,
+            `com cara de marca profissional: símbolo simples e reconhecível do nicho, estilo minimalista moderno, no máximo 3 cores harmoniosas, pode usar linearGradient (com id) e cantos arredondados, bem centralizado e legível em tamanho pequeno. ` +
+            `Use só formas (rect, circle, path, polygon, ellipse, line, g, defs, linearGradient, stop) e no máximo um <text>. Sem imagens, links, scripts ou fontes externas.`,
         }],
       });
       const out = res.parsed_output;
@@ -48,7 +49,7 @@ export async function generateBrand(niche: string, nicheName: string, hint: stri
         return {
           names: out.names.slice(0, 5).map((n) => ({ name: n.name.slice(0, 40), tagline: n.tagline.slice(0, 100) })),
           color: c,
-          logo_svg: svg ?? monogramSvg(out.names[0].name, c),
+          logo_svg: svg ?? brandLogos(niche, out.names[0].name)[0].svg,
           ai: true,
         };
       }
@@ -58,10 +59,11 @@ export async function generateBrand(niche: string, nicheName: string, hint: stri
   }
   const list = FALLBACK[niche] ?? ["Meu Negócio"];
   const shuffled = [...list].sort(() => Math.random() - 0.5);
+  const first = brandLogos(niche, shuffled[0])[0];
   return {
     names: shuffled.map((name) => ({ name, tagline: "" })),
-    color,
-    logo_svg: monogramSvg(shuffled[0], color, Math.floor(Math.random() * 4)),
+    color: first.color,
+    logo_svg: first.svg,
     ai: false,
   };
 }

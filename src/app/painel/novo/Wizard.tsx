@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useEffect, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { brandLogos } from "@/lib/logo";
 import { createSystem, suggestBrand, checkSlug, type CreateState } from "@/lib/actions/painel";
 
 type Niche = { slug: string; name: string; icon: string; description: string; color: string; tagline: string };
@@ -27,6 +28,7 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
   const [color, setColor] = useState("#7c3aed");
   const [logoSvg, setLogoSvg] = useState("");
   const [logoFile, setLogoFile] = useState<string | null>(null);
+  const [pick, setPick] = useState<number | null>(null);
   const [hint, setHint] = useState("");
   const [ideas, setIdeas] = useState<{ name: string; tagline: string }[]>([]);
   const [aiUsed, setAiUsed] = useState<boolean | null>(null);
@@ -43,7 +45,7 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
   }, [slug]);
 
   function pickNiche(n: Niche) {
-    setNiche(n); setColor(n.color); setTagline(n.tagline); setStep(2);
+    setNiche(n); setColor(brandLogos(n.slug, n.name)[0].color); setPick(0); setLogoSvg(""); setTagline(n.tagline); setStep(2);
   }
 
   function generate() {
@@ -52,11 +54,12 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
       const r = await suggestBrand(niche.slug, hint, color);
       setIdeas(r.names); setAiUsed(r.ai);
       if (r.names[0]) { setName(r.names[0].name); if (r.names[0].tagline) setTagline(r.names[0].tagline); }
-      setColor(r.color); setLogoSvg(r.logo_svg); setLogoFile(null);
+      setColor(r.color); setLogoSvg(r.ai ? r.logo_svg : ""); setPick(r.ai ? -1 : 0); setLogoFile(null);
     });
   }
 
-  const previewSvg = logoSvg || (name ? monogram(name, color) : "");
+  const options = useMemo(() => (niche ? brandLogos(niche.slug, name || niche.name) : []), [niche, name]);
+  const previewSvg = pick === -1 && logoSvg ? logoSvg : pick !== null && options[pick] ? options[pick].svg : logoSvg || (name ? monogram(name, color) : "");
   const address = wildcard ? `${slug || "seu-negocio"}.${root}` : `${root}/s/${slug || "seu-negocio"}`;
 
   return (
@@ -107,11 +110,14 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
                 ))}
               </div>
             )}
+            {logoSvg && pick === -1 && (
+              <p className="text-xs text-slate-500">Logo criada pela IA selecionada. Veja outras opções abaixo.</p>
+            )}
             {aiUsed === false && <p className="text-xs text-slate-500">Sugestões prontas (a IA ainda não foi configurada).</p>}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label className="label">Nome do negócio</label><input name="name" value={name} onChange={(e) => { setName(e.target.value); setLogoSvg(""); }} required className="input" /></div>
+            <div><label className="label">Nome do negócio</label><input name="name" value={name} onChange={(e) => setName(e.target.value)} required className="input" /></div>
             <div><label className="label">Frase de destaque</label><input name="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} className="input" /></div>
             <div>
               <label className="label">Endereço do sistema</label>
@@ -123,23 +129,46 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
             <div>
               <label className="label">Cor principal</label>
               <div className="flex gap-2">
-                <input type="color" value={color} onChange={(e) => { setColor(e.target.value); setLogoSvg(""); }} className="h-11 w-14 rounded-lg border border-slate-300" />
+                <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-11 w-14 rounded-lg border border-slate-300" />
                 <input value={color} onChange={(e) => setColor(e.target.value)} className="input" />
               </div>
             </div>
           </div>
 
-          <div className="card flex flex-col gap-4 sm:flex-row sm:items-center">
-            <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-slate-100">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {logoFile ? <img src={logoFile} alt="logo" className="h-24 w-24 rounded-2xl object-contain" />
-                : previewSvg ? <img src={svgSrc(previewSvg)} alt="logo" className="h-24 w-24" /> : <span className="text-xs text-slate-400">Logo</span>}
+          <div className="card space-y-4">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-2xl bg-slate-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {logoFile ? <img src={logoFile} alt="logo" className="h-24 w-24 rounded-2xl object-contain" />
+                  : previewSvg ? <img src={svgSrc(previewSvg)} alt="logo" className="h-24 w-24" /> : <span className="text-xs text-slate-400">Logo</span>}
+              </div>
+              <div className="flex-1 text-sm">
+                <p className="font-semibold">Sua logo</p>
+                <p className="text-slate-600">Escolha um dos modelos abaixo ou envie a sua (PNG, JPG ou WEBP até 2 MB).</p>
+                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="mt-2 text-sm"
+                  onChange={(e) => { const f = e.target.files?.[0]; setLogoFile(f ? URL.createObjectURL(f) : null); }} />
+              </div>
             </div>
-            <div className="flex-1 text-sm">
-              <p className="font-semibold">Logo</p>
-              <p className="text-slate-600">Envie a sua (PNG, JPG ou WEBP até 2 MB) ou use a gerada.</p>
-              <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="mt-2 text-sm"
-                onChange={(e) => { const f = e.target.files?.[0]; setLogoFile(f ? URL.createObjectURL(f) : null); }} />
+            <div>
+              <p className="mb-2 text-sm font-semibold">Modelos de logo para {niche.name.toLowerCase()}</p>
+              <div className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                {logoSvg && (
+                  <button type="button" onClick={() => setPick(-1)} title="Criada pela IA"
+                    className={`rounded-2xl border-2 p-2 ${pick === -1 && !logoFile ? "border-[var(--brand)] bg-slate-50" : "border-slate-200"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={svgSrc(logoSvg)} alt="Logo da IA" className="w-full" />
+                    <span className="mt-1 block text-[11px] text-slate-500">✨ IA</span>
+                  </button>
+                )}
+                {options.map((o, i) => (
+                  <button key={i} type="button" onClick={() => { setPick(i); setColor(o.color); setLogoFile(null); }} title={o.label}
+                    className={`rounded-2xl border-2 p-2 transition hover:border-slate-400 ${pick === i && !logoFile ? "border-[var(--brand)] bg-slate-50" : "border-slate-200"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={svgSrc(o.svg)} alt={o.label} className="w-full" />
+                    <span className="mt-1 block text-[11px] text-slate-500">{o.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
