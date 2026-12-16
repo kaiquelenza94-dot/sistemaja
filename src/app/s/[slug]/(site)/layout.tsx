@@ -1,5 +1,5 @@
 import { getSystem, tenantBase } from "@/lib/tenant";
-import { getUser } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
@@ -9,6 +9,17 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const { user } = await getUser();
+  const sb = await createClient();
+  const { data: operational } = await sb.rpc("system_operational", { sid: s.id });
+  if (!operational) {
+    return (
+      <main className="flex min-h-screen flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
+        <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={64} />
+        <h1 className="text-xl font-bold text-slate-900">{s.name}</h1>
+        <p className="max-w-sm text-slate-500">Este site está temporariamente indisponível. Tente novamente mais tarde.</p>
+      </main>
+    );
+  }
   const wa = s.whatsapp?.replace(/\D/g, "");
   const items = [
     { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },

@@ -119,3 +119,10 @@ export async function deleteSystem(form: FormData) {
   await supabase.from("systems").delete().eq("id", String(form.get("id")));
   revalidatePath("/painel");
 }
+
+/** Pausa ou reativa o site dos clientes de um sistema (o painel de gestão continua acessível). */
+export async function toggleSystemActive(form: FormData) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("systems").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
+  revalidatePath("/painel");
+}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
 import Logo from "@/components/Logo";
 import { systemUrl } from "@/lib/tenant";
-import { deleteSystem, startTrial } from "@/lib/actions/painel";
+import { deleteSystem, startTrial, toggleSystemActive } from "@/lib/actions/painel";
 import ConfirmButton from "@/components/ConfirmButton";
 
 const STATUS: Record<string, [string, string]> = {
@@ -26,6 +26,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const canCreate = count < (limit ?? 0);
   const trialExpired = sub?.status === "trial" && new Date(sub.trial_ends_at) < new Date();
 
+  const siteOnline = sub ? !sub.blocked && (sub.status === "active" || (sub.status === "trial" && !trialExpired)) : false;
   const first = (profile?.full_name || user!.email || "").split(" ")[0].split("@")[0];
   return (
     <div className="space-y-6">
@@ -82,12 +83,16 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
                 <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={48} />
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate font-bold">{s.name}</h3>
-                  <p className="text-sm text-slate-500">{s.niches?.icon} {s.niches?.name}</p>
+                  <p className="text-sm text-slate-500">{s.niches?.icon} {s.niches?.name} · {s.active ? (siteOnline ? "No ar" : "Fora do ar (assinatura)") : "Pausado"}</p>
                 </div>
               </div>
               <p className="mt-3 truncate text-sm"><a href={systemUrl(s.slug)} target="_blank" className="brand-text underline">{systemUrl(s.slug).replace(/^https?:\/\//, "")}</a></p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <a href={`/s/${s.slug}/admin`} className="btn">Painel do sistema</a>
+                <form action={toggleSystemActive}>
+                  <input type="hidden" name="id" value={s.id} /><input type="hidden" name="active" value={s.active ? "0" : "1"} />
+                  <button className="btn-outline">{s.active ? "Pausar site" : "Reativar site"}</button>
+                </form>
                 <a href={`/s/${s.slug}`} target="_blank" className="btn-outline">Ver como cliente</a>
                 <form action={deleteSystem} className="ml-auto">
                   <input type="hidden" name="id" value={s.id} />
