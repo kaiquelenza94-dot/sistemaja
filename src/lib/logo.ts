@@ -83,6 +83,13 @@ function glyphSvg(g: Glyph, color: string, size: number) {
   return `<g transform="translate(${60 - size / 2} ${60 - size / 2}) scale(${s})" ${attrs} stroke-linecap="round" stroke-linejoin="round">${g.body}</g>`;
 }
 
+/** Cor da marca no sistema: se a cor principal da logo é muito escura, usa o dourado/destaque (fica bonito no tema escuro). */
+function brandColor(c1: string, c2: string) {
+  const n = parseInt(c1.slice(1), 16);
+  const lum = (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+  return lum < 0.2 ? shade(c2, -0.22) : c1;
+}
+
 export type LogoOption = { svg: string; color: string; label: string };
 
 /** Seis opções de logo profissionais para o nicho. Não depende de IA nem de rede. */
@@ -114,7 +121,7 @@ export function brandLogos(niche: string, name: string): LogoOption[] {
       label = "Monograma";
       svg = wrap(`<circle cx="60" cy="60" r="56" fill="${shade(c2, 0.55)}"/><circle cx="60" cy="60" r="50" fill="none" stroke="${c1}" stroke-width="3"/><circle cx="60" cy="60" r="44" fill="none" stroke="${c1}" stroke-opacity=".4" stroke-width="1.500"/><text x="60" y="62" dominant-baseline="central" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="56" fill="${c1}">${initial}</text>`);
     }
-    out.push({ svg, color: c1, label });
+    out.push({ svg, color: brandColor(c1, c2), label });
   }
   return out;
 }
