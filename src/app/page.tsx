@@ -13,7 +13,7 @@ export default async function Home() {
     <main className="relative flex-1 overflow-hidden">
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(ellipse_at_top,rgba(124,58,237,.38),transparent_65%)]" />
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <span className="flex items-center gap-2 text-xl font-extrabold"><span className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm text-white">SJ</span><span>Sistema<span className="brand-text">Já</span></span></span>
+        <span className="flex items-center gap-2 text-xl font-extrabold"><span className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm text-white">SJ</span><span>Sistema<span className="text-[#8b5cf6]">Já</span></span></span>
         <nav className="flex gap-2">
           <Link href="/entrar" className="btn-outline">Entrar</Link>
           <Link href="/entrar?next=/painel/novo" className="btn">Começar grátis</Link>

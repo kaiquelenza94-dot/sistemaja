@@ -12,7 +12,7 @@ export default function AuthForm({ next, title, subtitle }: { next: string; titl
 
   return (
     <div className="card w-full max-w-sm">
-      <h1 className="text-xl font-bold">{title}</h1>
+      <h1 className="text-xl font-bold">{title === "SistemaJá" ? <>Sistema<span className="text-[#8b5cf6]">Já</span></> : title}</h1>
       {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 text-sm">
         <button type="button" onClick={() => setMode("in")} className={`rounded-lg py-1.5 ${mode === "in" ? "bg-white font-semibold shadow" : ""}`}>Entrar</button>
