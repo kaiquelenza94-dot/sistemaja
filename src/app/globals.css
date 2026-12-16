@@ -77,3 +77,38 @@ body {
 .tema-escuro .text-green-800 { color: #86efac; }
 .tema-escuro .border-green-200 { border-color: #1f5a37; }
 .tema-escuro .hover\:border-slate-400:hover { border-color: var(--brand-d); }
+
+/* ===== Acabamento premium do tema escuro (mais perto da referência) ===== */
+.tema-escuro { background: #080c18; }
+.tema-escuro.fixed, .tema-escuro .shell-bg {
+  background:
+    radial-gradient(900px 420px at 88% -8%, color-mix(in srgb, var(--brand-d) 26%, transparent), transparent 70%),
+    radial-gradient(700px 380px at 2% 105%, color-mix(in srgb, var(--brand-d) 16%, transparent), transparent 70%),
+    #080c18;
+}
+.tema-escuro .bg-slate-50 { background-color: transparent; }
+.tema-escuro .card, .tema-escuro aside.bg-white, .tema-escuro .bg-white {
+  background-image: linear-gradient(160deg, rgba(255,255,255,.065), rgba(255,255,255,.015));
+  background-color: #0f1628;
+  border-color: rgba(255,255,255,.09);
+  box-shadow: 0 10px 30px -12px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.05);
+}
+.tema-escuro aside.bg-white { background-color: #0b1122; border-color: color-mix(in srgb, var(--brand-d) 28%, rgba(255,255,255,.08)); }
+.tema-escuro .brand-grad {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-d) 85%, #fff), var(--brand));
+}
+.tema-escuro nav .brand-grad {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-d) 70%, transparent), 0 8px 26px -6px color-mix(in srgb, var(--brand-d) 70%, transparent);
+}
+.tema-escuro .hero-grad {
+  background:
+    radial-gradient(600px 260px at 85% 0%, color-mix(in srgb, var(--brand-d) 32%, transparent), transparent 70%),
+    linear-gradient(120deg, color-mix(in srgb, var(--brand-d) 20%, #101830), #0d1426 70%);
+  border-color: color-mix(in srgb, var(--brand-d) 30%, rgba(255,255,255,.08));
+}
+.tema-escuro .hero-grad svg { filter: drop-shadow(0 0 18px color-mix(in srgb, var(--brand-d) 80%, transparent)); }
+.tema-escuro .brand-soft { background: color-mix(in srgb, var(--brand-d) 14%, #0f1628); }
+.tema-escuro .input { background: #0a1020; border-color: rgba(255,255,255,.14); }
+.tema-escuro .btn { box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--brand-d) 80%, transparent); }
+.tema-escuro .rounded-full.border.bg-white { background-color: rgba(255,255,255,.05); }
+.tema-escuro .glow-line { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--brand-d) 90%, transparent)); }

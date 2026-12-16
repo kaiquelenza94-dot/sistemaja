@@ -14,13 +14,13 @@ function path(values: number[], w: number, h: number, pad = 4) {
   return { d, pts };
 }
 
-export function Sparkline({ values, color = "var(--brand)", height = 48 }: { values: number[]; color?: string; height?: number }) {
+export function Sparkline({ values, color = "var(--brand-d, var(--brand))", height = 48 }: { values: number[]; color?: string; height?: number }) {
   const w = 200;
   const { d } = path(values.length > 1 ? values : [0, 0], w, height);
   return (
     <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className="w-full" style={{ height }}>
-      <path d={`${d} L${w},${height} L0,${height} Z`} fill={color} opacity="0.1" />
-      <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+      <path d={`${d} L${w},${height} L0,${height} Z`} fill={color} opacity="0.14" />
+      <path d={d} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" className="glow-line" />
     </svg>
   );
 }
@@ -34,10 +34,16 @@ export function AreaChart({ values, labels }: { values: number[]; labels: string
   return (
     <div>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-48 w-full">
-        {[0.25, 0.5, 0.75].map((t) => <line key={t} x1="0" x2={w} y1={h * t} y2={h * t} stroke="#e2e8f0" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />)}
-        <path d={`${d} L${w},${h} L0,${h} Z`} fill="var(--brand)" opacity="0.1" />
-        <path d={d} fill="none" stroke="var(--brand)" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" />
-        <circle cx={last[0]} cy={last[1]} r="4" fill="var(--brand)" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {[0.25, 0.5, 0.75].map((t) => <line key={t} x1="0" x2={w} y1={h * t} y2={h * t} stroke="rgba(255,255,255,0.09)" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />)}
+        <defs>
+          <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--brand-d, var(--brand))" stopOpacity="0.38" />
+            <stop offset="1" stopColor="var(--brand-d, var(--brand))" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${d} L${w},${h} L0,${h} Z`} fill="url(#areaFill)" />
+        <path d={d} fill="none" stroke="var(--brand-d, var(--brand))" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinecap="round" className="glow-line" />
+        <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--brand-d, var(--brand))" stroke="#fff" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="mt-2 flex justify-between text-xs text-slate-400">
         {labels.map((l) => <span key={l}>{l}</span>)}
@@ -47,7 +53,7 @@ export function AreaChart({ values, labels }: { values: number[]; labels: string
   );
 }
 
-export const DONUT_COLORS = ["var(--brand)", "#0ea5e9", "#f59e0b", "#10b981", "#94a3b8"];
+export const DONUT_COLORS = ["var(--brand-d, var(--brand))", "#0ea5e9", "#f59e0b", "#10b981", "#94a3b8"];
 
 export function Donut({ parts, center, sub }: { parts: { label: string; value: number }[]; center: string; sub: string }) {
   const total = parts.reduce((t, p) => t + p.value, 0) || 1;
@@ -56,14 +62,14 @@ export function Donut({ parts, center, sub }: { parts: { label: string; value: n
   return (
     <div className="flex flex-wrap items-center justify-center gap-6">
       <svg viewBox="0 0 140 140" className="h-40 w-40 -rotate-90">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#f1f5f9" strokeWidth="18" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="18" />
         {parts.map((p, i) => {
           const len = (p.value / total) * c;
           const el = <circle key={p.label} cx="70" cy="70" r={r} fill="none" stroke={DONUT_COLORS[i % 5]} strokeWidth="18" strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-offs[i]} />;
           return el;
         })}
         <g className="rotate-90" style={{ transformOrigin: "70px 70px" }}>
-          <text x="70" y="68" textAnchor="middle" className="fill-slate-900 text-[22px] font-bold">{center}</text>
+          <text x="70" y="68" textAnchor="middle" className="fill-white text-[22px] font-bold">{center}</text>
           <text x="70" y="86" textAnchor="middle" className="fill-slate-400 text-[10px]">{sub}</text>
         </g>
       </svg>

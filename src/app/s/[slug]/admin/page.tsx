@@ -61,18 +61,18 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7 shadow-sm">
           <div className="relative z-10 max-w-md">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900">Olá, {first}! 👋</h2>
+            <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! 👋</h2>
             <p className="mt-2 text-slate-600">
               {todayCount > 0 ? `Você tem ${todayCount} agendamento${todayCount > 1 ? "s" : ""} hoje. Bom trabalho!` : "Nenhum agendamento hoje ainda. Divulgue seu link e encha a agenda!"}
             </p>
-            <Link href={`${base}/admin/agenda`} className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--brand)] bg-white/70 px-5 py-2.5 text-sm font-semibold brand-text transition hover:bg-white">
+            <Link href={`${base}/admin/agenda`} className="mt-5 inline-flex items-center gap-2 rounded-full border border-[var(--brand-d,var(--brand))] bg-white/5 px-5 py-2.5 text-sm font-semibold brand-text transition hover:bg-white">
               Ver agenda de hoje →
             </Link>
           </div>
           <svg viewBox="0 0 320 200" className="absolute -right-4 bottom-0 hidden h-full w-[55%] sm:block" aria-hidden>
-            {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={30 + i * 46} y={170 - (i + 1) * 20} width="30" height={(i + 1) * 20 + 30} rx="6" fill="var(--brand)" opacity={0.12 + i * 0.07} />)}
-            <path d="M20 150 C90 140 150 100 210 70 S280 20 305 12" fill="none" stroke="var(--brand)" strokeWidth="5" strokeLinecap="round" />
-            <path d="M285 8 L308 10 L300 32" fill="none" stroke="var(--brand)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+            {[0, 1, 2, 3, 4, 5].map((i) => <rect key={i} x={30 + i * 46} y={170 - (i + 1) * 20} width="30" height={(i + 1) * 20 + 30} rx="6" fill="var(--brand-d, var(--brand))" opacity={0.12 + i * 0.07} />)}
+            <path d="M20 150 C90 140 150 100 210 70 S280 20 305 12" fill="none" stroke="var(--brand-d, var(--brand))" strokeWidth="5" strokeLinecap="round" />
+            <path d="M285 8 L308 10 L300 32" fill="none" stroke="var(--brand-d, var(--brand))" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </div>
         <div className="card flex flex-col justify-between">

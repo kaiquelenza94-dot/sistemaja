@@ -88,7 +88,10 @@ export default function AdminShell({
       {nav}
       <div className="space-y-3 p-3">
         {tip && (
-          <div className="brand-soft rounded-2xl p-4 text-center">
+          <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner">
+            <div className="brand-grad mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg">
+              <Icon name={tip.icon ?? "site"} className="h-[18px] w-[18px]" />
+            </div>
             <p className="text-sm font-bold text-slate-900">{tip.title}</p>
             <p className="mt-1 text-xs text-slate-500">{tip.text}</p>
             <a href={tip.href || "/"} target={tip.external ? "_blank" : undefined} className="brand-grad mt-3 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white">
