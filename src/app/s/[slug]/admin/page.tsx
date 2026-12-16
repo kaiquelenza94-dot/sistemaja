@@ -33,15 +33,26 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="card"><p className="text-sm text-slate-500">Clientes</p><p className="text-2xl font-bold">{clients ?? 0}</p></div>
-        <div className="card"><p className="text-sm text-slate-500">Assinantes ativos · receita mensal</p><p className="text-2xl font-bold">{subs?.length ?? 0} · {brl(mrr)}</p></div>
-        <div className="card"><p className="text-sm text-slate-500">Agendamentos no mês</p><p className="text-2xl font-bold">{monthCount ?? 0}</p></div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[
+          ["Clientes", String(clients ?? 0), "Cadastrados no sistema", "bg-violet-100 text-violet-600"],
+          ["Receita mensal", brl(mrr), `${subs?.length ?? 0} assinantes ativos`, "bg-emerald-100 text-emerald-600"],
+          ["Agendamentos no mês", String(monthCount ?? 0), "Exceto cancelados", "bg-sky-100 text-sky-600"],
+        ].map(([label, value, hint, tone]) => (
+          <div key={label} className="card flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-slate-500">{label}</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{value}</p>
+              <p className="mt-1 text-xs text-slate-400">{hint}</p>
+            </div>
+            <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold ${tone}`}>●</span>
+          </div>
+        ))}
       </div>
 
-      <div className="flex items-center justify-between">
+      <div className="card flex items-center justify-between py-3">
         <Link href={`${base}/admin?dia=${prev}`} className="btn-outline py-1.5">←</Link>
-        <h2 className="font-bold">{start.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "long" })}</h2>
+        <h2 className="font-bold first-letter:uppercase">{start.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "long" })}</h2>
         <Link href={`${base}/admin?dia=${next}`} className="btn-outline py-1.5">→</Link>
       </div>
 
