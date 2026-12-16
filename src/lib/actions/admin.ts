@@ -76,6 +76,7 @@ export async function savePlan(form: FormData) {
     system_id: systemId, name: str(form, "name"), description: str(form, "description") || null,
     price_cents: Math.max(500, parseMoney(form.get("price"))),
     benefits: str(form, "benefits").split("\n").map((b) => b.trim()).filter(Boolean),
+    included_visits: Number(form.get("included_visits")) > 0 ? Math.min(60, Number(form.get("included_visits"))) : null,
     active: form.get("active") !== "off",
   };
   const id = str(form, "id");
@@ -105,6 +106,8 @@ export async function saveBranding(form: FormData) {
   const update: Record<string, unknown> = {
     name: str(form, "name").slice(0, 60), tagline: str(form, "tagline").slice(0, 140) || null,
     whatsapp: str(form, "whatsapp") || null, address: str(form, "address") || null,
+    loyalty_every: Math.min(30, Math.max(3, Number(form.get("loyalty_every")) || 10)),
+    loyalty_reward: str(form, "loyalty_reward").slice(0, 80) || "Um atendimento grátis",
   };
   if (/^#[0-9a-fA-F]{6}$/.test(color)) update.primary_color = color;
   const file = form.get("logo") as File | null;
@@ -142,4 +145,20 @@ export async function enablePayments(_: PayState, form: FormData): Promise<PaySt
   }
   refresh();
   return { ok: true };
+}
+
+export async function saveAnnouncement(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const title = str(form, "title").slice(0, 80);
+  if (!title) return;
+  await supabase.from("announcements").insert({ system_id: systemId, title, body: str(form, "body").slice(0, 600) });
+  refresh();
+  revalidatePath("/s/[slug]", "layout");
+}
+
+export async function deleteAnnouncement(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  await supabase.from("announcements").delete().eq("id", str(form, "id")).eq("system_id", systemId);
+  refresh();
+  revalidatePath("/s/[slug]", "layout");
 }

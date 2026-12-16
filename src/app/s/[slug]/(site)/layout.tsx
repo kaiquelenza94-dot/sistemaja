@@ -1,9 +1,10 @@
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { signOut } from "@/lib/actions/auth";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
-/** Site dos clientes de quem assina: mesmo layout com menu lateral, tema azul-marinho. */
+/** Área dos clientes de quem assina: menu lateral completo, tema azul-marinho. */
 export default async function SiteLayout({ children, params }: LayoutProps<"/s/[slug]">) {
   const { slug } = await params;
   const s = await getSystem(slug);
@@ -21,13 +22,27 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     );
   }
   const wa = s.whatsapp?.replace(/\D/g, "");
-  const items = [
-    { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
-    { href: `${base}/agendar`, label: "Agendar horário", icon: "agenda", group: "Menu" },
-    user
-      ? { href: `${base}/minha-conta`, label: "Minha conta", icon: "user", group: "Menu" }
-      : { href: `${base}/entrar`, label: "Entrar", icon: "login", group: "Menu" },
-  ];
+  let name = "Visitante";
+  if (user) {
+    const { data: p } = await sb.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+    name = (p?.full_name || user.email || "Cliente").split(" ")[0].split("@")[0];
+  }
+  const items = user
+    ? [
+        { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
+        { href: `${base}/agendar`, label: "Agendar horário", icon: "agenda", group: "Menu" },
+        { href: `${base}/meus-agendamentos`, label: "Meus agendamentos", icon: "list", group: "Menu" },
+        { href: `${base}/meu-plano`, label: "Meu plano", icon: "planos", group: "Minha conta" },
+        { href: `${base}/pagamentos`, label: "Pagamentos", icon: "card", group: "Minha conta" },
+        { href: `${base}/fidelidade`, label: "Fidelidade", icon: "gift", group: "Minha conta" },
+        { href: `${base}/avisos`, label: "Avisos", icon: "bell", group: "Minha conta" },
+        { href: `${base}/perfil`, label: "Meu perfil", icon: "user", group: "Minha conta" },
+      ]
+    : [
+        { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
+        { href: `${base}/agendar`, label: "Agendar horário", icon: "agenda", group: "Menu" },
+        { href: `${base}/entrar`, label: "Entrar", icon: "login", group: "Menu" },
+      ];
   return (
     <AdminShell
       dark
@@ -38,8 +53,10 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
         : { title: "Pronto para marcar?", text: "Escolha o serviço e o melhor horário.", href: `${base}/agendar`, label: "Agendar agora", icon: "agenda" }}
-      userName={user ? (user.email?.split("@")[0] ?? "Cliente") : "Visitante"}
-      userSub={user ? "Cliente" : "Entre para agendar"}
+      userName={name}
+      userSub={user
+        ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>
+        : "Entre para agendar"}
     >
       {children}
       {s.address && <p className="mt-10 text-center text-xs text-slate-400">{s.name} · {s.address}</p>}

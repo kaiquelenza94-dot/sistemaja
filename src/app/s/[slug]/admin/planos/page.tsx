@@ -12,12 +12,13 @@ export default async function Planos({ params }: PageProps<"/s/[slug]/admin/plan
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).order("sort").order("price_cents");
-  const planForm = (p?: { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; active: boolean }) => (
+  const planForm = (p?: { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; active: boolean; included_visits?: number | null }) => (
     <form action={savePlan} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />
       {p && <input type="hidden" name="id" value={p.id} />}
       <div><label className="label">Nome do plano</label><input name="name" defaultValue={p?.name} required className="input" /></div>
       <div><label className="label">Preço mensal (R$)</label><input name="price" defaultValue={p ? money(p.price_cents) : ""} required className="input" /></div>
+      <div><label className="label">Atendimentos por mês (vazio = ilimitado)</label><input name="included_visits" type="number" min={1} max={60} defaultValue={p?.included_visits ?? ""} className="input" /></div>
       <div className="sm:col-span-2"><label className="label">Descrição curta</label><input name="description" defaultValue={p?.description ?? ""} className="input" /></div>
       <div className="sm:col-span-2"><label className="label">Benefícios (um por linha)</label><textarea name="benefits" rows={3} defaultValue={((p?.benefits as string[]) ?? []).join("\n")} className="input" /></div>
       <div className="flex items-end gap-2">

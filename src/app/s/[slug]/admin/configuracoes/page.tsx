@@ -24,6 +24,9 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
           <div><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" /></div>
         </div>
+        <h2 className="mt-2 font-bold sm:col-span-2">Programa de fidelidade</h2>
+        <div><label className="label">Atendimentos para ganhar a recompensa</label><input type="number" name="loyalty_every" min={3} max={30} defaultValue={s.loyalty_every} className="input" /></div>
+        <div><label className="label">Recompensa</label><input name="loyalty_reward" defaultValue={s.loyalty_reward} className="input" /></div>
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
 

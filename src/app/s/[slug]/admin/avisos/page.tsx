@@ -1,0 +1,28 @@
+import { getSystem } from "@/lib/tenant";
+import { createClient } from "@/lib/supabase/server";
+import { saveAnnouncement, deleteAnnouncement } from "@/lib/actions/admin";
+import ConfirmButton from "@/components/ConfirmButton";
+
+export default async function Avisos({ params }: PageProps<"/s/[slug]/admin/avisos">) {
+  const s = await getSystem((await params).slug);
+  const supabase = await createClient();
+  const { data: list } = await supabase.from("announcements").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
+  return (
+    <div className="space-y-4">
+      <form action={saveAnnouncement} className="card space-y-3">
+        <input type="hidden" name="system_id" value={s.id} />
+        <h2 className="font-bold">Novo aviso para os clientes</h2>
+        <p className="text-sm text-slate-500">Promoções, folgas, novidades. Aparece no início e na aba Avisos da área do cliente.</p>
+        <div><label className="label">Título</label><input name="title" required maxLength={80} className="input" placeholder="Ex.: Sábado com horário estendido" /></div>
+        <div><label className="label">Mensagem</label><textarea name="body" rows={3} maxLength={600} className="input" /></div>
+        <button className="btn">Publicar aviso</button>
+      </form>
+      {(list ?? []).map((a) => (
+        <div key={a.id} className="card flex items-start justify-between gap-3">
+          <div><p className="font-semibold">{a.title}</p><p className="text-sm text-slate-500">{a.body}</p><p className="mt-1 text-xs text-slate-400">{new Date(a.created_at).toLocaleDateString("pt-BR")}</p></div>
+          <form action={deleteAnnouncement}><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><ConfirmButton message="Apagar este aviso?">Apagar</ConfirmButton></form>
+        </div>
+      ))}
+    </div>
+  );
+}

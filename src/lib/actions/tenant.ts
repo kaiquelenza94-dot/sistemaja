@@ -29,13 +29,13 @@ export async function book(_: BookState, form: FormData): Promise<BookState> {
     p_system: systemId, p_service: serviceId, p_professional: pro, p_starts: startsAt,
   });
   if (error) return { error: error.message };
-  redirect(`${base}/minha-conta?agendado=1`);
+  redirect(`${base}/meus-agendamentos?agendado=1`);
 }
 
 export async function cancelMyAppointment(form: FormData) {
   const { supabase } = await getUser();
   await supabase.from("appointments").update({ status: "canceled" }).eq("id", String(form.get("id")));
-  revalidatePath("/s/[slug]/minha-conta", "page");
+  revalidatePath("/s/[slug]", "layout");
 }
 
 export type PlanState = { error?: string };
@@ -78,4 +78,26 @@ export async function subscribeClientPlan(_: PlanState, form: FormData): Promise
     throw e;
   }
   return {};
+}
+
+/** O cliente avalia um atendimento que já foi realizado. */
+export async function rateAppointment(form: FormData) {
+  const { supabase } = await getUser();
+  await supabase.rpc("rate_appointment", {
+    aid: String(form.get("id")), p_rating: Number(form.get("rating")) || 0, p_review: String(form.get("review") ?? ""),
+  });
+  revalidatePath("/s/[slug]", "layout");
+}
+
+/** O cliente atualiza os próprios dados. */
+export async function updateProfile(form: FormData) {
+  const { supabase, user } = await getUser();
+  if (!user) return;
+  const birthday = String(form.get("birthday") ?? "");
+  await supabase.from("profiles").update({
+    full_name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null,
+    phone: String(form.get("phone") ?? "").trim().slice(0, 30) || null,
+    birthday: /^\d{4}-\d{2}-\d{2}$/.test(birthday) ? birthday : null,
+  }).eq("id", user.id);
+  revalidatePath("/s/[slug]", "layout");
 }
