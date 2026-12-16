@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
+import { todayBR } from "@/lib/format";
 import { getUser } from "@/lib/supabase/server";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
@@ -12,9 +13,13 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/admin`)}`);
   const { data: ok } = await supabase.rpc("is_system_admin", { sid: s.id });
   if (!ok) redirect(base || "/");
+  const d0 = new Date(`${todayBR()}T00:00:00-03:00`);
+  const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
+    .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
   const items = [
-    { href: a, label: "Agenda", icon: "agenda", group: "Operação" },
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação" },
+    { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Equipe e horários", icon: "equipe", group: "Cadastros" },
@@ -30,6 +35,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
       backHref={backHref}
+      todayCount={todayCount ?? 0}
       userLabel={user.email?.split("@")[0] ?? "Admin"}
     >
       {children}

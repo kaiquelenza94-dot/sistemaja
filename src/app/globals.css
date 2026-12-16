@@ -40,3 +40,8 @@ body {
     background: var(--brand);
   }
 }
+
+.brand-soft { background: color-mix(in srgb, var(--brand) 10%, white); }
+.brand-soft-2 { background: color-mix(in srgb, var(--brand) 18%, white); }
+.brand-grad { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 60%, #000)); }
+.hero-grad { background: linear-gradient(120deg, color-mix(in srgb, var(--brand) 14%, white) 0%, color-mix(in srgb, var(--brand) 5%, white) 60%, #fff 100%); }

@@ -6,6 +6,9 @@ import { useState } from "react";
 type Item = { href: string; label: string; icon: string; group: string };
 
 const ICONS: Record<string, string> = {
+  dash: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",
+  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
+  bell: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
   agenda: "M8 2v3M16 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",
   servicos: "M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.6-.6-.6-2.6z",
   equipe: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
@@ -26,9 +29,9 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  base, systemName, logo, items, backHref, userLabel, children,
+  base, systemName, logo, items, backHref, userLabel, todayCount, children,
 }: {
-  base: string; systemName: string; logo: React.ReactNode; items: Item[]; backHref?: string; userLabel: string; children: React.ReactNode;
+  base: string; systemName: string; logo: React.ReactNode; items: Item[]; backHref?: string; userLabel: string; todayCount: number; children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -50,7 +53,7 @@ export default function AdminShell({
                   <Link
                     href={i.href}
                     onClick={() => setOpen(false)}
-                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${on ? "brand-bg text-white shadow-sm" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${on ? "brand-grad text-white shadow-md" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
                     <Icon name={i.icon} className="h-[18px] w-[18px]" />
                     {i.label}
@@ -74,22 +77,28 @@ export default function AdminShell({
         </div>
       </div>
       {nav}
-      <div className="space-y-1 border-t border-slate-100 p-3">
-        <Link href={base || "/"} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100">
-          <Icon name="site" className="h-[18px] w-[18px]" /> Ver site do cliente
-        </Link>
-        {backHref && (
-          <a href={backHref} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100">
-            <Icon name="voltar" className="h-[18px] w-[18px]" /> Meus sistemas
-          </a>
-        )}
+      <div className="space-y-3 p-3">
+        <div className="brand-soft rounded-2xl p-4 text-center">
+          <p className="text-sm font-bold text-slate-900">Seu site de agendamento</p>
+          <p className="mt-1 text-xs text-slate-500">Veja como seus clientes enxergam o sistema.</p>
+          <Link href={base || "/"} className="brand-grad mt-3 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-white">
+            <Icon name="site" className="h-4 w-4" /> Abrir site
+          </Link>
+        </div>
+        <div className="flex items-center gap-3 rounded-2xl border border-slate-200 p-2.5">
+          <div className="brand-grad flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white">{userLabel[0]?.toUpperCase() ?? "A"}</div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900">{userLabel}</p>
+            {backHref ? <a href={backHref} className="text-xs text-slate-500 hover:underline">← Meus sistemas</a> : <p className="text-xs text-slate-400">Administrador</p>}
+          </div>
+        </div>
       </div>
     </>
   );
 
   return (
     <div className="fixed inset-0 z-50 flex bg-slate-50">
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">{side}</aside>
+      <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
@@ -97,20 +106,25 @@ export default function AdminShell({
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-8">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setOpen(true)} className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden" aria-label="Abrir menu">
+        <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button onClick={() => setOpen(true)} className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 lg:hidden" aria-label="Abrir menu">
               <Icon name="menu" />
             </button>
-            <h1 className="text-lg font-bold text-slate-900">{current?.label ?? "Painel"}</h1>
+            <form action={`${base}/admin/clientes`} className="relative hidden max-w-md flex-1 sm:block">
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"><Icon name="search" className="h-[18px] w-[18px]" /></span>
+              <input name="q" placeholder="Buscar clientes..." className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
+            </form>
+            <h1 className="text-lg font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="hidden text-sm text-slate-500 sm:inline">{userLabel}</span>
-            <div className="brand-bg flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white">{userLabel[0]?.toUpperCase() ?? "A"}</div>
-          </div>
+          <Link href={`${base}/admin/agenda`} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Agendamentos de hoje">
+            <Icon name="bell" />
+            {todayCount > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{todayCount}</span>}
+          </Link>
         </header>
-        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
-          <div className="mx-auto max-w-5xl">{children}</div>
+        <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
+          <div className="mx-auto max-w-6xl">
+            <h1 className="mb-5 hidden text-2xl font-bold tracking-tight text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
         </main>
       </div>
     </div>
