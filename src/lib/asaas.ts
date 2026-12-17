@@ -88,3 +88,24 @@ export async function createSubaccount(body: {
     },
   });
 }
+
+/** Cobrança única (pacote pago antecipado): o cliente paga por Pix, boleto ou cartão. */
+export async function createOnePayment(opts: {
+  apiKey?: string; customerId?: string | null;
+  customer: { name: string; email: string; cpfCnpj: string; mobilePhone?: string | null };
+  valueCents: number; description: string; externalReference: string;
+}) {
+  let customerId = opts.customerId;
+  if (!customerId) {
+    const c = await asaas<Customer>("/customers", { apiKey: opts.apiKey, body: { ...opts.customer, notificationDisabled: false } });
+    customerId = c.id;
+  }
+  const pay = await asaas<{ id: string; invoiceUrl?: string }>("/payments", {
+    apiKey: opts.apiKey,
+    body: {
+      customer: customerId, billingType: "UNDEFINED", value: opts.valueCents / 100,
+      dueDate: nextDueDate(2), description: opts.description, externalReference: opts.externalReference,
+    },
+  });
+  return { customerId, paymentId: pay.id, paymentUrl: pay.invoiceUrl ?? null };
+}

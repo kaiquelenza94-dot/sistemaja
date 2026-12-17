@@ -114,7 +114,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
               <div key={p.id} className="card flex flex-col">
                 <h3 className="text-lg font-bold text-slate-900">{p.name}</h3>
                 {p.description && <p className="text-sm text-slate-600">{p.description}</p>}
-                <p className="mt-3 text-2xl font-extrabold brand-text">{brl(p.price_cents)}<span className="text-sm font-normal text-slate-500">/mês</span></p>
+                <p className="mt-3 text-2xl font-extrabold brand-text">{brl(p.price_cents)}<span className="text-sm font-normal text-slate-500">{p.kind === "pacote" ? " pagamento antecipado" : "/mês"}</span></p>
                 <ul className="mt-3 flex-1 space-y-1 text-sm text-slate-600">
                   {p.included_visits ? <li>✓ {p.included_visits} atendimentos por mês</li> : <li>✓ Atendimentos ilimitados</li>}
                   {(p.benefits as string[]).map((b) => <li key={b}>✓ {b}</li>)}

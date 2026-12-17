@@ -162,3 +162,50 @@ export async function deleteAnnouncement(form: FormData) {
   refresh();
   revalidatePath("/s/[slug]", "layout");
 }
+
+/** Pacote: serviços escolhidos x quantidade, com desconto, pago antecipado. Pode ser só de um cliente. */
+export async function savePackage(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const ids = form.getAll("service_ids").map(String);
+  const qty = Math.min(60, Math.max(1, Number(form.get("qty")) || 1));
+  const discount = Math.min(90, Math.max(0, Number(form.get("discount")) || 0));
+  const { data: svcs } = ids.length ? await supabase.from("services").select("id,name,price_cents").eq("system_id", systemId).in("id", ids) : { data: [] };
+  const base = (svcs ?? []).reduce((t, s) => t + s.price_cents, 0);
+  const manual = parseMoney(form.get("price"));
+  const price = manual > 0 ? manual : Math.round(base * qty * (1 - discount / 100));
+  const names = (svcs ?? []).map((s) => s.name).join(" + ");
+  const row = {
+    system_id: systemId, kind: "pacote", name: str(form, "name") || `Pacote ${qty}x`, description: names ? `${qty}x ${names}` : null,
+    price_cents: Math.max(500, price), included_visits: qty, discount_pct: discount, service_ids: ids,
+    benefits: [`${qty} atendimentos`, ...(discount ? [`${discount}% de desconto`] : []), "Pagamento antecipado, renove se quiser"],
+    client_id: str(form, "client_id") || null, active: form.get("active") !== "off",
+  };
+  const id = str(form, "id");
+  if (id) await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId);
+  else await supabase.from("client_plans").insert(row);
+  refresh();
+}
+
+export async function deletePackage(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const { error } = await supabase.from("client_plans").delete().eq("id", str(form, "id")).eq("system_id", systemId);
+  if (error) await supabase.from("client_plans").update({ active: false }).eq("id", str(form, "id"));
+  refresh();
+}
+
+export type ApptState = { error?: string; ok?: boolean };
+
+/** Cria ou altera um agendamento pelo painel (data e hora no fuso de Brasília). */
+export async function saveAppointmentAdmin(_: ApptState, form: FormData): Promise<ApptState> {
+  const { supabase, systemId } = await admin(form);
+  const date = str(form, "date"), hour = str(form, "time");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(hour)) return { error: "Escolha data e hora." };
+  const { error } = await supabase.rpc("admin_save_appointment", {
+    p_system: systemId, p_id: str(form, "id") || null, p_client: str(form, "client_id") || null,
+    p_service: str(form, "service_id"), p_professional: str(form, "professional_id") || null,
+    p_starts: new Date(`${date}T${hour}:00-03:00`).toISOString(),
+  });
+  if (error) return { error: error.message };
+  refresh();
+  return { ok: true };
+}

@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
+import { systemUrl } from "@/lib/tenant";
 import { setAppointmentStatus } from "@/lib/actions/admin";
+import ApptForm from "./ApptForm";
 
 const ST: Record<string, [string, string]> = {
   confirmed: ["Confirmado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
@@ -22,6 +24,12 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
   const monthStart = new Date(`${todayBR().slice(0, 7)}-01T00:00:00-03:00`).toISOString();
 
+  const [{ data: svcList }, { data: proList }, { data: memberList }] = await Promise.all([
+    supabase.from("services").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
+    supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
+    supabase.from("system_members").select("user_id, profiles(full_name)").eq("system_id", s.id).eq("role", "client"),
+  ]);
+  const clientOpts = (memberList ?? []).map((m) => ({ id: m.user_id as string, name: (m.profiles as unknown as { full_name: string | null } | null)?.full_name || "Cliente" }));
   const [{ data: appts }, { count: clients }, { data: subs }, { count: monthCount }] = await Promise.all([
     supabase.from("appointments").select("*, services(name,price_cents), professionals(name), profiles(full_name,phone)")
       .eq("system_id", s.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()).order("starts_at"),
@@ -50,6 +58,17 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
         ))}
       </div>
 
+      <div className="card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">Link de cadastro e agendamento</p>
+          <p className="truncate text-sm brand-text">{systemUrl(s.slug)}/cadastro</p>
+          <p className="text-xs text-slate-400">Envie ao cliente: ele cria a conta e já agenda o horário.</p>
+        </div>
+        <a target="_blank" href={`https://wa.me/?text=${encodeURIComponent(`Agende seu horário na ${s.name}: ${systemUrl(s.slug)}/cadastro`)}`} className="btn">Enviar por WhatsApp</a>
+      </div>
+
+      <div className="flex justify-end"><ApptForm systemId={s.id} services={svcList ?? []} pros={proList ?? []} clients={clientOpts} day={date} /></div>
+
       <div className="card flex items-center justify-between py-3">
         <Link href={`${base}/admin/agenda?dia=${prev}`} className="btn-outline py-1.5">←</Link>
         <h2 className="font-bold first-letter:uppercase">{start.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "long" })}</h2>
@@ -66,6 +85,10 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                 <p className="text-sm text-slate-500">{a.professionals?.name ?? ""}{a.profiles?.phone ? ` · ${a.profiles.phone}` : ""}</p>
               </div>
               <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
+              {a.status === "confirmed" && (
+                <ApptForm systemId={s.id} services={svcList ?? []} pros={proList ?? []} clients={clientOpts} day={date}
+                  appt={{ id: a.id, service_id: a.service_id, professional_id: a.professional_id, date: new Date(a.starts_at).toLocaleDateString("en-CA", { timeZone: TZ }), time: new Date(a.starts_at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" }) }} />
+              )}
               {a.status === "confirmed" && (
                 <div className="flex gap-1">
                   {[["done", "Atendido"], ["no_show", "Faltou"], ["canceled", "Cancelar"]].map(([st, label]) => (

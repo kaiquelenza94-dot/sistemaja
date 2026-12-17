@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/server";
 import { freeSlots, pickProfessional } from "@/lib/slots";
-import { createMonthlySubscription, AsaasError } from "@/lib/asaas";
+import { createMonthlySubscription, createOnePayment, AsaasError } from "@/lib/asaas";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function loadSlots(systemId: string, serviceId: string, professionalId: string | null, date: string) {
@@ -59,18 +59,23 @@ export async function subscribeClientPlan(_: PlanState, form: FormData): Promise
   ]);
   if (!secret?.asaas_api_key) return { error: "Pagamentos indisponíveis no momento." };
   try {
-    const r = await createMonthlySubscription({
+    const isPack = plan.kind === "pacote";
+    const common = {
       apiKey: secret.asaas_api_key,
       customerId: member?.asaas_customer_id,
       customer: { name: profile?.full_name || user.email!, email: user.email!, cpfCnpj: cpf, mobilePhone: profile?.phone },
       valueCents: plan.price_cents,
       description: `${plan.systems.name} - ${plan.name}`,
       externalReference: `cli:${plan.system_id}:${user.id}`,
-    });
+    };
+    const r = isPack
+      ? await createOnePayment(common).then((x) => ({ customerId: x.customerId, subscriptionId: x.paymentId, paymentUrl: x.paymentUrl }))
+      : await createMonthlySubscription(common);
     await db.from("system_members").upsert({ system_id: plan.system_id, user_id: user.id, role: "client", asaas_customer_id: r.customerId }, { onConflict: "system_id,user_id", ignoreDuplicates: false });
     await db.from("client_subscriptions").insert({
       system_id: plan.system_id, client_id: user.id, plan_id: plan.id, status: "pending",
       asaas_subscription_id: r.subscriptionId, payment_url: r.paymentUrl,
+      expires_at: isPack ? new Date(Date.now() + 30 * 86400000).toISOString() : null,
     });
     if (r.paymentUrl) redirect(r.paymentUrl);
   } catch (e) {
