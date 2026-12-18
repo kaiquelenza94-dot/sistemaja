@@ -22,9 +22,12 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/avisos`, label: "Avisos", icon: "bell", group: "Operação" },
+    { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
+    { href: `${a}/comissoes`, label: "Comissões", icon: "percent", group: "Financeiro" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Equipe e horários", icon: "equipe", group: "Cadastros" },
     { href: `${a}/planos`, label: "Planos de clientes", icon: "planos", group: "Cadastros" },
+    { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
   ];
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
