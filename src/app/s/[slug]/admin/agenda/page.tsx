@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
-import { setAppointmentStatus, adminBook, checkoutAppointment } from "@/lib/actions/admin";
+import { setAppointmentStatus, adminBook, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 
 const ST: Record<string, [string, string]> = {
@@ -29,13 +29,14 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   const supabase = await createClient();
   const here = `${base}/admin/agenda?dia=${date}`;
 
-  const [{ data: appts }, { data: blocks }, { data: services }, { data: pros }, { data: clients }] = await Promise.all([
+  const [{ data: appts }, { data: blocks }, { data: services }, { data: pros }, { data: clients }, { count: waiting }] = await Promise.all([
     supabase.from("appointments").select("*, services(name,price_cents), professionals(name), profiles(full_name,phone)")
       .eq("system_id", s.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()).order("starts_at"),
     supabase.from("schedule_blocks").select("*, professionals(name)").eq("system_id", s.id).lt("starts_at", end.toISOString()).gt("ends_at", start.toISOString()).order("starts_at"),
     supabase.from("services").select("id,name,duration_min,price_cents").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
     supabase.from("system_members").select("user_id, profiles(full_name, phone)").eq("system_id", s.id).eq("role", "client").limit(500),
+    supabase.from("waitlist").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("desired_date", date).eq("status", "waiting"),
   ]);
   const list = appts ?? [];
   const valid = list.filter((a) => a.status !== "canceled");
@@ -70,6 +71,13 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
         </form>
         <Link href={`${base}/admin/agenda?dia=${next}`} className="btn-outline py-1.5">→</Link>
       </div>
+
+      {(waiting ?? 0) > 0 && (
+        <Link href={`${base}/admin/fila?dia=${date}`} className="card flex items-center justify-between border-amber-300 py-3 text-sm">
+          <span>⏳ <b>{waiting}</b> {waiting === 1 ? "pessoa está" : "pessoas estão"} na fila de espera para este dia.</span>
+          <span className="brand-text font-semibold">Ver fila →</span>
+        </Link>
+      )}
 
       {erro && <p className="card border-red-200 text-sm text-red-600">{erro}</p>}
 
@@ -136,6 +144,19 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                       <button className="btn py-1.5">Fechar atendimento</button>
                     </form>
                     {remind && <a href={remind} target="_blank" className="btn-outline py-1.5">Lembrar no WhatsApp</a>}
+                    <details className="relative">
+                      <summary className="cursor-pointer list-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">Remarcar</summary>
+                      <form action={adminReschedule} className="card absolute right-0 z-10 mt-2 w-72 space-y-2 p-3">
+                        <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><input type="hidden" name="back" value={here} />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input type="date" name="date" defaultValue={date} className="input py-1.5" required />
+                          <input type="time" name="time" defaultValue={time(a.starts_at)} className="input py-1.5" required />
+                        </div>
+                        <select name="professional_id" defaultValue={a.professional_id ?? ""} className="input py-1.5"><option value="">Mesmo profissional</option>{pros?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                        <label className="flex items-center gap-2 text-xs text-slate-500"><input type="checkbox" name="force" /> Forçar se estiver ocupado</label>
+                        <button className="btn w-full py-1.5">Salvar novo horário</button>
+                      </form>
+                    </details>
                     {[["no_show", "Faltou"], ["canceled", "Cancelar"]].map(([st, label]) => (
                       <form key={st} action={setAppointmentStatus}>
                         <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value={st} />

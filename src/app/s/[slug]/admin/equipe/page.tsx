@@ -1,17 +1,21 @@
-import { getSystem } from "@/lib/tenant";
+import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
-import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock } from "@/lib/actions/admin";
+import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
 import { WEEKDAYS, todayBR, TZ, time } from "@/lib/format";
 import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
   const supabase = await createClient();
-  const [{ data: pros }, { data: hours }, { data: blocks }] = await Promise.all([
+  const base = await tenantBase((await params).slug);
+  const [{ data: pros }, { data: hours }, { data: blocks }, { data: members }] = await Promise.all([
     supabase.from("professionals").select("*").eq("system_id", s.id).order("name"),
     supabase.from("working_hours").select("*").eq("system_id", s.id),
     supabase.from("schedule_blocks").select("*, professionals(name)").eq("system_id", s.id).gt("ends_at", new Date().toISOString()).order("starts_at").limit(50),
+    supabase.from("system_members").select("user_id, role, profiles(full_name, phone)").eq("system_id", s.id).in("role", ["client", "staff", "admin"]).limit(500),
   ]);
+  const people = (members ?? []).map((m) => ({ id: m.user_id, role: m.role, p: m.profiles as unknown as { full_name: string | null; phone: string | null } | null }))
+    .filter((m) => m.p?.full_name).sort((a, b) => a.p!.full_name!.localeCompare(b.p!.full_name!));
   const fmtDay = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" });
   const byDay = new Map((hours ?? []).map((h) => [h.weekday, h]));
   return (
@@ -44,6 +48,25 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
           <input name="name" placeholder="Nome do novo profissional" className="input" required />
           <button className="btn shrink-0">Adicionar</button>
         </form>
+      </div>
+
+      <div className="card space-y-3">
+        <h2 className="font-bold">App do profissional</h2>
+        <p className="text-sm text-slate-500">
+          Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão.
+          Peça para ele criar uma conta no seu site e depois escolha a conta dele aqui. O endereço do app é <b className="brand-text">{base || ""}/pro</b>.
+        </p>
+        {pros?.filter((p) => p.active).map((p) => (
+          <form key={p.id} action={linkProfessional} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
+            <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
+            <span className="w-40 font-medium">{p.name}</span>
+            <select name="user_id" defaultValue={p.user_id ?? ""} className="input max-w-xs flex-1">
+              <option value="">Sem acesso ao app</option>
+              {people.map((m) => <option key={m.id} value={m.id}>{m.p!.full_name}{m.p!.phone ? ` · ${m.p!.phone}` : ""}{m.role === "admin" ? " (você)" : ""}</option>)}
+            </select>
+            <button className="btn-outline">Salvar acesso</button>
+          </form>
+        ))}
       </div>
 
       <div className="card space-y-3">

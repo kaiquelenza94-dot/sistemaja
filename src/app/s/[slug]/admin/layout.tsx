@@ -13,6 +13,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/admin`)}`);
   const { data: ok } = await supabase.rpc("is_system_admin", { sid: s.id });
   if (!ok) redirect(base || "/");
+  const { data: role } = await supabase.rpc("system_role", { sid: s.id });
+  if (role === "staff") redirect(`${base}/pro`);
   const d0 = new Date(`${todayBR()}T00:00:00-03:00`);
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
@@ -20,10 +22,12 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const items = [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
+    { href: `${a}/fila`, label: "Fila de espera", icon: "list", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/avisos`, label: "Avisos", icon: "bell", group: "Operação" },
     { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
     { href: `${a}/comissoes`, label: "Comissões", icon: "percent", group: "Financeiro" },
+    { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Equipe e horários", icon: "equipe", group: "Cadastros" },
     { href: `${a}/planos`, label: "Planos de clientes", icon: "planos", group: "Cadastros" },

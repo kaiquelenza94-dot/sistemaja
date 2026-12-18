@@ -297,3 +297,59 @@ export async function saveClientNotes(form: FormData) {
     .eq("system_id", systemId).eq("user_id", str(form, "user_id"));
   refresh();
 }
+
+/** Equipe remarca um horário (pode forçar encaixe). */
+export async function adminReschedule(form: FormData) {
+  const { supabase } = await admin(form);
+  const back = str(form, "back") || "/";
+  const date = str(form, "date"), hour = str(form, "time");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(hour)) redirect(`${back}&erro=dados`);
+  const { error } = await supabase.rpc("reschedule_appointment", {
+    aid: str(form, "id"), p_professional: str(form, "professional_id") || null,
+    p_starts: new Date(`${date}T${hour}:00-03:00`).toISOString(), p_force: form.get("force") === "on",
+  });
+  refresh();
+  redirect(error ? `${back}&erro=ocupado` : `${base(back)}?dia=${date}`);
+}
+const base = (u: string) => u.split("?")[0];
+
+export async function saveWaitlist(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const name = str(form, "name").slice(0, 80), date = str(form, "desired_date");
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+  await supabase.from("waitlist").insert({
+    system_id: systemId, name, phone: str(form, "phone").slice(0, 30) || null, desired_date: date,
+    service_id: str(form, "service_id") || null, professional_id: str(form, "professional_id") || null,
+    period: ["manha", "tarde", "noite"].includes(str(form, "period")) ? str(form, "period") : "qualquer",
+    notes: str(form, "notes").slice(0, 200) || null,
+  });
+  refresh();
+}
+
+export async function setWaitlistStatus(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const status = str(form, "status");
+  if (!["waiting", "notified", "booked", "canceled"].includes(status)) return;
+  await supabase.from("waitlist").update({ status }).eq("id", str(form, "id")).eq("system_id", systemId);
+  refresh();
+}
+
+/** Dá acesso ao app do profissional para uma conta já cadastrada no sistema. */
+export async function linkProfessional(form: FormData) {
+  const { supabase, systemId } = await admin(form);
+  const proId = str(form, "id"), userId = str(form, "user_id");
+  const { data: cur } = await supabase.from("professionals").select("user_id").eq("id", proId).eq("system_id", systemId).single();
+  if (cur?.user_id && cur.user_id !== userId) {
+    await supabase.from("system_members").update({ role: "client" }).eq("system_id", systemId).eq("user_id", cur.user_id).eq("role", "staff");
+  }
+  if (!userId) {
+    await supabase.from("professionals").update({ user_id: null }).eq("id", proId).eq("system_id", systemId);
+  } else {
+    const { data: sys } = await supabase.from("systems").select("owner_id").eq("id", systemId).single();
+    await supabase.from("professionals").update({ user_id: userId }).eq("id", proId).eq("system_id", systemId);
+    if (sys?.owner_id !== userId) {
+      await supabase.from("system_members").upsert({ system_id: systemId, user_id: userId, role: "staff" }, { onConflict: "system_id,user_id" });
+    }
+  }
+  refresh();
+}

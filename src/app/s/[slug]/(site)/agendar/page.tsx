@@ -9,6 +9,10 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const supabase = await createClient();
+  const remarcar = typeof sp.remarcar === "string" ? sp.remarcar : undefined;
+  const { data: old } = remarcar
+    ? await supabase.from("appointments").select("id, service_id, professional_id, starts_at").eq("id", remarcar).eq("system_id", s.id).eq("status", "confirmed").maybeSingle()
+    : { data: null };
   const [{ data: services }, { data: pros }, { data: hours }] = await Promise.all([
     supabase.from("services").select("id,name,duration_min,price_cents").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true),
@@ -16,12 +20,16 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   ]);
   return (
     <main className="mx-auto max-w-3xl px-5 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Agendar horário</h1>
+      <h1 className="mb-2 text-2xl font-bold">{old ? "Remarcar horário" : "Agendar horário"}</h1>
+      {old && <p className="mb-6 text-sm text-slate-500">Escolha o novo dia e horário. O horário antigo é liberado automaticamente.</p>}
+      {sp.fila && <div className="card mb-6 border-green-200 bg-green-50 text-green-800">✅ Você entrou na fila de espera. Avisamos no WhatsApp se abrir uma vaga.</div>}
       <Booking
         systemId={s.id} base={base} today={todayBR()}
         services={services ?? []} pros={pros ?? []}
         openDays={[...new Set((hours ?? []).map((h) => h.weekday))]}
-        initialService={typeof sp.servico === "string" ? sp.servico : undefined}
+        initialService={old?.service_id ?? (typeof sp.servico === "string" ? sp.servico : undefined)}
+        initialPro={old?.professional_id ?? undefined}
+        rescheduleId={old?.id}
       />
     </main>
   );
