@@ -48,6 +48,9 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       userName={user.email?.split("@")[0] ?? "Admin"}
       userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : "Administrador"}
     >
+      {user.user_metadata?.must_change_password && (
+        <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>
+      )}
       {children}
     </AdminShell>
   );

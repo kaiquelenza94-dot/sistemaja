@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SistemaJá: demonstração clicável</title>
+<meta name="claude:search" content="Demonstração clicável da plataforma SistemaJá, um gerador de sistemas por assinatura. Mostra o painel do dono e do assinante com cards de expiração, usuários, métricas de retenção, performance e relatórios, o sistema completo de uma barbearia (agenda, caixa, estoque, pacotes, comissões) e o fluxo de venda por link com cadastro, pagamento e recuperação de senha. Visual escuro azul-marinho com menu lateral, parecido com um painel SaaS.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080c18;--side:#0b1122;--card:#0f1628;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.14);--ink:#e2e8f0;--ink2:#cbd5e1;--mut:#9aa7c2;--mut2:#7f8dab;--brand:#7c3aed;--bd:#a78bfa;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;--sky:#38bdf8}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:inherit}
+.disp{font-family:"Playfair Display",Georgia,serif;letter-spacing:-.01em}
+.scroll{overflow-x:auto}
+/* barra da demo */
+.demo{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#050811;border-bottom:1px solid var(--line);font-size:13px}
+.demo b{color:var(--mut);font-weight:600;margin-right:4px}
+.demo a{padding:6px 12px;border-radius:999px;text-decoration:none;color:var(--ink2);border:1px solid var(--line);min-height:32px;display:inline-flex;align-items:center}
+.demo a.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.demo a:focus-visible,.btn:focus-visible,.nav a:focus-visible,.chip:focus-visible{outline:2px solid var(--bd);outline-offset:2px}
+/* casca */
+.shell{display:flex;min-height:calc(100vh - 49px);background:radial-gradient(900px 420px at 88% -8%,color-mix(in srgb,var(--bd) 22%,transparent),transparent 70%),radial-gradient(700px 380px at 2% 105%,color-mix(in srgb,var(--bd) 12%,transparent),transparent 70%),var(--bg)}
+.side{width:250px;flex:none;margin:12px;border-radius:24px;background:var(--side);border:1px solid color-mix(in srgb,var(--bd) 28%,var(--line));display:flex;flex-direction:column;position:sticky;top:61px;height:calc(100vh - 73px)}
+.brandrow{display:flex;gap:12px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--bd) 85%,#fff),var(--brand));flex:none;font-size:14px}
+.brandrow p{margin:0}.brandrow .n{font-weight:700;font-size:14px}.brandrow .s{font-size:12px;color:var(--mut2)}
+.ja{color:#8b5cf6}
+.nav{flex:1;overflow-y:auto;padding:12px}
+.nav h6{margin:14px 10px 6px;font-size:11px;color:var(--mut2);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.nav a{display:flex;gap:10px;align-items:center;padding:9px 12px;border-radius:12px;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:500}
+.nav a:hover{background:#1a2440}
+.nav a.on{background:linear-gradient(135deg,color-mix(in srgb,var(--bd) 85%,#fff),var(--brand));color:#fff;box-shadow:0 8px 26px -6px color-mix(in srgb,var(--bd) 70%,transparent)}
+.nav svg,.ic{width:18px;height:18px;flex:none}
+.me{display:flex;gap:10px;align-items:center;margin:12px;padding:10px;border:1px solid var(--line);border-radius:16px}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--bd) 85%,#fff),var(--brand));flex:none}
+.me p{margin:0;font-size:13px}.me .s{color:var(--mut);font-size:12px}
+.main{flex:1;padding:14px 28px 40px;max-width:1240px;margin:0 auto;width:100%}
+.top{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.search{flex:1;max-width:420px;position:relative}
+.search input{width:100%;padding:10px 16px 10px 40px;border-radius:999px;border:1px solid var(--line2);background:#0a1020;font-size:16px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mut2)}
+.bell{position:relative;width:44px;height:44px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;background:#0f1628;cursor:pointer}
+.bell i{position:absolute;top:-3px;right:-3px;background:#ef4444;color:#fff;font-style:normal;font-size:11px;font-weight:700;border-radius:999px;padding:0 5px;min-width:18px;text-align:center}
+.menubtn{display:none}
+h1.pg{font-size:30px;margin:4px 0 18px;line-height:1.1}
+/* cartões */
+.card{background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.015)),var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px -12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.05)}
+.card h3{margin:0 0 12px;font-size:15px}
+.hero{position:relative;overflow:hidden;isolation:isolate;border-radius:24px;padding:28px;border:1px solid color-mix(in srgb,var(--bd) 30%,var(--line));background:radial-gradient(640px 320px at 85% 0%,color-mix(in srgb,var(--bd) 40%,transparent),transparent 70%),radial-gradient(460px 260px at 0% 100%,color-mix(in srgb,var(--bd) 18%,transparent),transparent 70%),linear-gradient(145deg,#0d1427,#070b16 75%)}
+.hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.35;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:radial-gradient(ellipse at 75% 20%,#000 15%,transparent 70%)}
+.hero h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;background:linear-gradient(120deg,#fff 35%,color-mix(in srgb,var(--bd) 85%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--ink2);max-width:520px;margin:10px 0 0}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.g12{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.mt{margin-top:16px}
+.kpi .l{font-size:13px;color:var(--mut)}.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;margin-top:2px}.kpi .h{font-size:12px;color:var(--mut2)}
+.kpi .row{display:flex;gap:12px;align-items:center}
+.tone{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.t1{background:color-mix(in srgb,var(--bd) 18%,transparent);color:var(--bd)}.t2{background:#0c4a6e55;color:var(--sky)}.t3{background:#064e3b66;color:var(--ok)}.t4{background:#78350f55;color:var(--warn)}
+.up{color:var(--ok);font-weight:600}.down{color:var(--bad);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 16px;border-radius:12px;border:0;font-weight:600;font-size:14px;color:#fff;cursor:pointer;text-decoration:none;background:linear-gradient(135deg,color-mix(in srgb,var(--bd) 85%,#fff),var(--brand));box-shadow:0 6px 20px -8px color-mix(in srgb,var(--bd) 80%,transparent)}
+.btn:hover{filter:brightness(1.08)}
+.btn.o{background:#0f1628;border:1px solid var(--line2);color:var(--ink);box-shadow:none}
+.btn.o:hover{background:#1a2440}
+.btn.sm{min-height:34px;padding:6px 12px;font-size:13px;border-radius:10px}
+.btn.red{background:#7f1d1d;color:#fecaca;box-shadow:none}
+.btn.full{width:100%}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-ok{background:#12301f;color:#86efac}.b-warn{background:#3b2a0a;color:#fcd34d}.b-bad{background:#3a1212;color:#fca5a5}.b-info{background:#0c2a44;color:#7dd3fc}.b-mut{background:#1e293b;color:#cbd5e1}.b-brand{background:color-mix(in srgb,var(--bd) 18%,#0f1628);color:var(--bd)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:10px 12px;background:#0a1020;white-space:nowrap}
+td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:#141d35}
+.tbl{padding:0;overflow:hidden}
+.muted{color:var(--mut)}.small{font-size:12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line2);background:#0f1628;cursor:pointer;font-size:14px;min-height:40px;display:inline-flex;align-items:center;gap:8px}
+.chip.on{background:color-mix(in srgb,var(--bd) 22%,#0f1628);border-color:var(--bd);color:#fff}
+.chip em{font-style:normal;font-size:12px;color:var(--mut)}
+.input,select.input{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line2);background:#0a1020;font-size:16px;outline:none}
+.input:focus{border-color:var(--bd)}
+label.lb{display:block;font-size:13px;color:var(--ink2);margin:0 0 5px;font-weight:500}
+.f{margin-bottom:12px}
+.bar{height:8px;border-radius:999px;background:#1e293b;overflow:hidden}.bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--brand),var(--bd))}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 60px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0}
+.pend{border:1px dashed color-mix(in srgb,var(--warn) 60%,transparent);background:#1a1508;border-radius:14px;padding:12px 14px;font-size:14px;color:#fde68a}
+.note{font-size:12px;color:var(--mut2)}
+.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.sysc{border-radius:18px;padding:18px;border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.01)),var(--card);position:relative;overflow:hidden}
+.sysc .ln{position:absolute;inset:0 0 auto 0;height:3px}
+.sysc h4{margin:6px 0 2px;font-size:18px}
+.link{display:flex;gap:6px;align-items:center;background:#0a1020;border:1px solid var(--line2);border-radius:10px;padding:6px 6px 6px 12px;font-size:13px}
+.link span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink2)}
+/* agenda */
+.ag{display:grid;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ag .hd{background:#0a1020;padding:10px;font-weight:600;font-size:13px;border-left:1px solid var(--line)}
+.ag .tm{padding:6px 10px;font-size:12px;color:var(--mut2);border-top:1px solid var(--line);height:54px}
+.ag .cl{border-top:1px solid var(--line);border-left:1px solid var(--line);height:54px;padding:3px;cursor:pointer}
+.ag .cl:hover{background:#121b31}
+.ap{height:100%;border-radius:9px;padding:5px 8px;font-size:12px;line-height:1.25;overflow:hidden;background:color-mix(in srgb,var(--bd) 22%,#0f1628);border-left:3px solid var(--bd)}
+.ap b{display:block;font-size:12.5px}
+.ap.done{background:#12301f;border-color:var(--ok)}.ap.blk{background:repeating-linear-gradient(45deg,#1e293b,#1e293b 6px,#172036 6px,#172036 12px);border-color:#64748b;color:var(--mut)}
+/* modal e toast */
+.mod{position:fixed;inset:0;background:rgba(2,6,16,.7);display:none;place-items:center;z-index:90;padding:16px}
+.mod.open{display:grid}
+.mod .box{width:min(520px,100%);max-height:90vh;overflow:auto;background:#0f1628;border:1px solid var(--line2);border-radius:20px;padding:22px}
+.mod h3{margin:0 0 14px;font-size:20px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;background:#12301f;color:#bbf7d0;border:1px solid #1f5a37;padding:10px 18px;border-radius:12px;z-index:95;transition:.25s;font-weight:500;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%)}
+/* páginas públicas */
+.pub{min-height:calc(100vh - 49px);display:grid;place-items:center;padding:28px 16px;background:radial-gradient(800px 400px at 80% 0%,color-mix(in srgb,var(--bd) 30%,transparent),transparent 70%),radial-gradient(600px 360px at 0% 100%,color-mix(in srgb,var(--bd) 14%,transparent),transparent 70%),var(--bg)}
+.pubbox{width:min(980px,100%)}
+.steps{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.steps span{flex:1;min-width:120px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);font-size:13px;color:var(--mut)}
+.steps span.on{border-color:var(--bd);color:#fff;background:color-mix(in srgb,var(--bd) 16%,#0f1628)}
+.steps span.ok{color:var(--ok);border-color:#1f5a37}
+.pay{display:flex;gap:10px}.pay label{flex:1;border:1px solid var(--line2);border-radius:12px;padding:12px;cursor:pointer;display:flex;gap:8px;align-items:center;min-height:48px}
+.pay input{accent-color:var(--bd)}
+.cred{background:#0a1020;border:1px solid var(--line2);border-radius:14px;padding:14px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+.cred div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.vit{border-radius:26px;padding:34px;position:relative;overflow:hidden;isolation:isolate;border:1px solid color-mix(in srgb,var(--bd) 30%,var(--line));background:radial-gradient(700px 380px at 82% 10%,color-mix(in srgb,var(--bd) 45%,transparent),transparent 70%),linear-gradient(145deg,#0d1427,#070b16 70%)}
+.vit h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:8px 0}
+.svc{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:14px;background:#0f1628;cursor:pointer}
+.svc:hover,.svc.on{border-color:var(--bd)}
+.slots{display:flex;gap:8px;flex-wrap:wrap}
+.slots button{padding:8px 14px;border-radius:10px;border:1px solid var(--line2);background:#0a1020;cursor:pointer;min-height:40px}
+.slots button.on{background:var(--brand);border-color:var(--bd);color:#fff}
+.slots button:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}
+.planstep{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.planstep button{border:1px solid var(--line2);border-radius:14px;padding:14px;background:#0a1020;cursor:pointer;text-align:left}
+.planstep button.on{border-color:var(--bd);background:color-mix(in srgb,var(--bd) 16%,#0f1628)}
+.planstep b{display:block;font-size:18px}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g12{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.side{position:fixed;left:0;top:0;bottom:0;margin:0;height:100vh;border-radius:0 24px 24px 0;z-index:80;transform:translateX(-105%);transition:.25s}.side.open{transform:none}.menubtn{display:grid}.main{padding:12px 14px 40px}.g3,.g2{grid-template-columns:minmax(0,1fr)}.planstep{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.g4{grid-template-columns:minmax(0,1fr)}.hbar{grid-template-columns:90px minmax(0,1fr) 50px}.pay{flex-direction:column}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-top:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-7.8em;white-space:normal;color:var(--mut2);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="demo" id="demo" aria-label="Escolher visão da demonstração">
+  <b>Ver como:</b>
+  <a href="#dono" data-k="dono">Dono da plataforma</a>
+  <a href="#assinante" data-k="assinante">Assinante</a>
+  <a href="#barbearia" data-k="barbearia">Barbearia (cliente final)</a>
+  <a href="#site" data-k="site">Site da barbearia</a>
+  <a href="#venda" data-k="venda">Venda por link</a>
+  <a href="#esqueci" data-k="esqueci">Recuperar senha</a>
+</nav>
+<div id="app"><p style="padding:40px;text-align:center;color:#9aa7c2">Carregando a demonstração…</p></div>
+<div class="mod" id="mod" role="dialog" aria-modal="true"><div class="box" id="modbox"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>v.toLocaleString('pt-BR');
+const I={
+dash:"M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10",users:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
+user:"M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",grid:"M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+card:"M3 6h18v12H3zM3 10h18M7 15h3",chart:"M3 3v18h18M7 15l4-4 3 3 5-6",config:"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4",
+agenda:"M8 2v3M16 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z",caixa:"M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+box:"M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",gift:"M20 12v10H4V12M2 7h20v5H2zM12 22V7",percent:"M19 5L5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+list:"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",site:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+search:"M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",bell:"M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+menu:"M4 6h16M4 12h16M4 18h16",link:"M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1",
+star:"M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z",shield:"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+key:"M15 7a4 4 0 1 1-3.9 5H8v3H5v-3H3v-3h8.1A4 4 0 0 1 15 7z",clock:"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",scissors:"M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12",
+plus:"M12 5v14M5 12h14",trend:"M3 17l6-6 4 4 8-8M14 7h7v7"};
+const ic=(n,c='ic')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${I[n]}"/></svg>`;
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)};
+const modal=h=>{$('#modbox').innerHTML=h;$('#mod').classList.add('open');const f=$('#modbox').querySelector('input,select,button');f&&f.focus()};
+const close=()=>$('#mod').classList.remove('open');
+$('#mod').addEventListener('click',e=>{if(e.target.id==='mod'||e.target.closest('[data-close]'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+const copy=(t,msg)=>{try{navigator.clipboard.writeText(t).then(()=>toast(msg||'Copiado'),()=>toast('Copie: '+t))}catch(_){toast('Copie: '+t)}};
+
+/* gráficos */
+function curve(v,w,h,p){const m=Math.max(...v,1),st=w/(v.length-1),pts=v.map((x,i)=>[i*st,h-p-(x/m)*(h-p*2)]);let d=`M${pts[0][0]},${pts[0][1]}`;for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,e]=pts[i],cx=(a+c)/2;d+=` C${cx},${b} ${cx},${e} ${c},${e}`}return{d,pts}}
+const gid=()=>'g'+Math.round(rnd()*1e9);
+function area(v,labels,h=190){const w=640,{d,pts}=curve(v,w,h,12),l=pts[pts.length-1],id=gid();return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block">${[.25,.5,.75].map(t=>`<line x1="0" x2="${w}" y1="${h*t}" y2="${h*t}" stroke="rgba(255,255,255,.08)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--bd)" stop-opacity=".38"/><stop offset="1" stop-color="var(--bd)" stop-opacity="0"/></linearGradient></defs><path d="${d} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="var(--bd)" stroke-width="2.5" vector-effect="non-scaling-stroke" style="filter:drop-shadow(0 0 6px var(--bd))"/><circle cx="${l[0]}" cy="${l[1]}" r="4.5" fill="var(--bd)" stroke="#fff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div class="flex between small muted" style="margin-top:6px">${labels.map(x=>`<span>${x}</span>`).join('')}</div>`}
+function spark(v,h=36){const w=200,{d}=curve(v,w,h,4);return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" style="width:100%;height:${h}px;display:block;margin-top:8px"><path d="${d} L${w},${h} L0,${h} Z" fill="var(--bd)" opacity=".14"/><path d="${d}" fill="none" stroke="var(--bd)" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+const COLS=['var(--bd)','#38bdf8','#fbbf24','#34d399','#f472b6','#94a3b8'];
+function donut(parts,center,sub){const t=parts.reduce((a,p)=>a+p.v,0)||1,r=52,c=2*Math.PI*r;let off=0;const segs=parts.map((p,i)=>{const len=p.v/t*c,s=`<circle r="${r}" cx="70" cy="70" fill="none" stroke="${COLS[i%6]}" stroke-width="16" stroke-dasharray="${len} ${c-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=len;return s}).join('');return `<div class="flex" style="gap:18px;flex-wrap:nowrap"><svg viewBox="0 0 140 140" style="width:150px;flex:none"><circle r="${r}" cx="70" cy="70" fill="none" stroke="#1e293b" stroke-width="16"/>${segs}<text x="70" y="68" text-anchor="middle" fill="#fff" font-size="22" font-weight="700">${center}</text><text x="70" y="88" text-anchor="middle" fill="#9aa7c2" font-size="11">${sub}</text></svg><ul class="list" style="flex:1">${parts.map((p,i)=>`<li style="padding:6px 0;border:0"><span style="width:10px;height:10px;border-radius:3px;background:${COLS[i%6]};flex:none"></span><span style="flex:1">${esc(p.l)}</span><b>${num(p.v)}</b></li>`).join('')}</ul></div>`}
+const series=(n,base,amp,trend=0)=>Array.from({length:n},(_,i)=>Math.max(0,Math.round(base+trend*i+(rnd()-.4)*amp)));
+const dlabels=['19/11','26/11','03/12','10/12','18/12'];
+
+/* ================= dados de exemplo ================= */
+const NICHOS={barbearia:{n:'Barbearia',c:'#d4a24c'},pet:{n:'Pet shop / banho e tosa',c:'#34d399'},salao:{n:'Salão de beleza',c:'#f472b6'},estetica:{n:'Estética',c:'#38bdf8'},manicure:{n:'Manicure',c:'#fb7185'},personal:{n:'Personal trainer',c:'#a3e635'}};
+const PLANOS=[{id:'ini',n:'Inicial',p:97,sis:1,cli:100},{id:'pro',n:'Profissional',p:197,sis:3,cli:300},{id:'ag',n:'Agência',p:397,sis:10,cli:1000}];
+const UPG={preco:49.9,passos:[100,200,300]};
+const CFG={teste:7,split:null,gateway:null};
+const nomes=['Rafael Souza','Camila Nunes','Bruno Tavares','Juliana Prado','Diego Martins','Patrícia Lima','Thiago Rocha','Aline Costa','Marcos Vieira','Fernanda Alves','Gustavo Reis','Larissa Mendes','Eduardo Pires','Bianca Freitas'];
+const empresas=['Agência Ponto Digital','Nunes Soluções','Tavares Tech','Prado Sistemas','DM Gestão','Lima Apps','Rocha Digital','Costa Web','Vieira Sistemas','Alves Marketing','Reis Automação','Mendes & Co','Pires Digital','Freitas Apps'];
+const st=['active','active','active','active','trial','active','overdue','active','active','trial','active','active','canceled','active'];
+const nomesSis={barbearia:['BarberPro','Corte Certo','Navalha App'],pet:['PetFácil','Banho & Tosa Já'],salao:['Studio Belle','Salão Online'],estetica:['Estética+'],manicure:['Unha Pronta'],personal:['Treino Já']};
+const ASS=nomes.map((n,i)=>{const plano=PLANOS[i%5===0?2:i%2?0:1];const ns=Object.keys(NICHOS);const qtd=Math.min(plano.sis,1+Math.floor(rnd()*plano.sis));const sistemas=Array.from({length:qtd},(_,k)=>{const ni=k===0?(i%3===1?'pet':'barbearia'):ns[(i+k*2)%ns.length];const pool=nomesSis[ni];const cli=Math.round(rnd()*Math.min(60,plano.cli/qtd))+4;const preco=[49.9,59.9,69.9,79.9][(i+k)%4];return{nome:pool[(i+k)%pool.length],nicho:ni,clientes:cli,preco,receita:+(cli*preco*.88).toFixed(2),criado:`${String(3+((i*3+k)%25)).padStart(2,'0')}/${['09','10','11','12'][(i+k)%4]}/2026`}});return{id:i,nome:n,empresa:empresas[i],plano,status:st[i],sistemas,email:n.toLowerCase().split(' ')[0]+'@'+empresas[i].toLowerCase().normalize('NFD').replace(/[^a-z]/g,'').slice(0,12)+'.com.br',desde:`${String(2+i*2%27).padStart(2,'0')}/${['08','09','10','11','12'][i%5]}/2026`,bloq:false}});
+/* o assinante da demonstração é o Rafael (Profissional, 3 sistemas) */
+const EU={nome:'Rafael Souza',empresa:'Agência Ponto Digital',plano:PLANOS[1],extra:0,sistemas:[
+ {id:'s1',nome:'BarberPro',nicho:'barbearia',preco:59.9,teste:15,slug:'barberpro',cor:'#d4a24c'},
+ {id:'s2',nome:'PetFácil',nicho:'pet',preco:69.9,teste:10,slug:'petfacil',cor:'#34d399'},
+ {id:'s3',nome:'Studio Belle',nicho:'salao',preco:79.9,teste:30,slug:'studiobelle',cor:'#f472b6'}]};
+ASS[0].plano=PLANOS[1];ASS[0].sistemas=EU.sistemas.map(s=>({nome:s.nome,nicho:s.nicho,preco:s.preco}));
+const negocios={barbearia:['Barbearia Navalha de Ouro','Barbearia do Zé','Dom Barber','Kings Barbershop','Barbearia Vintage','Corte Fino','Barba Negra','Estilo Urbano','Barbearia 021','The Barber Club','Mestre da Navalha','Barbearia Central','Black Beard','Old School Barber','Barbearia Prime','Seu Elias Barbearia','Clube do Bigode','Barbearia Raiz'],pet:['Pet Feliz','Cão Cheiroso','Bicho Mimado','Patas & Cia','Au Au Banho','PetLove Tosa','Mundo Pet','Focinho Limpo','Banho do Rex','Pet Spa Luna','Amigo Fiel Pet'],salao:['Studio Bella Rosa','Salão Glamour','Espaço Divas','Belle Cabelos','Studio Ana Lu','Salão Charme','Cabelo & Arte','Studio Vip']};
+const donos=['Carlos','José','Wesley','Anderson','Marcelo','Rodrigo','Leandro','Paulo','Vinícius','Henrique','Renato','Felipe','Lucas','Mateus','Igor','Samuel','Caio','André','Ana','Paula','Luciana','Renata','Tatiane','Viviane'];
+const cidades=['São Paulo/SP','Campinas/SP','Rio de Janeiro/RJ','Belo Horizonte/MG','Curitiba/PR','Goiânia/GO','Santos/SP','Niterói/RJ'];
+let cid=0;const CLI=[];
+EU.sistemas.forEach((s,si)=>{const ns=negocios[s.nicho];const n=[38,22,16][si];for(let i=0;i<n;i++){const r=rnd();const nome=ns[i%ns.length]+(i>=ns.length?' '+(['II','Unidade 2','Centro','Zona Sul'][i%4]):'');const d=donos[(i*3+si)%donos.length];CLI.push({id:++cid,sis:s.id,nome,dono:d+' '+['Silva','Santos','Oliveira','Souza','Lima','Ferreira'][i%6],email:d.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'')+(i+1)+'@email.com',cidade:cidades[(i+si)%cidades.length],status:r<.72?'active':r<.86?'trial':r<.95?'overdue':'canceled',desde:`${String(1+(i*7)%28).padStart(2,'0')}/${['09','10','11','12'][i%4]}/2026`,valor:s.preco,ult:['hoje','ontem','há 2 dias','há 5 dias'][i%4]})}});
+CLI[0].status='active';
+/* datas: dias até expirar (negativo = expirado) e dias desde o cadastro */
+const HOJE=new Date(2026,11,18);
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fdt=d=>d.toLocaleDateString('pt-BR');
+const diasAte=d=>Math.round((d-HOJE)/864e5);
+function datar(o,i){const st=o.status;const e=st==='canceled'?-(10+i%50):st==='overdue'?-(1+i%6):st==='trial'?(1+i%14):(i%9===0?3+i%4:8+(i*7)%40);o.exp=addD(HOJE,e);o.criado=addD(HOJE,-(5+(i*37)%355));o.renov=st==='active'&&i%3!==0}
+ASS.forEach(datar);CLI.forEach(datar);
+const sit=o=>{const d=diasAte(o.exp);return d<0?['Expirado','b-bad']:d<=7?['Expira em '+d+(d===1?' dia':' dias'),'b-warn']:['Ativo','b-ok']};
+const DICAS=[{t:'Mande o link no status do WhatsApp',d:'Barbeiros respondem mais a vídeo curto mostrando a agenda.',on:true},{t:'Ofereça 15 dias grátis',d:'Testes de 15 dias convertem melhor que 7 no nicho de beleza.',on:true},{t:'Ligue no 3º dia de teste',d:'Quem recebe ajuda para cadastrar serviços quase sempre assina.',on:false}];
+const TICKETS=[{c:'Barbearia do Zé',a:'Não consigo cadastrar o segundo barbeiro',s:'Aberto',h:'hoje 10:12'},{c:'Pet Feliz',a:'Como mudo a logo do site?',s:'Respondido',h:'ontem 16:40'},{c:'Dom Barber',a:'Cliente não recebeu o lembrete',s:'Aberto',h:'ontem 09:05'}];
+const ST={active:['Ativo','b-ok'],trial:['Teste grátis','b-info'],overdue:['Atrasado','b-warn'],canceled:['Cancelado','b-bad'],pending:['Aguardando pagamento','b-warn']};
+const badge=s=>`<span class="badge ${ST[s][1]}">${ST[s][0]}</span>`;
+const sisDe=id=>EU.sistemas.find(s=>s.id===id);
+const pagantes=l=>l.filter(c=>c.status==='active'||c.status==='overdue');
+
+/* barbearia (cliente final) */
+const PROS=[{n:'Carlos',c:'#d4a24c',com:40},{n:'Rafa',c:'#38bdf8',com:40},{n:'Léo',c:'#f472b6',com:35}];
+const SVC=[{n:'Corte masculino',p:45,d:30},{n:'Barba completa',p:35,d:30},{n:'Corte + barba',p:70,d:60},{n:'Pezinho',p:15,d:15},{n:'Sobrancelha',p:20,d:15},{n:'Pigmentação',p:60,d:45},{n:'Platinado',p:150,d:90}];
+const CLB=['João Pedro','Matheus Alves','Lucas Ferreira','Gabriel Costa','Pedro Henrique','Rafael Lima','Bruno Dias','Felipe Santos','Gustavo Melo','Vinícius Rocha','Daniel Souza','Thiago Nunes','André Luiz','Caio Martins','Igor Ramos','Samuel Pinto','Leonardo Cruz','Henrique Teixeira'];
+const HORAS=['09:00','09:30','10:00','10:30','11:00','11:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00','18:30'];
+const AG=[];[[0,0,0,'done'],[0,2,2,'done'],[0,5,1,'conf'],[0,8,2,'conf'],[0,11,0,'conf'],[0,14,5,'conf'],[1,1,0,'done'],[1,3,1,'conf'],[1,6,2,'conf'],[1,9,0,'conf'],[1,12,3,'conf'],[1,16,0,'conf'],[2,0,4,'done'],[2,4,0,'conf'],[2,7,6,'conf'],[2,13,1,'conf']].forEach(([p,h,s,stt],i)=>AG.push({p,h,s,st:stt,c:CLB[i%CLB.length]}));
+AG.push({p:2,h:10,blk:true,c:'Almoço'});AG.push({p:2,h:11,blk:true,c:'Almoço'});
+const FILA=[{c:'Diego Prado',s:'Corte masculino',p:'Qualquer',h:'10:12'},{c:'Marcelo Antunes',s:'Barba completa',p:'Carlos',h:'10:40'}];
+let CX={aberto:true,ini:150,mov:[{t:'09:32',d:'Corte masculino · João Pedro',v:45,f:'Pix'},{t:'10:05',d:'Corte + barba · Matheus Alves',v:70,f:'Cartão'},{t:'10:40',d:'Pomada modeladora',v:39.9,f:'Dinheiro'},{t:'11:10',d:'Retirada: troco',v:-50,f:'Dinheiro'},{t:'11:35',d:'Pacote 4 cortes · Lucas Ferreira',v:160,f:'Pix'}]};
+const PROD=[{n:'Pomada modeladora',q:14,min:5,p:39.9,c:18},{n:'Óleo para barba',q:3,min:5,p:45,c:21},{n:'Shampoo antiqueda',q:9,min:4,p:52,c:26},{n:'Cera matte',q:2,min:4,p:35,c:15},{n:'Balm pós-barba',q:11,min:4,p:42,c:19},{n:'Lâmina descartável (cx)',q:6,min:3,p:0,c:28}];
+const PAC=[{n:'Pacote 4 cortes',d:'4 cortes no mês, 10% off',p:160,u:23},{n:'Clube barba ilimitada',d:'Barba toda semana',p:119.9,u:41},{n:'Corte + barba 2x',d:'Duas visitas completas',p:126,u:12}];
+const PLC=[{n:'Plano Mensal Clássico',p:89.9,a:34},{n:'Plano Premium VIP',p:149.9,a:18}];
+
+/* ================= casca ================= */
+const SHELLS={
+ dono:{marca:'SistemaJá',sub:'Dono da plataforma',logo:'SJ',user:'Lenza',usub:'Administrador',cor:['#7c3aed','#a78bfa'],menu:[['Plataforma',[['dono','Dashboard','dash'],['dono-assinantes','Assinantes','users'],['dono-cadastro','Cadastrar assinante','plus'],['dono-sistemas','Sistemas criados','grid']]],['Análises',[['dono-analises','Métricas e retenção','chart'],['dono-performance','Performance','trend'],['dono-relatorios','Relatórios','list'],['dono-financeiro','Financeiro','card']]],['Ajustes',[['dono-planos','Planos e limites','star'],['dono-pagamentos','Pagamentos e split','shield'],['dono-suporte','Suporte','bell'],['dono-dicas','Gerenciar dicas','gift']]]]},
+ assinante:{marca:'SistemaJá',sub:'Painel do assinante',logo:'SJ',user:'Rafael Souza',usub:'Plano Profissional',cor:['#7c3aed','#a78bfa'],menu:[['Meu negócio',[['assinante','Dashboard','dash'],['assinante-clientes','Clientes por nicho','users'],['assinante-cadastro','Cadastrar cliente','plus'],['assinante-sistemas','Meus sistemas','grid'],['assinante-vendas','Link de venda','link']]],['Análises',[['assinante-analises','Métricas e retenção','chart'],['assinante-performance','Performance','trend'],['assinante-relatorios','Relatórios','list']]],['Conta',[['assinante-plano','Plano e limites','star'],['assinante-acessos','Acessos e senhas','key'],['assinante-suporte','Suporte','bell']]]]},
+ barbearia:{marca:'Navalha de Ouro',sub:'BarberPro · gestão',logo:'NO',user:'Carlos Silva',usub:'Dono da barbearia',cor:['#b8862f','#e0b866'],menu:[['Atendimento',[['barbearia','Dashboard','dash'],['barbearia-agenda','Agenda','agenda'],['barbearia-fila','Fila de espera','clock'],['barbearia-clientes','Clientes','user']]],['Financeiro',[['barbearia-caixa','Caixa','caixa'],['barbearia-comissoes','Comissões','percent'],['barbearia-relatorios','Relatórios','chart']]],['Cadastros',[['barbearia-servicos','Serviços','scissors'],['barbearia-equipe','Equipe e horários','users'],['barbearia-pacotes','Pacotes e planos','gift'],['barbearia-estoque','Produtos e estoque','box'],['barbearia-config','Configurações','config']]]]}
+};
+function shell(k,route,title,body){const s=SHELLS[k];document.documentElement.style.setProperty('--brand',s.cor[0]);document.documentElement.style.setProperty('--bd',s.cor[1]);
+ const marca=s.marca==='SistemaJá'?'Sistema<span class="ja">Já</span>':esc(s.marca);
+ return `<div class="shell"><aside class="side" id="side"><div class="brandrow"><div class="logo">${s.logo}</div><div><p class="n">${marca}</p><p class="s">${s.sub}</p></div></div><nav class="nav">${s.menu.map(([g,it])=>`<h6>${g}</h6>${it.map(([h,l,icn])=>`<a href="#${h}" class="${h===route?'on':''}">${ic(icn)}${l}</a>`).join('')}`).join('')}${k==='barbearia'?`<h6>Atalhos</h6><a href="#site">${ic('site')}Abrir meu site</a>`:''}</nav><div class="me"><div class="av">${s.user[0]}</div><div><p><b>${esc(s.user)}</b></p><p class="s">${s.usub}</p></div></div></aside><div class="main"><div class="top"><button class="bell menubtn" id="mb" aria-label="Abrir menu">${ic('menu')}</button><div class="search">${ic('search')}<input placeholder="${k==='dono'?'Buscar assinante, sistema ou e-mail':k==='assinante'?'Buscar cliente ou sistema':'Buscar cliente, serviço ou produto'}" aria-label="Buscar"></div><button class="bell" aria-label="Avisos" data-act="avisos">${ic('bell')}<i>3</i></button></div><h1 class="pg disp">${title}</h1>${body}</div></div>`}
+
+/* ================= DONO ================= */
+function vDono(){const ativos=ASS.filter(a=>a.status==='active');const mrr=ativos.reduce((t,a)=>t+a.plano.p,0);const sis=ASS.reduce((t,a)=>t+a.sistemas.length,0);const cl=ASS.reduce((t,a)=>t+a.sistemas.reduce((x,s)=>x+(s.clientes||0),0),0)+CLI.length;const gmv=ASS.reduce((t,a)=>t+a.sistemas.reduce((x,s)=>x+(s.receita||0),0),0)+pagantes(CLI).reduce((t,c)=>t+c.valor,0);
+ const porPlano=PLANOS.map(p=>({l:p.n+' · '+brl(p.p),v:ASS.filter(a=>a.plano===p&&a.status!=='canceled').length}));
+ const porNicho={};ASS.forEach(a=>a.sistemas.forEach(s=>porNicho[s.nicho]=(porNicho[s.nicho]||0)+1));
+ const pn=Object.entries(porNicho).sort((a,b)=>b[1]-a[1]);const mx=pn[0][1];
+ return `<div class="hero"><h2>Sua plataforma hoje</h2><p>${ativos.length} assinantes pagando, ${ASS.filter(a=>a.status==='trial').length} em teste e ${sis} sistemas criados. Seus assinantes atendem ${num(cl)} negócios, que movimentam ${brl(gmv)} por mês.</p></div>${cards4('dono')}${tabUsers('dono',8)}
+ <div class="grid g4 mt">${[['Sua receita mensal (MRR)',brl(mrr),'+12% vs. novembro','card','t1',series(14,40,10,3)],['Assinantes ativos',ativos.length,ASS.length+' cadastrados no total','users','t2',series(14,6,3,.4)],['Sistemas criados',sis,'em '+pn.length+' nichos','grid','t3',series(14,10,4,.8)],['Clientes dos assinantes',num(cl),'negócios usando os sistemas','user','t4',series(14,90,20,9)]].map(([l,v,h,i,t,s])=>`<div class="card kpi"><div class="row"><span class="tone ${t}">${ic(i)}</span><div><div class="l">${l}</div><div class="v">${v}</div></div></div><div class="h">${h}</div>${spark(s)}</div>`).join('')}</div>
+ <div class="grid g21 mt"><div class="card"><div class="flex between"><h3>Receita recorrente da plataforma</h3><span class="badge b-brand">30 dias</span></div>${area(series(30,1400,200,45),dlabels)}</div><div class="card"><h3>Assinantes por plano</h3>${donut(porPlano,ASS.filter(a=>a.status!=='canceled').length,'assinantes')}</div></div>
+ <div class="grid g12 mt"><div class="card"><h3>Sistemas por nicho</h3>${pn.map(([n,v])=>`<div class="hbar"><span>${esc(NICHOS[n].n.split(' /')[0])}</span><div class="bar"><i style="width:${v/mx*100}%;background:${NICHOS[n].c}"></i></div><b>${v}</b></div>`).join('')}</div>
+ <div class="card"><div class="flex between"><h3>Precisa da sua atenção</h3><a class="btn sm o" href="#dono-assinantes">Ver assinantes</a></div><ul class="list">${ASS.filter(a=>a.status!=='active').map(a=>`<li><div class="av">${a.nome[0]}</div><div style="flex:1"><b>${esc(a.nome)}</b><div class="small muted">${esc(a.empresa)} · ${a.plano.n}</div></div>${badge(a.status)}</li>`).join('')}</ul></div></div>`}
+
+function vDonoAss(){return `<div class="card"><div class="flex between"><div class="chips" id="fst">${[['todos','Todos'],['active','Ativos'],['trial','Em teste'],['overdue','Atrasados'],['canceled','Cancelados']].map(([k,l],i)=>`<button class="chip ${i?'':'on'}" data-fst="${k}">${l}</button>`).join('')}</div><span class="note">Clique num assinante para ver os sistemas e o que cada um vende.</span></div></div>
+ <div class="card tbl mt"><div class="scroll"><table class="stack"><thead><tr><th>Assinante</th><th>Plano</th><th>Status</th><th>Sistemas</th><th>Clientes</th><th>Vende por mês</th><th>Desde</th><th></th></tr></thead><tbody id="tass"></tbody></table></div></div>`}
+function rowsAss(f){return ASS.filter(a=>f==='todos'||a.status===f).map(a=>{const cl=a.id===0?CLI.length:a.sistemas.reduce((t,s)=>t+s.clientes,0);const rec=a.id===0?pagantes(CLI).reduce((t,c)=>t+c.valor,0):a.sistemas.reduce((t,s)=>t+s.receita,0);return `<tr class="click" data-ass="${a.id}"><td><b>${esc(a.nome)}</b><div class="small muted">${esc(a.empresa)}</div></td><td>${a.plano.n}<div class="small muted">${brl(a.plano.p)}/mês</div></td><td>${a.bloq?'<span class="badge b-bad">Bloqueado</span>':badge(a.status)}</td><td>${a.sistemas.length} de ${a.plano.sis}</td><td>${cl} de ${num(a.plano.cli)}</td><td><b>${brl(rec)}</b></td><td class="muted">${a.desde}</td><td><button class="btn sm o" data-ass="${a.id}">Detalhes</button></td></tr>`}).join('')}
+function modalAss(id){const a=ASS[id];const sis=a.id===0?EU.sistemas.map(s=>{const l=CLI.filter(c=>c.sis===s.id);return{nome:s.nome,nicho:s.nicho,clientes:l.length,preco:s.preco,receita:pagantes(l).reduce((t,c)=>t+c.valor,0)}}):a.sistemas;
+ modal(`<h3 class="disp">${esc(a.nome)}</h3><p class="muted" style="margin-top:-8px">${esc(a.empresa)} · ${esc(a.email)}</p><div class="flex" style="margin-bottom:12px">${badge(a.status)}<span class="badge b-brand">${a.plano.n} · ${brl(a.plano.p)}</span><span class="badge b-mut">${a.sistemas.length}/${a.plano.sis} sistemas</span></div>
+ <table><thead><tr><th>Sistema</th><th>Nicho</th><th>Clientes</th><th>Cobra</th><th>Vende/mês</th></tr></thead><tbody>${sis.map(s=>`<tr><td><b>${esc(s.nome)}</b></td><td>${esc(NICHOS[s.nicho].n.split(' /')[0])}</td><td>${s.clientes}</td><td>${brl(s.preco)}</td><td>${brl(s.receita)}</td></tr>`).join('')}</tbody></table>
+ <div class="f mt"><label class="lb" for="mplano">Trocar plano</label><select id="mplano" class="input">${PLANOS.map(p=>`<option ${p===a.plano?'selected':''} value="${p.id}">${p.n} (${brl(p.p)}, ${p.sis} sistemas, ${p.cli} clientes)</option>`).join('')}</select></div>
+ <div class="flex"><button class="btn" data-salvaplano="${id}">Salvar plano</button><button class="btn ${a.bloq?'':'red'}" data-bloq="${id}">${a.bloq?'Liberar acesso':'Bloquear acesso'}</button><button class="btn o" data-reset="${esc(a.email)}">Link de redefinir senha</button><button class="btn o" data-close>Fechar</button></div>`)}
+
+function vDonoSis(){const rows=[];ASS.forEach(a=>{(a.id===0?EU.sistemas.map(s=>({nome:s.nome,nicho:s.nicho,preco:s.preco,clientes:CLI.filter(c=>c.sis===s.id).length,receita:pagantes(CLI.filter(c=>c.sis===s.id)).reduce((t,c)=>t+c.valor,0),criado:'12/11/2026'})):a.sistemas).forEach(s=>rows.push({...s,dono:a.nome}))});rows.sort((x,y)=>y.receita-x.receita);
+ return `<div class="card tbl"><div class="scroll"><table class="stack"><thead><tr><th>Sistema</th><th>Assinante</th><th>Nicho</th><th>Preço ao cliente</th><th>Clientes</th><th>Vende por mês</th><th>Criado em</th></tr></thead><tbody>${rows.map(s=>`<tr><td><b>${esc(s.nome)}</b></td><td>${esc(s.dono)}</td><td><span class="badge" style="background:${NICHOS[s.nicho].c}22;color:${NICHOS[s.nicho].c}">${esc(NICHOS[s.nicho].n.split(' /')[0])}</span></td><td>${brl(s.preco)}</td><td>${s.clientes}</td><td><b>${brl(s.receita)}</b></td><td class="muted">${s.criado||'—'}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+function vDonoFin(){const ativos=ASS.filter(a=>a.status==='active');const mrr=ativos.reduce((t,a)=>t+a.plano.p,0);
+ return `<div class="grid g3"><div class="card kpi"><div class="l">Receita mensal recorrente</div><div class="v">${brl(mrr)}</div><div class="h">${ativos.length} assinaturas ativas</div></div><div class="card kpi"><div class="l">Upgrades de clientes extras</div><div class="v">${brl(UPG.preco*3)}</div><div class="h">3 assinantes compraram +100 clientes</div></div><div class="card kpi"><div class="l">A receber (atrasados)</div><div class="v" style="color:var(--warn)">${brl(ASS.filter(a=>a.status==='overdue').reduce((t,a)=>t+a.plano.p,0))}</div><div class="h">cobrança automática pelo gateway</div></div></div>
+ <div class="card mt"><h3>Faturas recentes</h3><div class="scroll"><table class="stack"><thead><tr><th>Assinante</th><th>Referente a</th><th>Valor</th><th>Vencimento</th><th>Status</th></tr></thead><tbody>${ASS.slice(0,9).map((a,i)=>`<tr><td>${esc(a.nome)}</td><td>Plano ${a.plano.n}${i===2?' + 100 clientes':''}</td><td>${brl(a.plano.p+(i===2?UPG.preco:0))}</td><td>${String(5+i*2).padStart(2,'0')}/12/2026</td><td>${a.status==='overdue'?badge('overdue'):a.status==='trial'?badge('trial'):'<span class="badge b-ok">Pago</span>'}</td></tr>`).join('')}</tbody></table></div></div>
+ <p class="pend mt">Os valores são de exemplo. A cobrança real entra quando você escolher o gateway (Asaas, Stripe ou Mercado Pago).</p>`}
+
+function vDonoPlanos(){return `<p class="muted" style="margin-top:-8px">Tudo aqui é editável. O que você mudar vale para novos assinantes e aparece na página de preços.</p>
+ <div class="grid g3">${PLANOS.map((p,i)=>`<div class="card"><div class="flex between"><h3 style="margin:0">${p.n}</h3>${i===1?'<span class="badge b-brand">Mais escolhido</span>':''}</div><div class="f mt"><label class="lb" for="pp${i}">Preço por mês (R$)</label><input class="input" id="pp${i}" type="number" step="0.01" value="${p.p}"></div><div class="grid g2"><div class="f"><label class="lb" for="ps${i}">Sistemas</label><input class="input" id="ps${i}" type="number" value="${p.sis}"></div><div class="f"><label class="lb" for="pc${i}">Clientes somados</label><input class="input" id="pc${i}" type="number" value="${p.cli}"></div></div></div>`).join('')}</div>
+ <div class="grid g2 mt"><div class="card"><h3>Upgrade de clientes (degraus)</h3><p class="muted small" style="margin-top:-6px">Quando o assinante bate o limite, ele compra mais clientes sem trocar de plano.</p><div class="f"><label class="lb" for="upp">Preço de cada degrau (R$)</label><input class="input" id="upp" type="number" step="0.01" value="${UPG.preco}"></div><div class="f"><label class="lb" for="ups">Degraus oferecidos (clientes)</label><input class="input" id="ups" value="${UPG.passos.join(', ')}"></div><p class="note">Exemplo: +100 clientes = R$ 49,90; +200 = R$ 99,80; +300 = R$ 149,70.</p></div>
+ <div class="card"><h3>Teste grátis da plataforma</h3><div class="f"><label class="lb" for="tst">Dias de teste para novos assinantes</label><select id="tst" class="input">${[0,7,10,15,30].map(d=>`<option ${d===CFG.teste?'selected':''}>${d}</option>`).join('')}</select></div><h3 class="mt">Preço sugerido por nicho</h3><p class="muted small" style="margin-top:-6px">Aparece para o assinante como referência de mercado.</p>${[['barbearia',59.9],['pet',69.9],['salao',79.9]].map(([n,v])=>`<div class="hbar"><span>${NICHOS[n].n.split(' /')[0]}</span><input class="input" type="number" step="0.01" value="${v}" aria-label="Preço sugerido ${NICHOS[n].n}"><span class="small muted">/mês</span></div>`).join('')}</div></div>
+ <div class="flex mt"><button class="btn" data-toast="Planos salvos (demonstração)">Salvar planos</button></div>`}
+
+function vDonoPag(){return `<div class="pend">Decisão pendente com você: escolher o gateway e a porcentagem do split. O sistema já está preparado para qualquer um dos três.</div>
+ <div class="grid g3 mt">${[['Asaas','Pix, boleto e cartão; split nativo entre contas; foco no Brasil.'],['Stripe','Cartão e Pix; Connect para split; painel muito completo.'],['Mercado Pago','Pix e cartão; split por marketplace; marca conhecida pelo cliente.']].map(([n,d])=>`<div class="card"><h3>${n}</h3><p class="muted" style="margin:0 0 12px">${d}</p><span class="badge b-mut">Aguardando sua escolha</span></div>`).join('')}</div>
+ <div class="card mt"><h3>Como o dinheiro anda (fluxo previsto)</h3><div class="grid g3">${[['1. Barbeiro paga',`${brl(59.9)} por mês ao assinante, pelo link de venda.`],['2. Split automático','O gateway separa a sua parte (porcentagem a definir) e repassa o resto ao assinante.'],['3. Assinante paga a plataforma',`Plano fixo (${brl(97)} a ${brl(397)}) mais degraus de clientes extras.`]].map(([t,d])=>`<div><b>${t}</b><p class="muted" style="margin:4px 0 0">${d}</p></div>`).join('')}</div><div class="f mt" style="max-width:280px"><label class="lb" for="spl">Sua porcentagem no split</label><input class="input" id="spl" placeholder="a definir, ex.: 5%"></div></div>`}
+
+/* ================= ASSINANTE ================= */
+function usoEU(){const lim=EU.plano.cli+EU.extra;return{sis:EU.sistemas.length,lim,cli:CLI.filter(c=>c.status!=='canceled').length}}
+function vAss(){const u=usoEU();const pag=pagantes(CLI);const mrr=pag.reduce((t,c)=>t+c.valor,0);
+ const pn=EU.sistemas.map(s=>{const l=CLI.filter(c=>c.sis===s.id&&c.status!=='canceled');return{s,n:l.length,r:pagantes(l).reduce((t,c)=>t+c.valor,0),t:l.filter(c=>c.status==='trial').length}});const mx=Math.max(...pn.map(x=>x.n));
+ return `<div class="hero"><h2>Olá, Rafael!</h2><p>Seus ${u.sis} sistemas atendem ${u.cli} clientes e geram ${brl(mrr)} por mês de assinatura recorrente. Você usa ${u.cli} de ${u.lim} clientes do seu plano.</p><div class="flex mt"><a class="btn" href="#assinante-vendas">${ic('link')}Pegar link de venda</a><a class="btn o" href="#assinante-clientes">Ver clientes por nicho</a></div></div>${cards4('assinante')}
+ <div class="grid g4 mt">${[['Sistemas criados',`${u.sis} <span class="h">de ${EU.plano.sis}</span>`,'grid','t1',u.sis/EU.plano.sis],['Clientes no total',`${u.cli} <span class="h">de ${u.lim}</span>`,'users','t2',u.cli/u.lim],['Receita recorrente / mês',brl(mrr),'trend','t3',null],['Em teste grátis',CLI.filter(c=>c.status==='trial').length,'clock','t4',null]].map(([l,v,i,t,p])=>`<div class="card kpi"><div class="row"><span class="tone ${t}">${ic(i)}</span><div><div class="l">${l}</div><div class="v">${v}</div></div></div>${p!==null?`<div class="bar mt"><i style="width:${Math.min(100,p*100)}%"></i></div>`:spark(series(14,20,8,2))}</div>`).join('')}</div>
+ <div class="grid g12 mt"><div class="card"><h3>Clientes por nicho</h3>${pn.map(x=>`<div class="hbar"><span>${esc(NICHOS[x.s.nicho].n.split(' /')[0])}</span><div class="bar"><i style="width:${x.n/mx*100}%;background:${x.s.cor}"></i></div><b>${x.n}</b></div>`).join('')}<p class="note">Clique em "Clientes por nicho" para ver a lista de cada um.</p></div>
+ <div class="card"><div class="flex between"><h3>Receita por sistema</h3><span class="badge b-brand">por mês</span></div><div class="scroll"><table class="stack"><thead><tr><th>Sistema</th><th>Nicho</th><th>Clientes</th><th>Em teste</th><th>Receita</th></tr></thead><tbody>${pn.map(x=>`<tr class="click" data-goni="${x.s.id}"><td><b>${esc(x.s.nome)}</b></td><td>${esc(NICHOS[x.s.nicho].n.split(' /')[0])}</td><td>${x.n}</td><td>${x.t}</td><td><b>${brl(x.r)}</b></td></tr>`).join('')}<tr><td><b>Total</b></td><td></td><td><b>${u.cli}</b></td><td></td><td><b>${brl(mrr)}</b></td></tr></tbody></table></div></div></div>
+ ${tabUsers('assinante',10)}<div class="card mt" style="border-color:color-mix(in srgb,var(--bd) 40%,var(--line))"><div class="flex">${ic('gift')}<b>Dica do SistemaJá:</b><span class="muted">${esc(DICAS[0].t)}. ${esc(DICAS[0].d)}</span></div></div>`}
+
+let FNI='todos',FST='todos',FQ='';
+function vAssCli(){return `<div class="card"><p class="lb" style="margin-bottom:8px">Escolha o nicho</p><div class="chips" id="fni"><button class="chip ${FNI==='todos'?'on':''}" data-fni="todos">Todos <em>${CLI.length}</em></button>${EU.sistemas.map(s=>`<button class="chip ${FNI===s.id?'on':''}" data-fni="${s.id}"><span style="width:9px;height:9px;border-radius:50%;background:${s.cor}"></span>${esc(NICHOS[s.nicho].n.split(' /')[0])} · ${esc(s.nome)} <em>${CLI.filter(c=>c.sis===s.id).length}</em></button>`).join('')}</div>
+ <div class="flex mt"><div class="chips">${[['todos','Todos'],['active','Ativos'],['trial','Em teste'],['overdue','Atrasados'],['canceled','Cancelados']].map(([k,l])=>`<button class="chip ${FST===k?'on':''}" data-fst2="${k}">${l}</button>`).join('')}</div><input class="input" id="fq" style="max-width:260px" placeholder="Buscar pelo nome" value="${esc(FQ)}"></div></div>
+ <div class="grid g4 mt" id="clikpi"></div>
+ <div class="card tbl mt"><div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Sistema</th><th>Status</th><th>Valor</th><th>Último acesso</th><th>Acesso</th></tr></thead><tbody id="tcli"></tbody></table></div></div>`}
+function drawCli(){const l=CLI.filter(c=>(FNI==='todos'||c.sis===FNI)&&(FST==='todos'||c.status===FST)&&(!FQ||c.nome.toLowerCase().includes(FQ.toLowerCase())));const all=CLI.filter(c=>FNI==='todos'||c.sis===FNI);
+ $('#clikpi').innerHTML=[['Clientes',all.filter(c=>c.status!=='canceled').length],['Pagando',all.filter(c=>c.status==='active').length],['Em teste',all.filter(c=>c.status==='trial').length],['Receita / mês',brl(pagantes(all).reduce((t,c)=>t+c.valor,0))]].map(([a,b])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div></div>`).join('');
+ $('#tcli').innerHTML=l.map(c=>{const s=sisDe(c.sis);return `<tr><td><b>${esc(c.nome)}</b><div class="small muted">${esc(c.dono)} · ${esc(c.cidade)}</div></td><td>${esc(s.nome)}<div class="small muted">${esc(NICHOS[s.nicho].n.split(' /')[0])}</div></td><td>${badge(c.status)}</td><td>${brl(c.valor)}</td><td class="muted">${c.ult}</td><td><div class="flex"><button class="btn sm o" data-reset="${esc(c.email)}">Redefinir senha</button>${c.id===1?'<a class="btn sm" href="#barbearia">Abrir</a>':''}</div></td></tr>`}).join('')||'<tr><td colspan="6" class="muted" style="text-align:center;padding:30px">Nenhum cliente com esse filtro.</td></tr>'}
+
+function vAssSis(){const u=usoEU();return `<div class="flex between" style="margin-top:-6px;margin-bottom:14px"><span class="muted">Você usa ${u.sis} de ${EU.plano.sis} sistemas do plano ${EU.plano.n}.</span><button class="btn" data-act="novosis">${ic('plus')}Criar sistema</button></div>
+ <div class="grid g3">${EU.sistemas.map(s=>{const l=CLI.filter(c=>c.sis===s.id&&c.status!=='canceled');return `<div class="sysc"><div class="ln" style="background:${s.cor}"></div><span class="badge" style="background:${s.cor}22;color:${s.cor}">${esc(NICHOS[s.nicho].n)}</span><h4>${esc(s.nome)}</h4><p class="muted small" style="margin:0 0 12px">${l.length} clientes · ${brl(pagantes(l).reduce((t,c)=>t+c.valor,0))}/mês</p>
+ <div class="grid g2"><div class="f"><label class="lb" for="pr${s.id}">Preço ao cliente</label><input class="input" id="pr${s.id}" type="number" step="0.01" value="${s.preco}" data-preco="${s.id}"></div><div class="f"><label class="lb" for="te${s.id}">Teste grátis</label><select class="input" id="te${s.id}" data-teste="${s.id}">${[0,7,10,15,30].map(d=>`<option value="${d}" ${d===s.teste?'selected':''}>${d?d+' dias':'Sem teste'}</option>`).join('')}</select></div></div>
+ <p class="note" style="margin:-4px 0 10px">Preço sugerido de mercado: ${brl({barbearia:59.9,pet:69.9,salao:79.9}[s.nicho])}</p>
+ <div class="link"><span>sistemaja.com.br/v/${s.slug}</span><button class="btn sm" data-copy="https://sistemaja.com.br/v/${s.slug}">Copiar</button></div>
+ <div class="flex mt">${s.nicho==='barbearia'?'<a class="btn sm o" href="#barbearia">Ver sistema</a>':'<button class="btn sm o" data-toast="Esse nicho usa o mesmo motor de agenda da barbearia">Ver sistema</button>'}<a class="btn sm o" href="#venda">Ver página de venda</a></div></div>`}).join('')}</div>`}
+
+function vAssVendas(){const s=EU.sistemas[0];return `<div class="grid g21"><div class="card"><h3>Como você vende</h3><div class="grid g2">${[['1. Mande o link','Pelo WhatsApp, Instagram ou anúncio. Cada sistema tem o seu.'],['2. O barbeiro se cadastra','Nome da barbearia, dados de acesso e WhatsApp.'],['3. Paga ou começa o teste','Pix ou cartão. Com teste grátis, paga só depois.'],['4. Recebe usuário e senha na hora','Por e-mail e WhatsApp, já com o sistema montado.']].map(([t,d])=>`<div class="card" style="padding:14px"><b>${t}</b><p class="muted small" style="margin:4px 0 0">${d}</p></div>`).join('')}</div>
+ <h3 class="mt">Seus links</h3>${EU.sistemas.map(x=>`<div class="flex" style="margin-bottom:8px"><span class="badge" style="background:${x.cor}22;color:${x.cor};min-width:110px;text-align:center">${esc(x.nome)}</span><div class="link" style="flex:1"><span>sistemaja.com.br/v/${x.slug}</span><button class="btn sm" data-copy="https://sistemaja.com.br/v/${x.slug}">Copiar</button></div></div>`).join('')}
+ <div class="f mt"><label class="lb" for="msgw">Mensagem pronta para WhatsApp</label><textarea class="input" id="msgw" rows="4">Fala! Montei um sistema pra barbearias: agenda online, caixa, estoque, comissão e app pro cliente marcar horário. ${s.teste} dias grátis, depois ${brl(s.preco)}/mês. Cria a sua aqui: sistemaja.com.br/v/${s.slug}</textarea></div><button class="btn" data-copyel="msgw">Copiar mensagem</button></div>
+ <div class="card"><h3>Funil deste mês</h3>${[['Visitaram o link',214],['Começaram o cadastro',61],['Entraram no teste',34],['Viraram pagantes',21]].map(([l,v],i,a)=>`<div style="margin:10px 0"><div class="flex between small"><span>${l}</span><b>${v}</b></div><div class="bar" style="margin-top:4px"><i style="width:${v/a[0][1]*100}%"></i></div></div>`).join('')}<a class="btn full mt" href="#venda">Testar a página de venda</a></div></div>`}
+
+let SEL=100;
+function vAssPlano(){const u=usoEU();return `<div class="grid g2"><div class="card"><h3>Seu plano: ${EU.plano.n} · ${brl(EU.plano.p)}/mês</h3><div style="margin:12px 0"><div class="flex between small"><span>Sistemas</span><b>${u.sis} de ${EU.plano.sis}</b></div><div class="bar" style="margin-top:4px"><i style="width:${u.sis/EU.plano.sis*100}%"></i></div></div><div style="margin:12px 0"><div class="flex between small"><span>Clientes somados</span><b>${u.cli} de ${u.lim}</b></div><div class="bar" style="margin-top:4px"><i style="width:${u.cli/u.lim*100}%"></i></div></div>${EU.extra?`<p class="small up">Inclui +${EU.extra} clientes extras (${brl(UPG.preco*EU.extra/100)}/mês).</p>`:''}<p class="note">Ao chegar no limite, o link de venda avisa o barbeiro e você recebe um alerta para comprar mais clientes.</p></div>
+ <div class="card"><h3>Comprar mais clientes</h3><p class="muted small" style="margin-top:-6px">Sem trocar de plano. Cada degrau de 100 clientes custa ${brl(UPG.preco)}/mês.</p><div class="planstep">${UPG.passos.map(p=>`<button class="${SEL===p?'on':''}" data-step="${p}"><b>+${p}</b><span class="small muted">${brl(UPG.preco*p/100)}/mês</span></button>`).join('')}<button class="${SEL===0?'on':''}" data-step="0"><b>Outro</b><span class="small muted">fale com a gente</span></button></div><button class="btn full mt" data-act="comprar">Adicionar +${SEL} clientes</button></div></div>
+ <div class="grid g3 mt">${PLANOS.map(p=>`<div class="card" style="${p===EU.plano?'border-color:var(--bd)':''}"><div class="flex between"><h3 style="margin:0">${p.n}</h3>${p===EU.plano?'<span class="badge b-brand">Seu plano</span>':''}</div><div class="v disp" style="font-size:30px;margin:8px 0">${brl(p.p)}<span class="small muted">/mês</span></div><ul class="list"><li>${ic('grid')}${p.sis} ${p.sis>1?'sistemas':'sistema'}</li><li>${ic('users')}${num(p.cli)} clientes somados</li><li>${ic('link')}Link de venda e cobrança automática</li><li>${ic('star')}Sua marca, logo e cores</li></ul>${p===EU.plano?'':`<button class="btn ${p.p>EU.plano.p?'':'o'} full mt" data-trocar="${p.id}">${p.p>EU.plano.p?'Fazer upgrade':'Mudar para este'}</button>`}</div>`).join('')}</div>`}
+
+function vAssAcessos(){return `<div class="grid g2"><div class="card"><h3>Quando o barbeiro perde a senha</h3><ol class="muted" style="padding-left:18px;margin:0"><li>Ele clica em "Esqueci minha senha" na tela de login e recebe um link por e-mail.</li><li>Ou você gera aqui um link de redefinição e manda no WhatsApp dele.</li><li>O link vale por 24 horas e só funciona uma vez.</li></ol><a class="btn o mt" href="#esqueci">Ver a tela "Esqueci minha senha"</a></div>
+ <div class="card"><h3>Gerar link de redefinição</h3><div class="f"><label class="lb" for="rq">Cliente</label><select class="input" id="rq">${CLI.slice(0,40).map(c=>`<option value="${esc(c.email)}">${esc(c.nome)} (${esc(c.email)})</option>`).join('')}</select></div><button class="btn" data-resetsel="1">${ic('key')}Gerar link</button></div></div>
+ <div class="card mt"><h3>Últimos acessos enviados</h3><ul class="list">${CLI.slice(0,5).map((c,i)=>`<li><div class="av">${c.nome[0]}</div><div style="flex:1"><b>${esc(c.nome)}</b><div class="small muted">${['Acesso criado no cadastro','Link de redefinição enviado','Acesso criado no cadastro','Senha redefinida pelo cliente','Acesso criado no cadastro'][i]}</div></div><span class="small muted">${['hoje 09:14','ontem 18:02','ontem 11:30','16/12','15/12'][i]}</span></li>`).join('')}</ul></div>`}
+
+function modalReset(email){const tok=Math.random().toString(36).slice(2,10);const url=`https://sistemaja.com.br/redefinir/${tok}`;modal(`<h3 class="disp">Link de redefinição criado</h3><p class="muted">Para <b>${esc(email)}</b>. Vale por 24 horas e só funciona uma vez.</p><div class="link"><span>${url}</span><button class="btn sm" data-copy="${url}">Copiar</button></div><div class="f mt"><label class="lb" for="rmsg">Mensagem para WhatsApp</label><textarea class="input" id="rmsg" rows="3">Oi! Segue o link para criar uma nova senha do seu sistema: ${url} (vale por 24h).</textarea></div><div class="flex"><button class="btn" data-copyel="rmsg">Copiar mensagem</button><a class="btn o" href="#senha-nova" data-close>Ver o que o cliente vê</a><button class="btn o" data-close>Fechar</button></div>`)}
+
+/* ================= BARBEARIA ================= */
+function vBarb(){const hoje=AG.filter(a=>!a.blk);const fat=hoje.reduce((t,a)=>t+SVC[a.s].p,0);const cx=CX.mov.reduce((t,m)=>t+m.v,0);const prox=hoje.filter(a=>a.st==='conf').slice(0,5);
+ const parts=SVC.slice(0,4).map((s,i)=>({l:s.n,v:[46,31,28,12][i]}));
+ return `<div class="grid g21"><div class="hero"><h2>Bom dia, Carlos!</h2><p>Você tem ${hoje.length} atendimentos hoje e ${FILA.length} pessoas na fila de espera. ${PROD.filter(p=>p.q<p.min).length} produtos estão acabando.</p><div class="flex mt"><a class="btn" href="#barbearia-agenda">Ver agenda de hoje</a><button class="btn o" data-act="novoag">${ic('plus')}Novo agendamento</button></div></div>
+ <div class="card"><div class="l muted small">Faturamento previsto hoje</div><div class="disp" style="font-size:34px;font-weight:700">${brl(fat)}</div><div class="small muted">Caixa agora: ${brl(CX.ini+cx)}</div>${spark(series(20,900,300,10),60)}</div></div>
+ <div class="grid g4 mt">${[['Atendimentos hoje',hoje.length,'agenda','t1'],['Clientes ativos',312,'users','t2'],['Faturamento do mês',brl(18740),'trend','t3'],['Comparecimento','94%','star','t4']].map(([l,v,i,t])=>`<div class="card kpi"><div class="row"><span class="tone ${t}">${ic(i)}</span><div><div class="l">${l}</div><div class="v">${v}</div></div></div>${spark(series(14,20,8,1))}</div>`).join('')}</div>
+ <div class="grid g21 mt"><div class="card"><div class="flex between"><h3>Atendimentos nos últimos 30 dias</h3><span class="badge b-brand">30D</span></div>${area(series(30,22,9,.3),dlabels)}</div><div class="card"><h3>Serviços mais pedidos</h3>${donut(parts,117,'no mês')}</div></div>
+ <div class="grid g12 mt"><div class="card"><div class="flex between"><h3>Próximos</h3><a class="small" href="#barbearia-agenda" style="color:var(--bd)">Ver agenda</a></div><ul class="list">${prox.map(a=>`<li><div class="av">${a.c[0]}</div><div style="flex:1"><b>${esc(a.c)}</b><div class="small muted">${HORAS[a.h]} · ${SVC[a.s].n} · ${PROS[a.p].n}</div></div><b class="up">${brl(SVC[a.s].p)}</b></li>`).join('')}</ul></div>
+ <div class="card"><h3>Alertas</h3><ul class="list">${PROD.filter(p=>p.q<p.min).map(p=>`<li>${ic('box')}<div style="flex:1"><b>${p.n}</b><div class="small muted">Só ${p.q} em estoque (mínimo ${p.min})</div></div><a class="btn sm o" href="#barbearia-estoque">Repor</a></li>`).join('')}<li>${ic('clock')}<div style="flex:1"><b>${FILA.length} na fila de espera</b><div class="small muted">Encaixe quando abrir horário</div></div><a class="btn sm o" href="#barbearia-fila">Ver fila</a></li><li>${ic('gift')}<div style="flex:1"><b>5 aniversariantes esta semana</b><div class="small muted">Mande um cupom pelo WhatsApp</div></div></li></ul></div></div>`}
+
+function vAgenda(){const rows=HORAS.map((h,hi)=>`<div class="tm">${h}</div>${PROS.map((p,pi)=>{const a=AG.find(x=>x.p===pi&&x.h===hi);return `<div class="cl" data-slot="${pi}-${hi}">${a?(a.blk?`<div class="ap blk"><b>Bloqueado</b>${esc(a.c)}</div>`:`<div class="ap ${a.st==='done'?'done':''}" style="${a.st==='done'?'':`border-color:${p.c};background:${p.c}26`}"><b>${esc(a.c)}</b>${SVC[a.s].n}${a.st==='done'?' · concluído':''}</div>`):''}</div>`}).join('')}`).join('');
+ return `<div class="flex between" style="margin:-6px 0 14px"><div class="chips"><button class="chip">‹ Ontem</button><button class="chip on">Hoje, sex 18/12</button><button class="chip">Amanhã ›</button></div><div class="flex"><button class="btn o" data-toast="Horário bloqueado (demonstração)">Bloquear horário</button><button class="btn" data-act="novoag">${ic('plus')}Novo agendamento</button></div></div>
+ <div class="scroll"><div class="ag" style="grid-template-columns:70px repeat(${PROS.length},minmax(150px,1fr))"><div class="hd" style="border-left:0"></div>${PROS.map(p=>`<div class="hd"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${p.c};margin-right:6px"></span>${p.n}</div>`).join('')}${rows}</div></div><p class="note mt">Clique num horário vazio para marcar, ou num agendamento para concluir, remarcar ou cancelar.</p>`}
+function modalAg(pi,hi){const a=AG.find(x=>x.p===pi&&x.h===hi);if(a&&a.blk)return toast('Horário bloqueado para almoço');
+ if(a)return modal(`<h3 class="disp">${esc(a.c)}</h3><p class="muted">${SVC[a.s].n} com ${PROS[a.p].n} às ${HORAS[a.h]} · ${brl(SVC[a.s].p)}</p><div class="flex"><button class="btn" data-concluir="${pi}-${hi}">Concluir e lançar no caixa</button><button class="btn o" data-toast="Lembrete enviado no WhatsApp (demonstração)">Enviar lembrete</button><button class="btn o" data-cancel="${pi}-${hi}">Cancelar</button><button class="btn o" data-close>Fechar</button></div>`);
+ modal(`<h3 class="disp">Novo agendamento</h3><div class="f"><label class="lb" for="nc">Cliente</label><input class="input" id="nc" list="dlc" placeholder="Nome do cliente"><datalist id="dlc">${CLB.map(c=>`<option value="${c}">`).join('')}</datalist></div><div class="grid g2"><div class="f"><label class="lb" for="ns">Serviço</label><select class="input" id="ns">${SVC.map((s,i)=>`<option value="${i}">${s.n} · ${brl(s.p)}</option>`).join('')}</select></div><div class="f"><label class="lb" for="np">Profissional</label><select class="input" id="np">${PROS.map((p,i)=>`<option value="${i}" ${i===pi?'selected':''}>${p.n}</option>`).join('')}</select></div></div><div class="f"><label class="lb" for="nh">Horário</label><select class="input" id="nh">${HORAS.map((h,i)=>`<option value="${i}" ${i===hi?'selected':''}>${h}</option>`).join('')}</select></div><div class="flex"><button class="btn" data-act="salvaag">Agendar</button><button class="btn o" data-close>Cancelar</button></div>`)}
+
+function vFila(){return `<div class="grid g21"><div class="card"><div class="flex between"><h3>Fila de espera de hoje</h3><button class="btn sm" data-act="addfila">${ic('plus')}Adicionar</button></div><ul class="list" id="lfila">${FILA.map((f,i)=>`<li><div class="av">${i+1}</div><div style="flex:1"><b>${esc(f.c)}</b><div class="small muted">${esc(f.s)} · prefere ${esc(f.p)} · chegou ${f.h}</div></div><button class="btn sm" data-encaixe="${i}">Encaixar</button></li>`).join('')||'<li class="muted">Ninguém na fila.</li>'}</ul></div><div class="card"><h3>Como funciona</h3><p class="muted" style="margin:0">Quando um horário é cancelado, o primeiro da fila recebe aviso no WhatsApp com o horário livre. O cliente também entra na fila pelo site da barbearia.</p></div></div>`}
+
+function vBCli(){return `<div class="card tbl"><div class="scroll"><table class="stack"><thead><tr><th>Cliente</th><th>Telefone</th><th>Última visita</th><th>Visitas</th><th>Gastou</th><th>Pacote / plano</th></tr></thead><tbody>${CLB.map((c,i)=>`<tr class="click" data-ficha="${i}"><td><b>${esc(c)}</b></td><td class="muted">(11) 9${String(8000+i*137).slice(0,4)}-${String(1000+i*413).slice(0,4)}</td><td>${['hoje','ontem','há 6 dias','há 12 dias','há 20 dias','há 34 dias'][i%6]}</td><td>${3+(i*7)%22}</td><td>${brl(120+(i*97)%900)}</td><td>${i%3===0?'<span class="badge b-brand">Clube barba</span>':i%4===1?'<span class="badge b-info">Pacote 4 cortes</span>':'<span class="muted">—</span>'}</td></tr>`).join('')}</tbody></table></div></div>`}
+function modalFicha(i){const c=CLB[i];modal(`<h3 class="disp">${esc(c)}</h3><div class="grid g3" style="margin-bottom:12px">${[['Visitas',3+(i*7)%22],['Gastou',brl(120+(i*97)%900)],['Pontos',40+i*5]].map(([a,b])=>`<div class="card" style="padding:12px"><div class="small muted">${a}</div><b>${b}</b></div>`).join('')}</div><h3 style="font-size:15px">Histórico</h3><ul class="list">${[0,1,2].map(k=>`<li><div style="flex:1">${SVC[(i+k)%4].n} com ${PROS[(i+k)%3].n}</div><span class="small muted">${['10/12','26/11','12/11'][k]}</span></li>`).join('')}</ul><div class="f mt"><label class="lb" for="obs">Observações</label><textarea class="input" id="obs" rows="2">Prefere máquina 2 nas laterais. Alergia a pós-barba com álcool.</textarea></div><div class="flex"><button class="btn" data-act="novoag">Agendar</button><button class="btn o" data-close>Fechar</button></div>`)}
+
+function vCaixa(){const ent=CX.mov.filter(m=>m.v>0).reduce((t,m)=>t+m.v,0),sai=-CX.mov.filter(m=>m.v<0).reduce((t,m)=>t+m.v,0);const pf={};CX.mov.filter(m=>m.v>0).forEach(m=>pf[m.f]=(pf[m.f]||0)+m.v);
+ return `<div class="grid g4">${[['Abertura',brl(CX.ini)],['Entradas',brl(ent)],['Saídas',brl(sai)],['Saldo em caixa',brl(CX.ini+ent-sai)]].map(([a,b],i)=>`<div class="card kpi"><div class="l">${a}</div><div class="v" style="${i===3?'color:var(--bd)':''}">${b}</div></div>`).join('')}</div>
+ <div class="grid g21 mt"><div class="card"><div class="flex between"><h3>Movimentos de hoje</h3><div class="flex"><button class="btn sm" data-act="lanc">${ic('plus')}Lançar</button><button class="btn sm o" data-act="fechacx">${CX.aberto?'Fechar caixa':'Reabrir caixa'}</button></div></div>${CX.aberto?'':'<p class="pend">Caixa fechado. Conferido por Carlos às 19:02.</p>'}<ul class="list">${CX.mov.slice().reverse().map(m=>`<li><span class="small muted" style="width:44px">${m.t}</span><div style="flex:1">${esc(m.d)}<div class="small muted">${m.f}</div></div><b class="${m.v<0?'down':'up'}">${brl(m.v)}</b></li>`).join('')}</ul></div>
+ <div class="card"><h3>Por forma de pagamento</h3>${donut(Object.entries(pf).map(([l,v])=>({l,v:Math.round(v)})),Math.round(ent),'reais')}</div></div>`}
+
+function vCom(){return `<div class="card tbl"><div class="scroll"><table class="stack"><thead><tr><th>Profissional</th><th>Atendimentos (mês)</th><th>Faturou</th><th>Comissão</th><th>A pagar</th><th></th></tr></thead><tbody>${PROS.map((p,i)=>{const f=[7840,6120,4780][i];return `<tr><td><b>${p.n}</b></td><td>${[112,96,74][i]}</td><td>${brl(f)}</td><td>${p.com}%</td><td><b>${brl(f*p.com/100)}</b></td><td><button class="btn sm o" data-toast="Comissão de ${p.n} marcada como paga">Marcar pago</button></td></tr>`}).join('')}</tbody></table></div></div><p class="note mt">A comissão é calculada sozinha a cada atendimento concluído. Dá para ter porcentagem diferente por serviço.</p>`}
+
+function vRel(){return `<div class="grid g4">${[['Ticket médio',brl(58.4)],['Clientes novos',37],['Retorno em 30 dias','68%'],['Cancelamentos','4%']].map(([a,b])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div></div>`).join('')}</div><div class="grid g2 mt"><div class="card"><h3>Faturamento por mês</h3>${['Jul','Ago','Set','Out','Nov','Dez'].map((m,i)=>{const v=[12.1,13.4,14.9,15.2,17.8,18.7][i];return `<div class="hbar"><span>${m}</span><div class="bar"><i style="width:${v/18.7*100}%"></i></div><b>${v}k</b></div>`}).join('')}</div><div class="card"><h3>Horários mais cheios</h3>${['09h','11h','14h','17h','18h'].map((h,i)=>{const v=[52,71,48,88,94][i];return `<div class="hbar"><span>${h}</span><div class="bar"><i style="width:${v}%"></i></div><b>${v}%</b></div>`}).join('')}</div></div>`}
+
+function vSvc(){return `<div class="flex between" style="margin:-6px 0 14px"><span class="muted">${SVC.length} serviços</span><button class="btn" data-toast="Serviço criado (demonstração)">${ic('plus')}Novo serviço</button></div><div class="card tbl"><table class="stack"><thead><tr><th>Serviço</th><th>Duração</th><th>Preço</th><th>No site</th></tr></thead><tbody>${SVC.map(s=>`<tr><td><b>${s.n}</b></td><td>${s.d} min</td><td>${brl(s.p)}</td><td><span class="badge b-ok">Visível</span></td></tr>`).join('')}</tbody></table></div>`}
+function vEq(){return `<div class="grid g3">${PROS.map((p,i)=>`<div class="card"><div class="flex"><div class="av" style="background:${p.c}">${p.n[0]}</div><div><b>${p.n}</b><div class="small muted">Comissão ${p.com}%</div></div></div><p class="small muted" style="margin:12px 0 4px">Horários</p><p style="margin:0">Ter a sáb · 09:00 às 19:00</p><p class="small muted" style="margin:10px 0 4px">App do profissional</p><span class="badge ${i<2?'b-ok':'b-mut'}">${i<2?'Acesso ativo':'Convite pendente'}</span></div>`).join('')}</div>`}
+function vPac(){return `<div class="grid g2"><div class="card"><div class="flex between"><h3>Pacotes</h3><button class="btn sm" data-toast="Pacote criado (demonstração)">${ic('plus')}Novo</button></div><ul class="list">${PAC.map(p=>`<li><div style="flex:1"><b>${p.n}</b><div class="small muted">${p.d} · ${p.u} vendidos</div></div><b>${brl(p.p)}</b></li>`).join('')}</ul></div><div class="card"><div class="flex between"><h3>Planos de assinatura dos clientes</h3><button class="btn sm" data-toast="Plano criado (demonstração)">${ic('plus')}Novo</button></div><ul class="list">${PLC.map(p=>`<li><div style="flex:1"><b>${p.n}</b><div class="small muted">${p.a} assinantes</div></div><b>${brl(p.p)}/mês</b></li>`).join('')}</ul><p class="note">Recorrência mensal: ${brl(PLC.reduce((t,p)=>t+p.p*p.a,0))}</p></div></div>`}
+function vEst(){return `<div class="card tbl"><div class="scroll"><table class="stack"><thead><tr><th>Produto</th><th>Estoque</th><th>Mínimo</th><th>Custo</th><th>Venda</th><th>Ajustar</th></tr></thead><tbody>${PROD.map((p,i)=>`<tr><td><b>${p.n}</b>${p.q<p.min?' <span class="badge b-warn">Repor</span>':''}</td><td><b>${p.q}</b></td><td>${p.min}</td><td>${brl(p.c)}</td><td>${p.p?brl(p.p):'<span class="muted">uso interno</span>'}</td><td><div class="flex"><button class="btn sm o" data-est="${i}:-1" aria-label="Tirar um">−</button><button class="btn sm o" data-est="${i}:1" aria-label="Pôr um">+</button>${p.p?`<button class="btn sm" data-vende="${i}">Vender</button>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>`}
+function vCfg(){return `<div class="grid g2"><div class="card"><h3>Seu site e link de agendamento</h3><div class="link"><span>navalhadeouro.barberpro.com.br</span><button class="btn sm" data-copy="https://navalhadeouro.barberpro.com.br">Copiar</button></div><a class="btn o mt" href="#site">Abrir site</a></div><div class="card"><h3>Minha assinatura do BarberPro</h3><p style="margin:0">Plano mensal · ${brl(59.9)}</p><p class="small muted">Próxima cobrança: 05/01/2027 · cartão final 4421</p><p class="note">Quem cobra é o BarberPro (o sistema que você assinou).</p></div></div>`}
+
+/* site da barbearia */
+let BK={s:null,h:null};
+function vSite(){document.documentElement.style.setProperty('--brand','#b8862f');document.documentElement.style.setProperty('--bd','#e0b866');return `<div class="pub" style="place-items:start center"><div class="pubbox"><div class="flex between" style="margin-bottom:16px"><div class="flex"><div class="logo">NO</div><b class="disp" style="font-size:20px">Navalha de Ouro</b></div><div class="flex"><a class="btn sm o" href="#barbearia">Área do dono</a><button class="btn sm" data-toast="Área do cliente: agendamentos, pacote, pontos (demonstração)">Entrar</button></div></div>
+ <div class="vit"><span class="badge b-brand">Aberto hoje até 19h</span><h2>Seu corte, no seu horário.</h2><p class="muted" style="max-width:520px">Agende em menos de um minuto. Rua Augusta, 1200 · São Paulo. Nota 4,9 de 214 clientes.</p></div>
+ <div class="grid g21 mt"><div class="card"><h3>1. Escolha o serviço</h3><div class="grid g2">${SVC.slice(0,6).map((s,i)=>`<div class="svc ${BK.s===i?'on':''}" data-bs="${i}" tabindex="0" role="button"><div><b>${s.n}</b><div class="small muted">${s.d} min</div></div><b>${brl(s.p)}</b></div>`).join('')}</div>
+ <h3 class="mt">2. Escolha o horário · hoje</h3><div class="slots">${HORAS.map((h,i)=>`<button data-bh="${i}" class="${BK.h===i?'on':''}" ${AG.some(a=>a.h===i&&a.p===0)?'disabled':''}>${h}</button>`).join('')}</div><button class="btn full mt" data-act="agendar">Confirmar agendamento</button></div>
+ <div class="card"><h3>Clube Navalha</h3>${PLC.map(p=>`<div class="svc" style="margin-bottom:10px"><div><b>${p.n}</b><div class="small muted">Cortes ilimitados no mês</div></div><b>${brl(p.p)}</b></div>`).join('')}<h3 class="mt">Pacotes</h3>${PAC.slice(0,2).map(p=>`<div class="svc" style="margin-bottom:10px"><div><b>${p.n}</b><div class="small muted">${p.d}</div></div><b>${brl(p.p)}</b></div>`).join('')}</div></div>
+ <p class="note mt" style="text-align:center">Feito com BarberPro</p></div></div>`}
+
+/* ================= VENDA POR LINK ================= */
+let V={passo:1,nome:'',dono:'',email:'',zap:'',pg:'pix'};
+function vVenda(){document.documentElement.style.setProperty('--brand','#b8862f');document.documentElement.style.setProperty('--bd','#e0b866');const s=EU.sistemas[0];const passos=['Seus dados','Pagamento','Acesso liberado'];
+ let corpo='';
+ if(V.passo===1)corpo=`<form id="fv"><div class="grid g2"><div class="f"><label class="lb" for="vn">Nome da barbearia</label><input class="input" id="vn" required value="${esc(V.nome)}" placeholder="Ex.: Barbearia do Zé"></div><div class="f"><label class="lb" for="vd">Seu nome</label><input class="input" id="vd" required value="${esc(V.dono)}"></div></div><div class="grid g2"><div class="f"><label class="lb" for="ve">E-mail (vira seu usuário)</label><input class="input" id="ve" type="email" required value="${esc(V.email)}"></div><div class="f"><label class="lb" for="vz">WhatsApp</label><input class="input" id="vz" required value="${esc(V.zap)}" placeholder="(11) 90000-0000"></div></div><button class="btn full">Continuar</button><p class="note" style="text-align:center">${s.teste} dias grátis. Cancele quando quiser.</p></form>`;
+ if(V.passo===2)corpo=`<form id="fp"><p style="margin-top:0">Plano mensal BarberPro: <b>${brl(s.preco)}</b>/mês, com <b>${s.teste} dias grátis</b>. Hoje você paga ${brl(0)}.</p><div class="pay">${[['pix','Pix'],['cartao','Cartão de crédito'],['boleto','Boleto']].map(([k,l])=>`<label><input type="radio" name="pg" value="${k}" ${V.pg===k?'checked':''}> ${l}</label>`).join('')}</div><p class="pend mt">Pagamento de demonstração. A cobrança real entra quando o gateway for escolhido (Asaas, Stripe ou Mercado Pago).</p><div class="flex mt"><button type="button" class="btn o" data-vpasso="1">Voltar</button><button class="btn" style="flex:1">Começar meu teste grátis</button></div></form>`;
+ if(V.passo===3){const senha='Nav'+Math.floor(1000+rnd()*8999)+'!k';corpo=`<div style="text-align:center"><div class="tone t3" style="margin:0 auto 10px;width:56px;height:56px;border-radius:50%">${ic('shield')}</div><h3 class="disp" style="font-size:26px;margin:0">Pronto, ${esc(V.dono.split(' ')[0]||'tudo certo')}!</h3><p class="muted">O sistema da ${esc(V.nome||'sua barbearia')} já está no ar. Mandamos estes dados para o seu e-mail e WhatsApp.</p></div><div class="cred"><div><span class="muted">Endereço</span><span>${esc((V.nome||'suabarbearia').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,''))}.barberpro.com.br</span></div><div><span class="muted">Usuário</span><span>${esc(V.email||'voce@email.com')}</span></div><div><span class="muted">Senha provisória</span><span>${senha}</span></div></div><p class="note">No primeiro acesso o sistema pede para trocar a senha.</p><a class="btn full mt" href="#barbearia">Entrar no meu sistema</a>`}
+ return `<div class="pub"><div class="pubbox" style="width:min(1000px,100%)"><div class="grid g12"><div><div class="flex"><div class="logo">BP</div><b class="disp" style="font-size:22px">BarberPro</b></div><h2 class="disp" style="font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:18px 0 10px">O sistema completo da sua barbearia.</h2><p class="muted">Agenda online, caixa, estoque, comissão, pacotes, clube de assinatura e site próprio para seus clientes marcarem horário.</p><ul class="list mt">${['Agenda por profissional com lembrete no WhatsApp','Caixa do dia, comissões e relatórios','Pacotes e clube de assinatura','Site com seu nome e sua logo'].map(t=>`<li>${ic('star')}${t}</li>`).join('')}</ul><p class="note mt">Esta é a página que o assinante manda pelo link. O nome BarberPro e o preço são dele.</p></div>
+ <div class="card"><div class="steps">${passos.map((p,i)=>`<span class="${V.passo===i+1?'on':V.passo>i+1?'ok':''}">${V.passo>i+1?'✓ ':''}${i+1}. ${p}</span>`).join('')}</div>${corpo}</div></div></div></div>`}
+
+/* ================= SENHA ================= */
+let ENV=false;
+function vEsqueci(){document.documentElement.style.setProperty('--brand','#b8862f');document.documentElement.style.setProperty('--bd','#e0b866');return `<div class="pub"><div class="card" style="width:min(420px,100%)"><div class="flex" style="margin-bottom:14px"><div class="logo">BP</div><b class="disp" style="font-size:20px">BarberPro</b></div>${ENV?`<h3 class="disp" style="font-size:24px">Confira seu e-mail</h3><p class="muted">Se esse e-mail tiver conta, mandamos um link para criar uma senha nova. Ele vale por 24 horas.</p><a class="btn full" href="#senha-nova">Abrir o link (simulação)</a><button class="btn o full mt" data-act="reenv">Não chegou? Reenviar</button>`:`<h3 class="disp" style="font-size:24px">Esqueci minha senha</h3><p class="muted">Digite o e-mail que você usa para entrar.</p><form id="fe"><div class="f"><label class="lb" for="ee">E-mail</label><input class="input" id="ee" type="email" required placeholder="voce@email.com"></div><button class="btn full">Enviar link</button></form><p class="note mt">Sem acesso ao e-mail? Fale com quem te vendeu o sistema: ele consegue gerar um link pelo painel dele.</p>`}</div></div>`}
+function vSenhaNova(){document.documentElement.style.setProperty('--brand','#b8862f');document.documentElement.style.setProperty('--bd','#e0b866');return `<div class="pub"><div class="card" style="width:min(420px,100%)"><div class="flex" style="margin-bottom:14px"><div class="logo">BP</div><b class="disp" style="font-size:20px">BarberPro</b></div><h3 class="disp" style="font-size:24px">Crie sua nova senha</h3><form id="fn"><div class="f"><label class="lb" for="s1">Nova senha</label><input class="input" id="s1" type="password" required minlength="8"></div><div class="f"><label class="lb" for="s2">Repita a senha</label><input class="input" id="s2" type="password" required minlength="8"></div><p class="note" style="margin-top:-4px">Mínimo de 8 caracteres.</p><button class="btn full">Salvar e entrar</button></form></div></div>`}
+
+
+/* ================= estilo KRI: cards de expiração, tabela com ações, análises ================= */
+const LISTA=k=>k==='dono'?ASS:CLI;
+const nomeDe=(k,o)=>k==='dono'?o.nome:o.nome;
+const planoDe=(k,o)=>k==='dono'?o.plano.n:sisDe(o.sis).nome;
+function cards4(k){const l=LISTA(k);const ex=l.filter(o=>diasAte(o.exp)<0).length,e7=l.filter(o=>{const d=diasAte(o.exp);return d>=0&&d<=7}).length;
+ return `<div class="grid g4 mt">${[[k==='dono'?'Total de assinantes':'Total de clientes',l.length,'users','t2'],['Ativos',l.length-ex,'shield','t3'],['Expiram em 7 dias',e7,'clock','t4'],['Expirados',ex,'bell','t1']].map(([a,b,i,t])=>`<div class="card kpi"><div class="row"><span class="tone ${t}">${ic(i)}</span><div><div class="l">${a}</div><div class="v">${b}</div></div></div></div>`).join('')}</div>`}
+function tabUsers(k,lim){const l=LISTA(k).slice().sort((a,b)=>a.exp-b.exp).slice(0,lim||999);
+ return `<div class="card tbl mt"><div class="flex between" style="padding:16px 18px 6px"><h3 style="margin:0">${k==='dono'?'Assinantes da plataforma':'Usuários dos seus sistemas'}</h3><a class="btn sm" href="#${k}-cadastro">${ic('plus')}Cadastrar</a></div><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>E-mail</th><th>${k==='dono'?'Plano':'Sistema'}</th><th>Status</th><th>Expira em</th><th>Ações</th></tr></thead><tbody>${l.map(o=>{const[st,c]=sit(o);return `<tr><td><b>${esc(o.nome)}</b>${k==='assinante'?`<div class="small muted">${esc(o.dono)}</div>`:''}</td><td class="muted">${esc(o.email)}</td><td>${esc(planoDe(k,o))}</td><td><span class="badge ${c}">${st}</span></td><td>${fdt(o.exp)}</td><td><div class="flex" style="flex-wrap:nowrap"><button class="btn sm o" data-ued="${k}:${LISTA(k).indexOf(o)}">Editar</button><button class="btn sm o" data-reset="${esc(o.email)}">Resetar senha</button><button class="btn sm" data-uext="${k}:${LISTA(k).indexOf(o)}">Estender</button></div></td></tr>`}).join('')}</tbody></table></div></div>`}
+function modalExt(k,i){const o=LISTA(k)[i];modal(`<h3 class="disp">Estender expiração</h3><p class="muted">${esc(o.nome)} · expira em ${fdt(o.exp)}</p><div class="chips">${[7,15,30].map(d=>`<button class="chip" data-ext="${k}:${i}:${d}">+${d} dias</button>`).join('')}</div><div class="f mt"><label class="lb" for="exd">Ou escolha a data</label><input class="input" type="date" id="exd" value="${addD(o.exp,30).toISOString().slice(0,10)}"></div><div class="flex"><button class="btn" data-extdate="${k}:${i}">Salvar data</button><button class="btn o" data-close>Cancelar</button></div>`)}
+function modalEd(k,i){const o=LISTA(k)[i];modal(`<h3 class="disp">Editar</h3><div class="f"><label class="lb" for="edn">Nome</label><input class="input" id="edn" value="${esc(o.nome)}"></div><div class="f"><label class="lb" for="ede">E-mail</label><input class="input" id="ede" value="${esc(o.email)}"></div><div class="f"><label class="lb" for="edp">${k==='dono'?'Plano':'Sistema'}</label><select class="input" id="edp">${k==='dono'?PLANOS.map(p=>`<option value="${p.id}" ${p===o.plano?'selected':''}>${p.n}</option>`).join(''):EU.sistemas.map(s=>`<option value="${s.id}" ${s.id===o.sis?'selected':''}>${esc(s.nome)}</option>`).join('')}</select></div><div class="flex"><button class="btn" data-edsave="${k}:${i}">Salvar</button><button class="btn o" data-close>Cancelar</button></div>`)}
+let NOVO=null;
+function vCadastro(k){return `<div class="grid g21"><div class="card"><h3>${k==='dono'?'Cadastrar novo assinante':'Cadastrar novo cliente'}</h3><p class="muted small" style="margin-top:-6px">Você preenche os dados e o sistema gera um link para a pessoa criar a própria senha. O e-mail dela já vira o usuário.</p><form id="fcad" data-k="${k}"><div class="grid g2"><div class="f"><label class="lb" for="cn">${k==='dono'?'Nome':'Nome do negócio'}</label><input class="input" id="cn" required></div><div class="f"><label class="lb" for="ct">Telefone</label><input class="input" id="ct" required placeholder="(11) 90000-0000"></div></div><div class="f"><label class="lb" for="ce">E-mail</label><input class="input" id="ce" type="email" required></div><div class="grid g2"><div class="f"><label class="lb" for="cp">${k==='dono'?'Plano':'Sistema'}</label><select class="input" id="cp">${k==='dono'?PLANOS.map(p=>`<option value="${p.id}">${p.n} · ${brl(p.p)}</option>`).join(''):EU.sistemas.map(s=>`<option value="${s.id}">${esc(s.nome)} · ${brl(s.preco)}</option>`).join('')}</select></div><div class="f"><label class="lb" for="cx">Acesso até</label><select class="input" id="cx"><option value="7">7 dias (teste)</option><option value="15">15 dias</option><option value="30" selected>30 dias</option></select></div></div><button class="btn full">Cadastrar e gerar link</button></form></div>
+ <div class="card">${NOVO?`<h3>Link gerado</h3><p class="muted small" style="margin-top:-6px">Para <b>${esc(NOVO.email)}</b>. Vale por 24 horas.</p><div class="link"><span>${NOVO.url}</span><button class="btn sm" data-copy="${NOVO.url}">Copiar</button></div><a class="btn o full mt" href="#senha-nova">Ver o que a pessoa vê</a>`:`<h3>Como funciona</h3><ol class="muted" style="padding-left:18px;margin:0"><li>Você cadastra nome, e-mail, telefone e ${k==='dono'?'plano':'sistema'}.</li><li>O sistema gera o link de definição de senha.</li><li>Você manda o link no WhatsApp.</li><li>A pessoa cria a senha e já entra.</li></ol>`}</div></div>`}
+function bars12(vals,labels){const mx=Math.max(...vals,1);return `<div style="display:grid;grid-template-columns:repeat(${vals.length},minmax(0,1fr));gap:8px;align-items:end;height:200px;margin-top:10px">${vals.map((v,i)=>`<div style="display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:6px"><b class="small">${v}</b><div style="width:100%;max-width:34px;height:${Math.max(4,v/mx*150)}px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,var(--bd),var(--brand))"></div><span class="small muted">${labels[i]}</span></div>`).join('')}</div>`}
+const MESES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function vAnalises(k){const l=LISTA(k);const ex=l.filter(o=>diasAte(o.exp)<0),e30=l.filter(o=>{const d=diasAte(o.exp);return d>=0&&d<=30}),nov=l.filter(o=>(HOJE-o.criado)/864e5<=30);
+ const porMes=MESES.map((_,m)=>l.filter(o=>o.criado.getFullYear()===2026&&o.criado.getMonth()===m).length);
+ const mais30=l.filter(o=>(HOJE-o.criado)/864e5>30),ativ30=mais30.filter(o=>diasAte(o.exp)>=0),churn=l.filter(o=>{const d=diasAte(o.exp);return d<0&&d>=-30});
+ const dist=k==='dono'?PLANOS.map(p=>({l:p.n,v:l.filter(o=>o.plano===p).length})):EU.sistemas.map(s=>({l:s.nome,v:l.filter(o=>o.sis===s.id).length}));
+ return `<h3 class="disp" style="font-size:20px;margin:0 0 4px">Métricas do negócio</h3><div class="grid g4">${[['Ativos',l.length-ex.length,'t3'],['Expiram em 30 dias',e30.length,'t4'],['Expirados',ex.length,'t1'],['Novos em 30 dias',nov.length,'t2']].map(([a,b,t])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div></div>`).join('')}</div>
+ <div class="grid g12 mt"><div class="card"><h3>Distribuição por ${k==='dono'?'plano':'sistema'}</h3>${donut(dist,l.length,k==='dono'?'assinantes':'clientes')}</div><div class="card"><div class="flex between"><h3>Crescimento mês a mês · 2026</h3><span class="badge b-brand">novos por mês</span></div>${bars12(porMes,MESES)}</div></div>
+ <h3 class="disp" style="font-size:20px;margin:22px 0 4px">Retenção</h3><div class="grid g4">${[['Taxa de retenção 30 dias',Math.round(ativ30.length/Math.max(1,mais30.length)*100)+'%','renovaram depois de 30 dias'],['Churn nos últimos 30 dias',churn.length,'expiraram e não renovaram'],['Ativos há mais de 30 dias',ativ30.length,'contrataram há 30+ dias e seguem'],['Expirados (histórico)',ex.length,'desde o começo']].map(([a,b,h])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div><div class="h">${h}</div></div>`).join('')}</div>`}
+function perfRows(k){if(k==='dono')return ASS.map(a=>{const cl=a.id===0?CLI.length:a.sistemas.reduce((t,s)=>t+s.clientes,0),rec=a.id===0?pagantes(CLI).reduce((t,c)=>t+c.valor,0):a.sistemas.reduce((t,s)=>t+s.receita,0);return{n:a.nome,s:a.empresa,cl,rec}});return EU.sistemas.map(s=>{const l=CLI.filter(c=>c.sis===s.id);return{n:s.nome,s:NICHOS[s.nicho].n.split(' /')[0],cl:l.length,rec:pagantes(l).reduce((t,c)=>t+c.valor,0)}})}
+function vPerf(k){const r=perfRows(k).sort((a,b)=>b.rec-a.rec);const mx=r[0].rec,mc=Math.max(...r.map(x=>x.cl));const top=r[0],topc=r.slice().sort((a,b)=>b.cl-a.cl)[0];
+ return `<div class="grid g2"><div class="hero" style="padding:22px"><p style="margin:0" class="muted">${k==='dono'?'Assinante que mais fatura':'Sistema que mais rende'}</p><h2 style="font-size:32px;margin-top:6px">${esc(top.n)}</h2><p>${brl(top.rec)} por mês com ${top.cl} clientes.</p></div><div class="hero" style="padding:22px"><p style="margin:0" class="muted">${k==='dono'?'Assinante com mais clientes':'Sistema com mais clientes'}</p><h2 style="font-size:32px;margin-top:6px">${esc(topc.n)}</h2><p>${topc.cl} clientes · ${brl(topc.rec)} por mês.</p></div></div>
+ <div class="grid g2 mt"><div class="card"><h3>Receita por mês</h3>${r.slice(0,8).map(x=>`<div class="hbar" style="grid-template-columns:130px minmax(0,1fr) 96px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><div class="bar"><i style="width:${x.rec/mx*100}%"></i></div><b class="small">${brl(x.rec)}</b></div>`).join('')}</div><div class="card"><h3>Clientes</h3>${r.slice().sort((a,b)=>b.cl-a.cl).slice(0,8).map(x=>`<div class="hbar" style="grid-template-columns:130px minmax(0,1fr) 50px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.n)}</span><div class="bar"><i style="width:${x.cl/mc*100}%;background:var(--sky)"></i></div><b>${x.cl}</b></div>`).join('')}</div></div>
+ <div class="card tbl mt"><div class="scroll"><table class="stack"><thead><tr><th>${k==='dono'?'Assinante':'Sistema'}</th><th>${k==='dono'?'Empresa':'Nicho'}</th><th>Clientes</th><th>Receita/mês</th><th>Ticket médio</th></tr></thead><tbody>${r.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.s)}</td><td>${x.cl}</td><td><b>${brl(x.rec)}</b></td><td>${brl(x.rec/Math.max(1,x.cl))}</td></tr>`).join('')}</tbody></table></div></div>`}
+let MREL=11;
+function vRelat(k){const l=LISTA(k);const m=MREL;const ent=l.filter(o=>o.criado.getFullYear()===2026&&o.criado.getMonth()===m);const ren=Math.round(l.filter(o=>o.renov).length*(0.6+m/30));const tot=l.filter(o=>o.criado<=new Date(2026,m+1,0)).length;const ticket=k==='dono'?ASS.reduce((t,a)=>t+a.plano.p,0)/ASS.length:EU.sistemas.reduce((t,s)=>t+s.preco,0)/3;const rec=(tot-Math.round(tot*.08))*ticket;
+ return `<div class="flex between" style="margin:-6px 0 14px"><div class="flex"><label class="lb" for="mrel" style="margin:0">Mês</label><select class="input" id="mrel" style="width:auto">${MESES.map((x,i)=>`<option value="${i}" ${i===m?'selected':''}>${x}/2026</option>`).join('')}</select></div><button class="btn o" data-toast="Relatório copiado como texto (demonstração)">Exportar</button></div>
+ <div class="grid g4">${[['Entraram no mês',ent.length],['Renovaram no mês',ren],['Assinaturas no total',tot],['Ganho no mês',brl(rec)]].map(([a,b])=>`<div class="card kpi"><div class="l">${a}</div><div class="v">${b}</div></div>`).join('')}</div>
+ <div class="card tbl mt"><h3 style="padding:16px 18px 0">Quem entrou em ${MESES[m]}</h3><div class="scroll"><table class="stack"><thead><tr><th>Nome</th><th>${k==='dono'?'Plano':'Sistema'}</th><th>Entrou em</th><th>Status</th></tr></thead><tbody>${ent.map(o=>{const[st,c]=sit(o);return `<tr><td>${esc(o.nome)}</td><td>${esc(planoDe(k,o))}</td><td>${fdt(o.criado)}</td><td><span class="badge ${c}">${st}</span></td></tr>`}).join('')||'<tr><td colspan="4" class="muted" style="text-align:center;padding:24px">Ninguém entrou neste mês.</td></tr>'}</tbody></table></div></div>`}
+function vSuporte(k){return `<div class="grid g21"><div class="card"><div class="flex between"><h3>Chamados</h3><span class="badge b-warn">${TICKETS.filter(t=>t.s==='Aberto').length} abertos</span></div><ul class="list">${TICKETS.map(t=>`<li><div style="flex:1"><b>${esc(t.a)}</b><div class="small muted">${esc(t.c)} · ${t.h}</div></div><span class="badge ${t.s==='Aberto'?'b-warn':'b-ok'}">${t.s}</span><button class="btn sm o" data-toast="Abriria a conversa (demonstração)">Responder</button></li>`).join('')}</ul></div><div class="card"><h3>Canal de suporte</h3><div class="f"><label class="lb" for="szap">WhatsApp de suporte que ${k==='dono'?'os assinantes':'seus clientes'} veem</label><input class="input" id="szap" value="(11) 98888-7777"></div><div class="f"><label class="lb" for="smail">E-mail de suporte</label><input class="input" id="smail" value="suporte@${k==='dono'?'sistemaja':'agenciaponto'}.com.br"></div><button class="btn" data-toast="Suporte salvo">Salvar</button></div></div>`}
+function vDicas(){return `<div class="flex between" style="margin:-6px 0 14px"><span class="muted">As dicas aparecem no painel dos assinantes.</span><button class="btn" data-act="novadica">${ic('plus')}Nova dica</button></div><div class="grid g3">${DICAS.map((d,i)=>`<div class="card"><div class="flex between"><span class="badge ${d.on?'b-ok':'b-mut'}">${d.on?'Publicada':'Rascunho'}</span><button class="btn sm o" data-dica="${i}">${d.on?'Despublicar':'Publicar'}</button></div><h3 class="mt">${esc(d.t)}</h3><p class="muted" style="margin:0">${esc(d.d)}</p></div>`).join('')}</div>`}
+
+/* ================= rotas ================= */
+const R={
+ dono:()=>shell('dono','dono','Dashboard',vDono()),
+ 'dono-assinantes':()=>shell('dono','dono-assinantes','Assinantes',vDonoAss()),
+ 'dono-sistemas':()=>shell('dono','dono-sistemas','Sistemas criados',vDonoSis()),
+ 'dono-financeiro':()=>shell('dono','dono-financeiro','Financeiro',vDonoFin()),
+ 'dono-planos':()=>shell('dono','dono-planos','Planos e limites',vDonoPlanos()),
+ 'dono-pagamentos':()=>shell('dono','dono-pagamentos','Pagamentos e split',vDonoPag()),
+ 'dono-cadastro':()=>shell('dono','dono-cadastro','Cadastrar assinante',vCadastro('dono')),
+ 'dono-analises':()=>shell('dono','dono-analises','Métricas e retenção',vAnalises('dono')),
+ 'dono-performance':()=>shell('dono','dono-performance','Performance',vPerf('dono')),
+ 'dono-relatorios':()=>shell('dono','dono-relatorios','Relatórios',vRelat('dono')),
+ 'dono-suporte':()=>shell('dono','dono-suporte','Suporte',vSuporte('dono')),
+ 'dono-dicas':()=>shell('dono','dono-dicas','Gerenciar dicas',vDicas()),
+ 'assinante-cadastro':()=>shell('assinante','assinante-cadastro','Cadastrar cliente',vCadastro('assinante')),
+ 'assinante-analises':()=>shell('assinante','assinante-analises','Métricas e retenção',vAnalises('assinante')),
+ 'assinante-performance':()=>shell('assinante','assinante-performance','Performance',vPerf('assinante')),
+ 'assinante-relatorios':()=>shell('assinante','assinante-relatorios','Relatórios',vRelat('assinante')),
+ 'assinante-suporte':()=>shell('assinante','assinante-suporte','Suporte',vSuporte('assinante')),
+ assinante:()=>shell('assinante','assinante','Dashboard',vAss()),
+ 'assinante-clientes':()=>shell('assinante','assinante-clientes','Clientes por nicho',vAssCli()),
+ 'assinante-sistemas':()=>shell('assinante','assinante-sistemas','Meus sistemas',vAssSis()),
+ 'assinante-vendas':()=>shell('assinante','assinante-vendas','Link de venda',vAssVendas()),
+ 'assinante-plano':()=>shell('assinante','assinante-plano','Plano e limites',vAssPlano()),
+ 'assinante-acessos':()=>shell('assinante','assinante-acessos','Acessos e senhas',vAssAcessos()),
+ barbearia:()=>shell('barbearia','barbearia','Dashboard',vBarb()),
+ 'barbearia-agenda':()=>shell('barbearia','barbearia-agenda','Agenda',vAgenda()),
+ 'barbearia-fila':()=>shell('barbearia','barbearia-fila','Fila de espera',vFila()),
+ 'barbearia-clientes':()=>shell('barbearia','barbearia-clientes','Clientes',vBCli()),
+ 'barbearia-caixa':()=>shell('barbearia','barbearia-caixa','Caixa',vCaixa()),
+ 'barbearia-comissoes':()=>shell('barbearia','barbearia-comissoes','Comissões',vCom()),
+ 'barbearia-relatorios':()=>shell('barbearia','barbearia-relatorios','Relatórios',vRel()),
+ 'barbearia-servicos':()=>shell('barbearia','barbearia-servicos','Serviços',vSvc()),
+ 'barbearia-equipe':()=>shell('barbearia','barbearia-equipe','Equipe e horários',vEq()),
+ 'barbearia-pacotes':()=>shell('barbearia','barbearia-pacotes','Pacotes e planos',vPac()),
+ 'barbearia-estoque':()=>shell('barbearia','barbearia-estoque','Produtos e estoque',vEst()),
+ 'barbearia-config':()=>shell('barbearia','barbearia-config','Configurações',vCfg()),
+ site:vSite,venda:vVenda,esqueci:vEsqueci,'senha-nova':vSenhaNova};
+let ROUTE='dono';
+function render(){const h=location.hash.slice(1);ROUTE=R[h]?h:'dono';$('#app').innerHTML=R[ROUTE]();
+ const k=ROUTE.split('-')[0]==='senha'?'esqueci':ROUTE.split('-')[0];document.querySelectorAll('#demo a').forEach(a=>a.classList.toggle('on',a.dataset.k===k));
+ if(ROUTE==='dono-assinantes')$('#tass').innerHTML=rowsAss('todos');
+ if(ROUTE==='assinante-clientes')drawCli();
+ window.scrollTo(0,0)}
+addEventListener('hashchange',()=>{close();render()});
+
+/* ================= eventos ================= */
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-ass],[data-goni],[data-slot],[data-ficha],[data-bs],a');if(!t)return;const d=t.dataset;
+ if(t.id==='mb'){$('#side').classList.toggle('open');return}
+ if(t.tagName==='A'&&$('#side'))$('#side').classList.remove('open');
+ if(d.fst){document.querySelectorAll('[data-fst]').forEach(b=>b.classList.toggle('on',b===t));$('#tass').innerHTML=rowsAss(d.fst)}
+ else if(d.ass!==undefined)modalAss(+d.ass);
+ else if(d.salvaplano){const a=ASS[+d.salvaplano];a.plano=PLANOS.find(p=>p.id===$('#mplano').value);close();toast('Plano de '+a.nome+' alterado para '+a.plano.n);render()}
+ else if(d.bloq){const a=ASS[+d.bloq];a.bloq=!a.bloq;close();toast(a.bloq?'Acesso bloqueado. Os sistemas dele ficam fora do ar.':'Acesso liberado');render()}
+ else if(d.reset)modalReset(d.reset);
+ else if(d.resetsel)modalReset($('#rq').value);
+ else if(d.copy)copy(d.copy,'Link copiado');
+ else if(d.copyel)copy($('#'+d.copyel).value,'Mensagem copiada');
+ else if(d.toast)toast(d.toast);
+ else if(d.goni){FNI=d.goni;location.hash='assinante-clientes'}
+ else if(d.fni){FNI=d.fni;document.querySelectorAll('[data-fni]').forEach(b=>b.classList.toggle('on',b===t));drawCli()}
+ else if(d.fst2){FST=d.fst2;document.querySelectorAll('[data-fst2]').forEach(b=>b.classList.toggle('on',b===t));drawCli()}
+ else if(d.step!==undefined){SEL=+d.step;if(!SEL)return toast('Para mais de 300, fale com o suporte');render()}
+ else if(d.trocar){EU.plano=PLANOS.find(p=>p.id===d.trocar);SHELLS.assinante.usub='Plano '+EU.plano.n;toast('Plano alterado para '+EU.plano.n+' (demonstração)');render()}
+ else if(d.slot){const[p,h]=d.slot.split('-').map(Number);modalAg(p,h)}
+ else if(d.concluir){const[p,h]=d.concluir.split('-').map(Number);const a=AG.find(x=>x.p===p&&x.h===h);a.st='done';CX.mov.push({t:HORAS[h],d:SVC[a.s].n+' · '+a.c,v:SVC[a.s].p,f:'Pix'});close();toast('Concluído e lançado no caixa');render()}
+ else if(d.cancel){const[p,h]=d.cancel.split('-').map(Number);AG.splice(AG.findIndex(x=>x.p===p&&x.h===h),1);close();toast(FILA.length?'Cancelado. '+FILA[0].c+' (fila) foi avisado no WhatsApp':'Agendamento cancelado');render()}
+ else if(d.ficha!==undefined)modalFicha(+d.ficha);
+ else if(d.encaixe!==undefined){const f=FILA.splice(+d.encaixe,1)[0];toast(f.c+' encaixado às 15:30');render()}
+ else if(d.est){const[i,v]=d.est.split(':').map(Number);PROD[i].q=Math.max(0,PROD[i].q+v);render()}
+ else if(d.vende!==undefined){const p=PROD[+d.vende];if(!p.q)return toast('Sem estoque');p.q--;CX.mov.push({t:'agora',d:p.n,v:p.p,f:'Cartão'});toast(p.n+' vendido e lançado no caixa');render()}
+ else if(d.uext){const[k,i]=d.uext.split(':');modalExt(k,+i)}
+ else if(d.ued){const[k,i]=d.ued.split(':');modalEd(k,+i)}
+ else if(d.ext){const[k,i,n]=d.ext.split(':');const o=LISTA(k)[+i];o.exp=addD(diasAte(o.exp)<0?HOJE:o.exp,+n);if(o.status==='canceled'||o.status==='overdue')o.status='active';close();toast('Acesso estendido até '+fdt(o.exp));render()}
+ else if(d.extdate){const[k,i]=d.extdate.split(':');const o=LISTA(k)[+i];const v=$('#exd').value;if(!v)return;const[y,mo,da]=v.split('-').map(Number);o.exp=new Date(y,mo-1,da);close();toast('Acesso até '+fdt(o.exp));render()}
+ else if(d.edsave){const[k,i]=d.edsave.split(':');const o=LISTA(k)[+i];o.nome=$('#edn').value;o.email=$('#ede').value;if(k==='dono')o.plano=PLANOS.find(p=>p.id===$('#edp').value);else o.sis=$('#edp').value;close();toast('Dados salvos');render()}
+ else if(d.dica!==undefined){DICAS[+d.dica].on=!DICAS[+d.dica].on;render()}
+ else if(d.bs!==undefined){BK.s=+d.bs;render()}
+ else if(d.bh!==undefined){BK.h=+d.bh;render()}
+ else if(d.vpasso){V.passo=+d.vpasso;render()}
+ else if(d.act){const a=d.act;
+  if(a==='avisos')modal(`<h3 class="disp">Avisos</h3><ul class="list"><li>${ic('bell')}<div>Novo cliente entrou pelo link de venda</div></li><li>${ic('card')}<div>Pagamento confirmado de Barbearia do Zé</div></li><li>${ic('clock')}<div>2 testes grátis terminam amanhã</div></li></ul><button class="btn o mt" data-close>Fechar</button>`);
+  if(a==='novoag')modalAg(0,15);
+  if(a==='salvaag'){const c=$('#nc').value.trim()||'Cliente avulso',p=+$('#np').value,h=+$('#nh').value,s=+$('#ns').value;if(AG.some(x=>x.p===p&&x.h===h))return toast('Esse horário já está ocupado');AG.push({p,h,s,st:'conf',c});close();toast('Agendado: '+c+' às '+HORAS[h]);location.hash==='#barbearia-agenda'?render():location.hash='barbearia-agenda'}
+  if(a==='lanc')modal(`<h3 class="disp">Lançar no caixa</h3><div class="f"><label class="lb" for="ld">Descrição</label><input class="input" id="ld" placeholder="Ex.: venda de pomada"></div><div class="grid g2"><div class="f"><label class="lb" for="lv">Valor (use - para saída)</label><input class="input" id="lv" type="number" step="0.01" value="45"></div><div class="f"><label class="lb" for="lf">Forma</label><select class="input" id="lf"><option>Pix</option><option>Cartão</option><option>Dinheiro</option></select></div></div><div class="flex"><button class="btn" data-act="salvalanc">Lançar</button><button class="btn o" data-close>Cancelar</button></div>`);
+  if(a==='salvalanc'){CX.mov.push({t:'agora',d:$('#ld').value||'Lançamento',v:+$('#lv').value||0,f:$('#lf').value});close();toast('Lançado no caixa');render()}
+  if(a==='fechacx'){CX.aberto=!CX.aberto;toast(CX.aberto?'Caixa reaberto':'Caixa fechado e conferido');render()}
+  if(a==='addfila'){FILA.push({c:CLB[FILA.length+5],s:'Corte masculino',p:'Qualquer',h:'agora'});render()}
+  if(a==='comprar'){EU.extra+=SEL;toast('+'+SEL+' clientes adicionados ao seu plano (demonstração)');render()}
+  if(a==='novosis'){if(EU.sistemas.length>=EU.plano.sis)return modal(`<h3 class="disp">Limite de sistemas atingido</h3><p class="muted">Seu plano ${EU.plano.n} permite ${EU.plano.sis} sistemas. Para criar mais, mude para o plano Agência (10 sistemas).</p><div class="flex"><a class="btn" href="#assinante-plano" data-close>Ver planos</a><button class="btn o" data-close>Fechar</button></div>`);toast('Abriria o assistente de criação')}
+  if(a==='agendar'){if(BK.s===null||BK.h===null)return toast('Escolha o serviço e o horário');AG.push({p:0,h:BK.h,s:BK.s,st:'conf',c:'Você (site)'});toast('Agendado! '+SVC[BK.s].n+' às '+HORAS[BK.h]+'. Aparece na agenda do Carlos.');BK={s:null,h:null};render()}
+  if(a==='reenv')toast('Link reenviado');
+  if(a==='novadica'){DICAS.push({t:'Nova dica',d:'Escreva aqui a dica para os assinantes.',on:false});render()}}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.bs!==undefined)e.target.click()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.id;
+ if(f==='fv'){V={...V,nome:$('#vn').value,dono:$('#vd').value,email:$('#ve').value,zap:$('#vz').value,passo:2};render()}
+ if(f==='fp'){V.pg=document.querySelector('[name=pg]:checked').value;V.passo=3;CLI.unshift({id:++cid,sis:'s1',nome:V.nome||'Nova barbearia',dono:V.dono,email:V.email,cidade:'—',status:'trial',desde:'18/12/2026',valor:59.9,ult:'agora'});render()}
+ if(f==='fe'){ENV=true;render()}
+ if(f==='fcad'){const k=e.target.dataset.k;const tok=Math.random().toString(36).slice(2,10);const dias=+$('#cx').value;const base={nome:$('#cn').value,email:$('#ce').value,status:dias===7?'trial':'active',exp:addD(HOJE,dias),criado:HOJE,renov:false};if(k==='dono')ASS.push({...base,id:ASS.length,empresa:$('#cn').value,plano:PLANOS.find(p=>p.id===$('#cp').value),sistemas:[],desde:fdt(HOJE),bloq:false});else CLI.unshift({...base,id:++cid,sis:$('#cp').value,dono:'—',cidade:'—',desde:fdt(HOJE),valor:sisDe($('#cp').value).preco,ult:'nunca'});NOVO={email:base.email,url:'https://sistemaja.com.br/definir-senha/'+tok};toast('Cadastrado! Link de senha gerado.');render();NOVO=null}
+ if(f==='fn'){if($('#s1').value!==$('#s2').value)return toast('As senhas não são iguais');toast('Senha alterada. Entrando…');ENV=false;setTimeout(()=>location.hash='barbearia',700)}
+});
+document.addEventListener('input',e=>{if(e.target.id==='fq'){FQ=e.target.value;drawCli()}if(e.target.dataset.preco){sisDe(e.target.dataset.preco).preco=+e.target.value}});
+document.addEventListener('change',e=>{if(e.target.id==='mrel'){MREL=+e.target.value;render();return}if(e.target.dataset.teste){sisDe(e.target.dataset.teste).teste=+e.target.value;toast('Teste grátis atualizado')}});
+render();
+}
+</script>
+</body>
+</html>
