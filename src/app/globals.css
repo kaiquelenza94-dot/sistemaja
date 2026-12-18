@@ -138,3 +138,26 @@ body {
 @keyframes vitrine-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 .vitrine-in { animation: vitrine-in .6s ease both; }
 @media (prefers-reduced-motion: reduce) { .vitrine-in, .vitrine-card { animation: none; transition: none; } }
+
+/* ===== Visual novo em toda a plataforma ===== */
+.font-display { font-family: var(--font-display), Georgia, "Times New Roman", serif; letter-spacing: -0.01em; }
+.tema-escuro .hero-grad {
+  position: relative; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(640px 320px at 85% 0%, color-mix(in srgb, var(--brand-d) 40%, transparent), transparent 70%),
+    radial-gradient(460px 260px at 0% 100%, color-mix(in srgb, var(--brand-d) 18%, transparent), transparent 70%),
+    linear-gradient(145deg, #0d1427, #070b16 75%);
+}
+.tema-escuro .hero-grad::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none;
+  background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at 75% 20%, #000 15%, transparent 70%);
+}
+.tema-escuro .hero-grad h1, .tema-escuro .hero-grad h2 {
+  font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em;
+  background: linear-gradient(120deg, #fff 35%, color-mix(in srgb, var(--brand-d) 85%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.tema-escuro a.card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.tema-escuro a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand-d) 55%, transparent); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--brand-d) 70%, transparent); }
+.tema-escuro .card .text-3xl.font-bold, .tema-escuro .card .text-2xl.font-bold { letter-spacing: -0.02em; }

@@ -137,7 +137,7 @@ export default function AdminShell({
                 <input name="q" placeholder={search.placeholder} className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
               </form>
             )}
-            <h1 className="text-lg font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
+            <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
           </div>
           {bell && (
             <Link href={bell.href} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Avisos">
@@ -148,7 +148,7 @@ export default function AdminShell({
         </header>
         <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
           <div className="mx-auto max-w-6xl">
-            <h1 className="mb-5 hidden text-2xl font-bold tracking-tight text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
+            <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
         </main>
       </div>
     </div>

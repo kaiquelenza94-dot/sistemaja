@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { Playfair_Display } from "next/font/google";
 import Logo from "@/components/Logo";
 import { brl, WEEKDAYS } from "@/lib/format";
 
-const display = Playfair_Display({ subsets: ["latin"], weight: ["600", "700", "800"], display: "swap" });
+const display = { className: "font-display" };
 
 type Sys = { name: string; tagline: string | null; logo_url: string | null; logo_svg: string | null; whatsapp: string | null; address: string | null };
 type Service = { id: string; name: string; duration_min: number; price_cents: number; description?: string | null };
