@@ -30,6 +30,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Equipe e horários", icon: "equipe", group: "Cadastros" },
+    { href: `${a}/pacotes`, label: "Pacotes", icon: "gift", group: "Cadastros" },
     { href: `${a}/planos`, label: "Planos de clientes", icon: "planos", group: "Cadastros" },
     { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },

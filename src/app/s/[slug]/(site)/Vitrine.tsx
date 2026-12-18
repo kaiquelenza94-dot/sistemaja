@@ -7,7 +7,7 @@ const display = Playfair_Display({ subsets: ["latin"], weight: ["600", "700", "8
 
 type Sys = { name: string; tagline: string | null; logo_url: string | null; logo_svg: string | null; whatsapp: string | null; address: string | null };
 type Service = { id: string; name: string; duration_min: number; price_cents: number; description?: string | null };
-type Plan = { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; included_visits: number | null };
+type Plan = { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; included_visits: number | null; kind?: string | null };
 type Hour = { weekday: number; opens: string; closes: string };
 type Review = { rating: number; review: string; first_name: string; service: string | null };
 type Stats = { done_count: number; avg_rating: number | null; rating_count: number; clients: number } | null;
@@ -52,17 +52,17 @@ export function PlansSection({ plans, base }: { plans: Plan[]; base: string }) {
   const popular = plans.length > 1 ? [...plans].sort((a, b) => b.price_cents - a.price_cents)[plans.length > 2 ? 1 : 0].id : null;
   return (
     <section id="planos" className="space-y-5">
-      <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Pague um valor fixo por mês e garanta seus atendimentos com prioridade." />
+      <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <div key={p.id} className={`card vitrine-card relative flex flex-col p-6 ${p.id === popular ? "vitrine-pop" : ""}`}>
             {p.id === popular && <span className="brand-grad absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-bold text-white">Mais escolhido</span>}
             <h3 className="text-lg font-bold text-slate-900">{p.name}</h3>
             {p.description && <p className="mt-1 text-sm text-slate-500">{p.description}</p>}
-            <p className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900">{brl(p.price_cents).replace(",00", "")}<span className="text-sm font-medium text-slate-500">/mês</span></p>
+            <p className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900">{brl(p.price_cents).replace(",00", "")}<span className="text-sm font-medium text-slate-500">{p.kind === "pacote" ? " à vista" : "/mês"}</span></p>
             <div className="vitrine-line my-5" />
             <ul className="flex-1 space-y-2 text-sm text-slate-600">
-              <li className="flex gap-2"><Check />{p.included_visits ? `${p.included_visits} atendimentos por mês` : "Atendimentos ilimitados"}</li>
+              <li className="flex gap-2"><Check />{p.included_visits ? `${p.included_visits} atendimentos${p.kind === "pacote" ? " no pacote" : " por mês"}` : "Atendimentos ilimitados"}</li>
               {(p.benefits as string[]).map((b) => <li key={b} className="flex gap-2"><Check />{b}</li>)}
             </ul>
             <Link href={`${base}/meu-plano?plano=${p.id}`} className={`${p.id === popular ? "btn" : "btn-outline"} mt-6 w-full`}>Assinar agora</Link>

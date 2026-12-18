@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSystem, tenantBase } from "@/lib/tenant";
+import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import { setAppointmentStatus, adminBook, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
@@ -70,6 +70,15 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
           <button className="btn-outline py-1.5">Ir</button>
         </form>
         <Link href={`${base}/admin/agenda?dia=${next}`} className="btn-outline py-1.5">→</Link>
+      </div>
+
+      <div className="card flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-slate-900">Link de cadastro e agendamento</p>
+          <p className="truncate text-sm brand-text">{systemUrl(s.slug)}/cadastro</p>
+          <p className="text-xs text-slate-400">Envie ao cliente: ele cria a conta e já agenda o horário.</p>
+        </div>
+        <a target="_blank" href={`https://wa.me/?text=${encodeURIComponent(`Agende seu horário na ${s.name}: ${systemUrl(s.slug)}/cadastro`)}`} className="btn">Enviar por WhatsApp</a>
       </div>
 
       {(waiting ?? 0) > 0 && (

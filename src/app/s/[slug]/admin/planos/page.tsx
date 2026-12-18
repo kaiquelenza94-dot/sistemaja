@@ -11,7 +11,7 @@ export default async function Planos({ params }: PageProps<"/s/[slug]/admin/plan
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const supabase = await createClient();
-  const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).order("sort").order("price_cents");
+  const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).eq("kind", "plano").order("sort").order("price_cents");
   const planForm = (p?: { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; active: boolean; included_visits?: number | null }) => (
     <form action={savePlan} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />

@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Event = {
   event: string;
-  payment?: { subscription?: string | null; externalReference?: string | null };
+  payment?: { id?: string; subscription?: string | null; externalReference?: string | null };
   subscription?: { id: string; externalReference?: string | null };
 };
 
@@ -23,7 +23,7 @@ export async function POST(req: NextRequest) {
   }
   const ev = (await req.json()) as Event;
   const status = STATUS[ev.event];
-  const subId = ev.payment?.subscription || ev.subscription?.id;
+  const subId = ev.payment?.subscription || ev.subscription?.id || ev.payment?.id;
   if (!status || !subId) return NextResponse.json({ ok: true });
 
   const db = createAdminClient();

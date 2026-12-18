@@ -50,7 +50,7 @@ export default async function MeuPlano({ params, searchParams }: PageProps<"/s/[
             {plans.map((p) => (
               <div key={p.id} className="card flex flex-col">
                 <h3 className="font-bold text-slate-900">{p.name}</h3>
-                <p className="mt-1 text-2xl font-extrabold brand-text">{brl(p.price_cents)}<span className="text-sm font-normal text-slate-500">/mês</span></p>
+                <p className="mt-1 text-2xl font-extrabold brand-text">{brl(p.price_cents)}<span className="text-sm font-normal text-slate-500">{p.kind === "pacote" ? " pagamento antecipado" : "/mês"}</span></p>
                 <ul className="mt-2 flex-1 space-y-1 text-sm text-slate-600">
                   <li>✓ {p.included_visits ? `${p.included_visits} atendimentos por mês` : "Atendimentos ilimitados"}</li>
                   {(p.benefits as string[]).map((b) => <li key={b}>✓ {b}</li>)}

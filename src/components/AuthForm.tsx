@@ -3,8 +3,8 @@
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 
-export default function AuthForm({ next, title, subtitle }: { next: string; title: string; subtitle?: string }) {
-  const [mode, setMode] = useState<"in" | "up">("in");
+export default function AuthForm({ next, title, subtitle, startOnSignup }: { next: string; title: string; subtitle?: string; startOnSignup?: boolean }) {
+  const [mode, setMode] = useState<"in" | "up">(startOnSignup ? "up" : "in");
   const [stateIn, actIn, pendingIn] = useActionState<AuthState, FormData>(signIn, {});
   const [stateUp, actUp, pendingUp] = useActionState<AuthState, FormData>(signUp, {});
   const state = mode === "in" ? stateIn : stateUp;
