@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 
-export default function AuthForm({ next, title, subtitle, startOnSignup }: { next: string; title: string; subtitle?: string; startOnSignup?: boolean }) {
+export default function AuthForm({ next, title, subtitle, startOnSignup, forgotHref = "/esqueci-senha" }: { next: string; title: string; subtitle?: string; startOnSignup?: boolean; forgotHref?: string }) {
   const [mode, setMode] = useState<"in" | "up">(startOnSignup ? "up" : "in");
   const [stateIn, actIn, pendingIn] = useActionState<AuthState, FormData>(signIn, {});
   const [stateUp, actUp, pendingUp] = useActionState<AuthState, FormData>(signUp, {});
@@ -31,6 +31,7 @@ export default function AuthForm({ next, title, subtitle, startOnSignup }: { nex
         {state.error && <p className="text-sm text-red-600">{state.error}</p>}
         {state.info && <p className="text-sm text-green-700">{state.info}</p>}
         <button className="btn w-full" disabled={pending}>{pending ? "Aguarde..." : mode === "in" ? "Entrar" : "Criar conta"}</button>
+        {mode === "in" && <a href={forgotHref} className="block text-center text-sm text-slate-500 hover:underline">Esqueci minha senha</a>}
       </form>
     </div>
   );

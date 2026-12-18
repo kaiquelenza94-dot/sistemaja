@@ -1,84 +1,113 @@
-import { getUser } from "@/lib/supabase/server";
-import { brl, daysAgoIso, TZ } from "@/lib/format";
-import { systemUrl } from "@/lib/tenant";
+import Link from "next/link";
+import { brl } from "@/lib/format";
+import { loadOwner } from "@/lib/dono";
+import { daysLeft, isExpired } from "@/lib/metrics";
 import { setSubscriberBlocked, setSubscriberPlan } from "@/lib/actions/dono";
-import { AreaChart } from "@/components/charts";
+import { extendSubscriber, setExtraClients } from "@/lib/actions/venda";
+import { StatusCards } from "@/components/Analytics";
+import ExtendMenu from "@/components/ExtendMenu";
+import ResetLinkButton from "@/components/ResetLinkButton";
 
 /** Painel do dono da plataforma (você). */
-const STATUS: Record<string, string> = { trial: "Teste grátis", active: "Ativo", pending: "Aguardando pagamento", overdue: "Atrasado", canceled: "Cancelado" };
+const STATUS: Record<string, [string, string]> = {
+  trial: ["Teste grátis", "bg-blue-100 text-blue-700"], active: ["Ativo", "bg-green-100 text-green-700"],
+  pending: ["Aguardando pagamento", "bg-amber-100 text-amber-700"], overdue: ["Atrasado", "bg-red-100 text-red-700"],
+  canceled: ["Cancelado", "bg-slate-100 text-slate-600"],
+};
 
-export default async function OwnerAdmin() {
-  const { supabase } = await getUser();
-
-  const [{ data: plansList }, { data: subs }, { data: systems }] = await Promise.all([
-    supabase.from("platform_plans").select("id,name,price_cents").order("sort"),
-    supabase.from("platform_subscriptions").select("*, platform_plans(name,price_cents), profiles(full_name,phone)").order("created_at", { ascending: false }),
-    supabase.from("systems").select("id,name,slug,owner_id,niche_slug,created_at").order("created_at", { ascending: false }),
-  ]);
-  const active = (subs ?? []).filter((s) => s.status === "active");
-  const mrr = active.reduce((t, s) => t + (s.platform_plans?.price_cents ?? 0), 0);
-  const trials = (subs ?? []).filter((s) => s.status === "trial" && new Date(s.trial_ends_at) > new Date()).length;
-  const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: TZ });
-  const since = new Date(daysAgoIso(29));
-  const days = Array.from({ length: 30 }, (_, i) => dayKey(new Date(since.getTime() + i * 86400000)));
-  const perDay = new Map(days.map((d) => [d, 0]));
-  (subs ?? []).forEach((s) => { const k = dayKey(new Date(s.created_at)); if (perDay.has(k)) perDay.set(k, (perDay.get(k) ?? 0) + 1); });
-  const signups = days.map((d) => perDay.get(d) ?? 0);
-  const countBy = new Map<string, number>();
-  systems?.forEach((s) => countBy.set(s.owner_id, (countBy.get(s.owner_id) ?? 0) + 1));
+export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) {
+  const sp = await searchParams;
+  const { plans, rows, recs, products, clientSys } = await loadOwner();
+  const active = rows.filter((r) => r.status === "active" && !r.blocked);
+  const mrr = active.reduce((t, r) => t + (r.platform_plans?.price_cents ?? 0), 0);
+  const gmv = rows.reduce((t, r) => t + r.revenue, 0);
+  const totalClients = rows.reduce((t, r) => t + r.clients, 0);
+  const open = typeof sp.ver === "string" ? sp.ver : "";
+  const list = [...rows].sort((a, b) => (a.expires ?? "9").localeCompare(b.expires ?? "9"));
 
   return (
     <div className="space-y-6">
       <div className="hero-grad rounded-3xl border border-slate-200 p-7">
         <h2 className="text-3xl font-bold">Sua plataforma hoje</h2>
-        <p className="mt-2 max-w-lg text-slate-400">{active.length} assinantes ativos, {trials} em teste e {systems?.length ?? 0} sistemas criados. Receita recorrente de {brl(mrr)} por mês.</p>
+        <p className="mt-2 max-w-xl text-slate-400">{active.length} assinantes pagando e {products.length} sistemas à venda. Seus assinantes atendem {totalClients} clientes, que pagam {brl(gmv)} por mês a eles. Sua receita recorrente é {brl(mrr)} por mês.</p>
       </div>
+      <StatusCards list={recs} totalLabel="Total de assinantes" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="card"><p className="text-sm text-slate-500">Receita mensal</p><p className="text-2xl font-bold">{brl(mrr)}</p></div>
-        <div className="card"><p className="text-sm text-slate-500">Assinantes ativos</p><p className="text-2xl font-bold">{active.length}</p></div>
-        <div className="card"><p className="text-sm text-slate-500">Em teste grátis</p><p className="text-2xl font-bold">{trials}</p></div>
-        <div className="card"><p className="text-sm text-slate-500">Sistemas criados</p><p className="text-2xl font-bold">{systems?.length ?? 0}</p></div>
+        {[["Sua receita mensal", brl(mrr)], ["Sistemas criados", String(products.length)], ["Clientes dos assinantes", String(totalClients)], ["Movimentam por mês", brl(gmv)]].map(([l, v]) => (
+          <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-2xl font-bold">{v}</p></div>
+        ))}
       </div>
-      <div className="card">
-        <div className="mb-2 flex items-center justify-between"><h2 className="font-bold">Novos assinantes (30 dias)</h2><span className="brand-soft rounded-full px-3 py-1 text-xs font-semibold brand-text">{signups.reduce((a, b) => a + b, 0)}</span></div>
-        <AreaChart values={signups} labels={[0, 7, 14, 21, 29].map((i) => days[i].slice(8) + "/" + days[i].slice(5, 7))} />
+
+      <div className="card p-0">
+        <div className="flex items-center justify-between p-5 pb-3"><h3 className="font-bold">Assinantes da plataforma</h3><Link href="/admin/assinantes/novo" className="btn px-3 py-1.5 text-xs">+ Cadastrar assinante</Link></div>
+        <div className="-mb-40 overflow-x-auto pb-40">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Nome</th><th className="p-3">E-mail</th><th className="p-3">Plano</th><th className="p-3">Status</th><th className="p-3">Expira em</th><th className="p-3">Sistemas</th><th className="p-3">Clientes</th><th className="p-3">Vende/mês</th><th className="p-3">Ações</th></tr></thead>
+            <tbody>
+              {list.map((s) => {
+                const d = daysLeft(s.expires);
+                const exp = isExpired({ group: "", created: s.created_at, expires: s.expires, canceled: s.status === "canceled", revenue: 0 });
+                const st: [string, string] = s.blocked ? ["Bloqueado", "bg-red-100 text-red-700"] : exp ? ["Expirado", "bg-red-100 text-red-700"] : d !== null && d <= 7 ? [`Expira em ${d} ${d === 1 ? "dia" : "dias"}`, "bg-amber-100 text-amber-700"] : STATUS[s.status] ?? [s.status, ""];
+                return (
+                  <tr key={s.id} className="border-t border-slate-100">
+                    <td className="p-3"><Link href={`/admin?ver=${s.id}`} className="font-semibold hover:underline">{s.profiles?.full_name || "—"}</Link><div className="text-xs text-slate-500">{s.profiles?.phone}</div></td>
+                    <td className="p-3 text-slate-500">{s.email}</td>
+                    <td className="p-3">{s.platform_plans?.name}</td>
+                    <td className="p-3"><span className={`badge ${st[1]}`}>{st[0]}</span></td>
+                    <td className="p-3">{s.expires ? new Date(s.expires).toLocaleDateString("pt-BR") : "Sem data"}</td>
+                    <td className="p-3">{s.systems}/{s.platform_plans?.max_systems}</td>
+                    <td className="p-3">{s.clients}/{(s.platform_plans?.max_clients ?? 0) + s.extra_clients}</td>
+                    <td className="p-3 font-semibold">{brl(s.revenue)}</td>
+                    <td className="p-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <details className="relative inline-block">
+                          <summary className="btn-outline cursor-pointer list-none px-3 py-1.5 text-xs">Editar</summary>
+                          <div className="card absolute right-0 z-20 mt-2 w-72 space-y-3">
+                            <form action={setSubscriberPlan} className="space-y-2">
+                              <input type="hidden" name="id" value={s.id} />
+                              <label className="label">Plano</label>
+                              <select name="plan_id" defaultValue={s.plan_id} className="input">{plans.map((p) => <option key={p.id} value={p.id}>{p.name} ({brl(p.price_cents)})</option>)}</select>
+                              <button className="btn w-full">Trocar plano</button>
+                            </form>
+                            <form action={setExtraClients} className="space-y-2">
+                              <input type="hidden" name="id" value={s.id} />
+                              <label className="label">Clientes extras liberados</label>
+                              <input name="extra" type="number" step="100" min="0" defaultValue={s.extra_clients} className="input" />
+                              <button className="btn-outline w-full">Salvar extras</button>
+                            </form>
+                            <form action={setSubscriberBlocked}>
+                              <input type="hidden" name="id" value={s.id} /><input type="hidden" name="blocked" value={s.blocked ? "0" : "1"} />
+                              <button className="btn-outline w-full">{s.blocked ? "Liberar acesso" : "Bloquear acesso"}</button>
+                            </form>
+                          </div>
+                        </details>
+                        <ResetLinkButton userId={s.user_id} phone={s.profiles?.phone} />
+                        <ExtendMenu id={s.id} action={extendSubscriber} />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="card overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Assinante</th><th className="p-3">Plano</th><th className="p-3">Status</th><th className="p-3">Sistemas</th><th className="p-3">Desde</th><th className="p-3">Controle</th></tr></thead>
-          <tbody>
-            {subs?.map((s) => (
-              <tr key={s.id} className="border-t border-slate-100">
-                <td className="p-3">{s.profiles?.full_name || "—"}<br /><span className="text-slate-500">{s.profiles?.phone}</span></td>
-                <td className="p-3">
-                  <form action={setSubscriberPlan} className="flex items-center gap-1">
-                    <input type="hidden" name="id" value={s.id} />
-                    <select name="plan_id" defaultValue={s.plan_id} className="input w-auto py-1.5 text-xs">
-                      {plansList?.map((p) => <option key={p.id} value={p.id}>{p.name} ({brl(p.price_cents)})</option>)}
-                    </select>
-                    <button className="btn-outline px-2 py-1.5 text-xs">Trocar</button>
-                  </form>
-                </td>
-                <td className="p-3">{s.blocked ? <span className="badge bg-red-100 text-red-700">Bloqueado</span> : STATUS[s.status] ?? s.status}</td>
-                <td className="p-3">{countBy.get(s.user_id) ?? 0}</td>
-                <td className="p-3 text-slate-500">{new Date(s.created_at).toLocaleDateString("pt-BR")}</td>
-                <td className="p-3">
-                  <form action={setSubscriberBlocked}>
-                    <input type="hidden" name="id" value={s.id} /><input type="hidden" name="blocked" value={s.blocked ? "0" : "1"} />
-                    <button className={s.blocked ? "btn px-3 py-1.5 text-xs" : "btn-outline px-3 py-1.5 text-xs"}>{s.blocked ? "Liberar" : "Bloquear"}</button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card">
-        <h2 className="mb-2 font-bold">Últimos sistemas</h2>
-        <ul className="space-y-1 text-sm">
-          {systems?.slice(0, 30).map((s) => <li key={s.id}><a href={systemUrl(s.slug)} target="_blank" className="underline">{s.name}</a> <span className="text-slate-500">· {s.niche_slug}</span></li>)}
-        </ul>
-      </div>
+
+      {open && (() => {
+        const s = rows.find((r) => r.id === open);
+        if (!s) return null;
+        return (
+          <div className="card">
+            <div className="mb-3 flex items-center justify-between"><h3 className="font-bold">Sistemas de {s.profiles?.full_name}</h3><Link href="/admin" className="text-sm brand-text">Fechar</Link></div>
+            <table className="w-full text-sm">
+              <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Sistema</th><th className="p-3">Nicho</th><th className="p-3">Cobra</th><th className="p-3">Clientes</th><th className="p-3">Vende/mês</th></tr></thead>
+              <tbody>{s.perProduct.map((p) => <tr key={p.id} className="border-t border-slate-100"><td className="p-3 font-semibold">{p.name}</td><td className="p-3">{(p.niches as unknown as { name: string } | null)?.name}</td><td className="p-3">{brl(p.price_cents)}</td><td className="p-3">{p.clients}</td><td className="p-3">{brl(p.revenue)}</td></tr>)}
+                {s.perProduct.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-slate-400">Ainda não criou sistemas para vender.</td></tr>}</tbody>
+            </table>
+          </div>
+        );
+      })()}
+      <p className="text-xs text-slate-400">{clientSys.length} clientes finais cadastrados no total (incluindo cancelados).</p>
     </div>
   );
 }

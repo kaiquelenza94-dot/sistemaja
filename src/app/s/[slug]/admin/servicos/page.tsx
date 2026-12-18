@@ -9,20 +9,21 @@ export default async function Servicos({ params }: PageProps<"/s/[slug]/admin/se
   const s = await getSystem((await params).slug);
   const supabase = await createClient();
   const { data: services } = await supabase.from("services").select("*").eq("system_id", s.id).order("sort").order("name");
-  const row = (v?: { id: string; name: string; duration_min: number; price_cents: number; active: boolean }) => (
-    <form action={saveService} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_110px_120px_110px_auto]">
+  const row = (v?: { id: string; name: string; duration_min: number; price_cents: number; active: boolean; return_days?: number | null }) => (
+    <form action={saveService} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_100px_110px_110px_110px_auto]">
       <input type="hidden" name="system_id" value={s.id} />
       {v && <input type="hidden" name="id" value={v.id} />}
       <div className="col-span-2 sm:col-span-1"><label className="label">Nome</label><input name="name" defaultValue={v?.name} required className="input" /></div>
       <div><label className="label">Minutos</label><input name="duration_min" type="number" min={5} step={5} defaultValue={v?.duration_min ?? 30} className="input" /></div>
       <div><label className="label">Preço (R$)</label><input name="price" defaultValue={v ? money(v.price_cents) : ""} className="input" /></div>
+      <div><label className="label">Retorno (dias)</label><input name="return_days" type="number" min={1} max={365} defaultValue={v?.return_days ?? ""} placeholder="—" className="input" /></div>
       <div><label className="label">Status</label><select name="active" defaultValue={v?.active === false ? "off" : "on"} className="input"><option value="on">Ativo</option><option value="off">Oculto</option></select></div>
       <button className="btn">{v ? "Salvar" : "Adicionar"}</button>
     </form>
   );
   return (
     <div className="space-y-4">
-      <div className="card"><h2 className="mb-3 font-bold">Novo serviço</h2>{row()}</div>
+      <div className="card"><h2 className="mb-3 font-bold">Novo serviço</h2>{row()}<p className="mt-2 text-xs text-slate-400">Retorno: em quantos dias o cliente deve voltar (ex.: coloração 30, manicure 15). Quem passar do prazo aparece em Retornos.</p></div>
       {services?.map((v) => (
         <div key={v.id} className="card space-y-2">
           {row(v)}

@@ -26,6 +26,7 @@ export async function saveService(form: FormData) {
   const row = {
     system_id: systemId, name: str(form, "name"), duration_min: Number(form.get("duration_min")) || 30,
     price_cents: parseMoney(form.get("price")), active: form.get("active") !== "off",
+    return_days: Number(form.get("return_days")) > 0 ? Math.min(365, Number(form.get("return_days"))) : null,
   };
   const id = str(form, "id");
   if (id) await supabase.from("services").update(row).eq("id", id).eq("system_id", systemId);

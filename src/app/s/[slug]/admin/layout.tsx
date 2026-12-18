@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
+import { hasHealthRecord } from "@/lib/estetica";
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/s/[slug]/admin">) {
   const { slug } = await params;
@@ -24,13 +26,18 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
     { href: `${a}/fila`, label: "Fila de espera", icon: "list", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
+    { href: `${a}/retornos`, label: "Retornos", icon: "repeat", group: "Operação" },
     { href: `${a}/avisos`, label: "Avisos", icon: "bell", group: "Operação" },
+    { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Marketing" },
+    { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Marketing" },
     { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
     { href: `${a}/comissoes`, label: "Comissões", icon: "percent", group: "Financeiro" },
     { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
+    { href: `${a}/notas-fiscais`, label: "Notas fiscais", icon: "receipt", group: "Financeiro" },
     { href: `${a}/servicos`, label: "Serviços", icon: "servicos", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Equipe e horários", icon: "equipe", group: "Cadastros" },
     { href: `${a}/pacotes`, label: "Pacotes", icon: "gift", group: "Cadastros" },
+    { href: `${a}/sessoes`, label: hasHealthRecord(s.niche_slug) ? "Sessões contratadas" : "Pacotes por cliente", icon: "layers", group: "Cadastros" },
     { href: `${a}/planos`, label: "Planos de clientes", icon: "planos", group: "Cadastros" },
     { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
@@ -39,6 +46,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const backHref = s.owner_id === user.id ? (!root || root.startsWith("localhost") ? "/painel" : `https://${root}/painel`) : undefined;
   return (
     <AdminShell
+      light={(await cookies()).get("tema")?.value === "claro"}
+      themeToggle
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
@@ -48,6 +57,9 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       userName={user.email?.split("@")[0] ?? "Admin"}
       userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : "Administrador"}
     >
+      {user.user_metadata?.must_change_password && (
+        <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>
+      )}
       {children}
     </AdminShell>
   );
