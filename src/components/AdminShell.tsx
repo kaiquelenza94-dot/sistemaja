@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export type ShellItem = { href: string; label: string; icon: string; group: string; exact?: boolean };
 type Tip = { title: string; text: string; href: string; label: string; icon?: string; external?: boolean };
@@ -42,11 +43,11 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, dark, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, children,
 }: {
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
-  userName: string; userSub?: React.ReactNode; dark?: boolean; children: React.ReactNode;
+  userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean; children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -117,7 +118,7 @@ export default function AdminShell({
   );
 
   return (
-    <div className={`tema-escuro fixed inset-0 z-50 flex bg-slate-50`}>
+    <div className={`${light ? "tema-claro" : "tema-escuro"} fixed inset-0 z-50 flex bg-slate-50`}>
       <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -139,12 +140,15 @@ export default function AdminShell({
             )}
             <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
           </div>
+          <div className="flex items-center gap-2">
+          {themeToggle && <ThemeToggle light={!!light} />}
           {bell && (
             <Link href={bell.href} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Avisos">
               <Icon name="bell" />
               {bell.count > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{bell.count}</span>}
             </Link>
           )}
+          </div>
         </header>
         <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
           <div className="mx-auto max-w-6xl">

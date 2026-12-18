@@ -12,7 +12,7 @@ const FEATURES: Record<string, string[]> = {
 export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: p } = await supabase.from("products").select("slug,name,tagline,logo_url,logo_svg,primary_color,price_cents,trial_days,active, niches(name,engine)").eq("slug", slug).maybeSingle();
+  const { data: p } = await supabase.from("offers").select("slug,name,tagline,logo_url,logo_svg,primary_color,price_cents,trial_days,active, niches(name,engine)").eq("slug", slug).maybeSingle();
   if (!p?.active) notFound();
   const niche = p.niches as unknown as { name: string; engine: string } | null;
   return (

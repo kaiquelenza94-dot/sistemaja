@@ -24,7 +24,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const { products, clients, limits } = await loadSubscriber();
   const { data: tips } = await supabase.from("platform_tips").select("title,body").eq("published", true).order("created_at", { ascending: false }).limit(1);
   const [{ data: systems }, { data: sub }, { data: limit }, { data: profile }] = await Promise.all([
-    supabase.from("systems").select("*, niches(name,icon)").eq("owner_id", user!.id).is("product_id", null).order("created_at"),
+    supabase.from("systems").select("*, niches(name,icon)").eq("owner_id", user!.id).is("offer_id", null).order("created_at"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name,max_systems)").eq("user_id", user!.id).maybeSingle(),
     supabase.rpc("my_system_limit"),
     supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
@@ -55,7 +55,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const mrr = paying.reduce((t, c) => t + (c.client_price_cents ?? 0), 0);
   const trials = active.filter((c) => clientStatus(c) === "trial").length;
   const byProduct = products.map((p) => {
-    const l = active.filter((c) => c.product_id === p.id);
+    const l = active.filter((c) => c.offer_id === p.id);
     return { p, count: l.length, trial: l.filter((c) => clientStatus(c) === "trial").length, revenue: l.filter(isPaying).reduce((t, c) => t + (c.client_price_cents ?? 0), 0) };
   });
   const nicheMap = new Map<string, { niche: string; name: string; count: number }>();
@@ -72,7 +72,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
         <h2 className="text-3xl font-bold tracking-tight text-slate-900">Olá, {first}!</h2>
         <p className="mt-2 max-w-xl text-slate-600">
           {products.length
-            ? `Seus ${products.length} sistemas atendem ${active.length} clientes e geram ${brl(mrr)} por mês de assinatura recorrente.`
+            ? `${products.length === 1 ? "Seu sistema atende" : `Seus ${products.length} sistemas atendem`} ${active.length} ${active.length === 1 ? "cliente" : "clientes"} e ${products.length === 1 ? "gera" : "geram"} ${brl(mrr)} por mês de assinatura recorrente.`
             : "Crie um sistema para um nicho, defina o preço e mande o link de venda. Quem assinar já recebe usuário e senha."}
         </p>
         <div className="mt-5 flex flex-wrap gap-2">

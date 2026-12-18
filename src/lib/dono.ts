@@ -16,9 +16,9 @@ export async function loadOwner() {
   const [{ data: plans }, { data: subs }, { data: products }, { data: clientSys }, { data: own }] = await Promise.all([
     supabase.from("platform_plans").select("*").order("sort"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name,price_cents,max_systems,max_clients), profiles(full_name,phone)").order("created_at", { ascending: false }),
-    supabase.from("products").select("id,owner_id,name,niche_slug,price_cents,created_at, niches(name)"),
-    supabase.from("systems").select("id,owner_id,product_id,client_status,client_expires_at,client_price_cents").not("product_id", "is", null),
-    supabase.from("systems").select("id,owner_id").is("product_id", null),
+    supabase.from("offers").select("id,owner_id,name,niche_slug,price_cents,created_at, niches(name)"),
+    supabase.from("systems").select("id,owner_id,offer_id,client_status,client_expires_at,client_price_cents").not("offer_id", "is", null),
+    supabase.from("systems").select("id,owner_id").is("offer_id", null),
   ]);
   const emails = new Map<string, string>();
   try {
@@ -35,7 +35,7 @@ export async function loadOwner() {
     const prods = (products ?? []).filter((p) => p.owner_id === s.user_id);
     const cl = (clientSys ?? []).filter((c) => c.owner_id === s.user_id);
     const perProduct = prods.map((p) => {
-      const l = cl.filter((c) => c.product_id === p.id);
+      const l = cl.filter((c) => c.offer_id === p.id);
       return { ...p, clients: l.filter(clientAlive).length, revenue: l.filter(paying).reduce((t, c) => t + (c.client_price_cents ?? 0), 0) };
     });
     const expires = s.status === "trial" ? s.trial_ends_at : s.expires_at;

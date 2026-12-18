@@ -14,7 +14,7 @@ export default async function SistemasPage() {
       <p className="text-sm text-slate-500">Você usa {limits.used_systems} de {limits.max_systems} sistemas do seu plano. Cada sistema tem um link: quem se cadastra por ele paga (ou começa o teste) e recebe usuário e senha na hora.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         {products.map((p) => {
-          const l = clients.filter((c) => c.product_id === p.id && clientStatus(c) !== "canceled");
+          const l = clients.filter((c) => c.offer_id === p.id && clientStatus(c) !== "canceled");
           return (
             <div key={p.id} className="card space-y-4" style={{ ["--brand" as string]: p.primary_color }}>
               <div className="flex items-start justify-between gap-3">

@@ -1,7 +1,5 @@
--- Modelo em 3 níveis:
---   dono da plataforma > assinante (cria "produtos" = sistemas por nicho, com preço e teste grátis)
---   > clientes do assinante (cada barbearia/pet shop vira um registro em systems ligado ao produto).
--- Também: limites de clientes por plano, degraus de upgrade e configurações gerais da plataforma.
+-- Modelo em 3 níveis: dono > assinante (ofertas = sistemas por nicho, tabela offers) > clientes do assinante (systems.offer_id).
+-- "offers" porque "products" já é a tabela de estoque de cada sistema.
 
 -- ===== Planos: limite de clientes somados =====
 alter table public.platform_plans add column if not exists max_clients integer not null default 100;
@@ -57,7 +55,7 @@ update public.niches set suggested_price_cents = case slug
 where suggested_price_cents is null;
 
 -- ===== Produtos: o "sistema" que o assinante vende =====
-create table if not exists public.products (
+create table if not exists public.offers (
   id uuid primary key default gen_random_uuid(),
   owner_id uuid not null references public.profiles(id) on delete cascade,
   niche_slug text not null references public.niches(slug),
@@ -72,22 +70,22 @@ create table if not exists public.products (
   active boolean not null default true,
   created_at timestamptz not null default now()
 );
-create index if not exists products_owner_idx on public.products(owner_id);
-alter table public.products enable row level security;
-create policy "produtos: página de venda pública" on public.products for select using (active or owner_id = (select auth.uid()) or public.is_platform_owner());
-create policy "produtos: assinante cria" on public.products for insert to authenticated with check (owner_id = (select auth.uid()));
-create policy "produtos: assinante altera" on public.products for update to authenticated
+create index if not exists offers_owner_idx on public.offers(owner_id);
+alter table public.offers enable row level security;
+create policy "produtos: página de venda pública" on public.offers for select using (active or owner_id = (select auth.uid()) or public.is_platform_owner());
+create policy "produtos: assinante cria" on public.offers for insert to authenticated with check (owner_id = (select auth.uid()));
+create policy "produtos: assinante altera" on public.offers for update to authenticated
   using (owner_id = (select auth.uid()) or public.is_platform_owner()) with check (owner_id = (select auth.uid()) or public.is_platform_owner());
-create policy "produtos: assinante apaga" on public.products for delete to authenticated using (owner_id = (select auth.uid()));
+create policy "produtos: assinante apaga" on public.offers for delete to authenticated using (owner_id = (select auth.uid()));
 
 -- Cada cliente do assinante (ex.: uma barbearia) é um system ligado a um produto
-alter table public.systems add column if not exists product_id uuid references public.products(id) on delete set null;
+alter table public.systems add column if not exists offer_id uuid references public.offers(id) on delete set null;
 alter table public.systems add column if not exists client_status text not null default 'active'
   check (client_status in ('pending','trial','active','overdue','canceled'));
 -- Até quando o cliente tem acesso (teste grátis ou período pago). Vazio = sem data (cobrança automática).
 alter table public.systems add column if not exists client_expires_at timestamptz;
 alter table public.systems add column if not exists client_price_cents integer;
-create index if not exists systems_product_idx on public.systems(product_id);
+create index if not exists systems_offer_idx on public.systems(offer_id);
 
 -- ===== Uso e limites =====
 create or replace function public.subscriber_limits(uid uuid)
@@ -96,16 +94,16 @@ language sql stable security definer set search_path = '' as $$
   select
     case when p_owner then 1000 else coalesce(pl.max_systems, 0) end,
     case when p_owner then 100000 else coalesce(pl.max_clients, 0) + coalesce(ps.extra_clients, 0) end,
-    (select count(*)::int from public.products where owner_id = uid)
-      + (select count(*)::int from public.systems where owner_id = uid and product_id is null),
-    (select count(*)::int from public.systems where owner_id = uid and product_id is not null and client_status <> 'canceled')
+    (select count(*)::int from public.offers where owner_id = uid)
+      + (select count(*)::int from public.systems where owner_id = uid and offer_id is null),
+    (select count(*)::int from public.systems where owner_id = uid and offer_id is not null and client_status <> 'canceled')
   from (select coalesce((select is_platform_owner from public.profiles where id = uid), false) as p_owner) o
   left join public.platform_subscriptions ps on ps.user_id = uid
     and not ps.blocked and ((ps.status = 'active' and (ps.expires_at is null or ps.expires_at > now())) or (ps.status = 'trial' and ps.trial_ends_at > now()))
   left join public.platform_plans pl on pl.id = ps.plan_id
 $$;
 revoke execute on function public.subscriber_limits(uuid) from anon, public;
-grant execute on function public.subscriber_limits(uuid) to authenticated, service_role;
+grant execute on function public.subscriber_limits(uuid) to service_role;
 
 create or replace function public.my_limits()
 returns table (max_systems integer, max_clients integer, used_systems integer, used_clients integer)
@@ -115,7 +113,7 @@ $$;
 grant execute on function public.my_limits() to authenticated;
 
 -- Trava de sistemas ao criar produto
-create or replace function public.products_check_limit() returns trigger
+create or replace function public.offers_check_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$
 declare l record;
 begin
@@ -125,16 +123,16 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists products_limit on public.products;
-create trigger products_limit before insert on public.products for each row execute function public.products_check_limit();
+drop trigger if exists offers_limit on public.offers;
+create trigger offers_limit before insert on public.offers for each row execute function public.offers_check_limit();
 
 -- create_system compara "todos os systems do dono" com este número. Os produtos ocupam vaga
--- e os sistemas dos clientes finais (product_id preenchido) não ocupam.
+-- e os sistemas dos clientes finais (offer_id preenchido) não ocupam.
 create or replace function public.my_system_limit() returns integer
 language sql stable security definer set search_path = '' as $$
   select l.max_systems
-    - (select count(*)::int from public.products where owner_id = auth.uid())
-    + (select count(*)::int from public.systems where owner_id = auth.uid() and product_id is not null)
+    - (select count(*)::int from public.offers where owner_id = auth.uid())
+    + (select count(*)::int from public.systems where owner_id = auth.uid() and offer_id is not null)
   from public.subscriber_limits(auth.uid()) l
 $$;
 
@@ -143,7 +141,7 @@ create or replace function public.system_operational(sid uuid)
 returns boolean language sql stable security definer set search_path = public as $$
   select coalesce((
     select s.active
-      and (s.product_id is null
+      and (s.offer_id is null
            or (s.client_status in ('active','trial','overdue') and (s.client_expires_at is null or s.client_expires_at > now())))
       and (
         exists (select 1 from public.profiles p where p.id = s.owner_id and p.is_platform_owner)
@@ -162,20 +160,20 @@ grant execute on function public.system_operational(uuid) to anon, authenticated
 create or replace function public.create_client_system(p_product uuid, p_user uuid, p_name text, p_slug text, p_phone text, p_days integer default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
-  pr public.products%rowtype;
+  pr public.offers%rowtype;
   l record;
   sid uuid;
   d jsonb;
   item jsonb;
   wd int;
 begin
-  select * into pr from public.products where id = p_product and active;
+  select * into pr from public.offers where id = p_product and active;
   if pr.id is null then raise exception 'Sistema indisponível'; end if;
   select * into l from public.subscriber_limits(pr.owner_id);
   if l.used_clients >= l.max_clients then raise exception 'LIMITE_CLIENTES'; end if;
   select defaults into d from public.niches where slug = pr.niche_slug;
 
-  insert into public.systems (owner_id, niche_slug, name, slug, primary_color, tagline, whatsapp, product_id,
+  insert into public.systems (owner_id, niche_slug, name, slug, primary_color, tagline, whatsapp, offer_id,
                               client_status, client_expires_at, client_price_cents)
   values (pr.owner_id, pr.niche_slug, left(trim(p_name), 60), lower(p_slug), pr.primary_color, left(coalesce(d->>'tagline', ''), 140), p_phone, pr.id,
           case when p_days is not null then 'active' when pr.trial_days > 0 then 'trial' else 'pending' end,
@@ -203,3 +201,9 @@ begin
 end $$;
 revoke execute on function public.create_client_system(uuid, uuid, text, text, text, integer) from anon, authenticated, public;
 grant execute on function public.create_client_system(uuid, uuid, text, text, text, integer) to service_role;
+
+-- Permissões (aplicado como "ofertas_permissoes"): subscriber_limits recebe qualquer uid, então só o servidor usa.
+revoke execute on function public.subscriber_limits(uuid) from authenticated, anon, public;
+revoke execute on function public.my_limits() from anon, public;
+grant execute on function public.my_limits() to authenticated;
+revoke execute on function public.offers_check_limit() from anon, authenticated, public;

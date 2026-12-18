@@ -25,7 +25,7 @@ export default function ClientsTable({ clients, products, title, action }: { cli
               return (
                 <tr key={c.id} className="border-t border-slate-100 align-middle">
                   <td className="p-3"><b>{c.name}</b><div className="text-xs text-slate-500">{adm?.profiles?.full_name ?? "—"}{c.whatsapp ? ` · ${c.whatsapp}` : ""}</div></td>
-                  <td className="p-3">{pname.get(c.product_id)?.name ?? "—"}</td>
+                  <td className="p-3">{pname.get(c.offer_id)?.name ?? "—"}</td>
                   <td className="p-3"><span className={`badge ${label[1]}`}>{label[0]}</span></td>
                   <td className="p-3">{c.client_expires_at ? new Date(c.client_expires_at).toLocaleDateString("pt-BR") : "Sem data"}</td>
                   <td className="p-3">{brl(c.client_price_cents ?? 0)}</td>

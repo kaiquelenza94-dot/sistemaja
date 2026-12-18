@@ -4,11 +4,11 @@ import type { Rec } from "@/lib/metrics";
 
 export type Product = {
   id: string; name: string; slug: string; niche_slug: string; price_cents: number; trial_days: number;
-  primary_color: string; active: boolean; tagline: string | null; created_at: string;
+  primary_color: string; active: boolean; tagline: string | null; created_at: string; logo_url: string | null; logo_svg: string | null;
   niches: { name: string; icon: string; suggested_price_cents: number | null } | null;
 };
 export type ClientSystem = {
-  id: string; name: string; slug: string; product_id: string; client_status: string; client_expires_at: string | null;
+  id: string; name: string; slug: string; offer_id: string; client_status: string; client_expires_at: string | null;
   client_price_cents: number | null; whatsapp: string | null; created_at: string;
   system_members: { user_id: string; role: string; profiles: { full_name: string | null } | null }[];
 };
@@ -33,9 +33,9 @@ export const isPaying = (c: ClientSystem) => ["active", "overdue"].includes(clie
 export async function loadSubscriber() {
   const { supabase, user } = await getUser();
   const [{ data: products }, { data: clients }, { data: lim }, { data: settings }] = await Promise.all([
-    supabase.from("products").select("*, niches(name,icon,suggested_price_cents)").eq("owner_id", user!.id).order("created_at"),
-    supabase.from("systems").select("id,name,slug,product_id,client_status,client_expires_at,client_price_cents,whatsapp,created_at, system_members(user_id,role,profiles(full_name))")
-      .eq("owner_id", user!.id).not("product_id", "is", null).order("created_at", { ascending: false }),
+    supabase.from("offers").select("*, niches(name,icon,suggested_price_cents)").eq("owner_id", user!.id).order("created_at"),
+    supabase.from("systems").select("id,name,slug,offer_id,client_status,client_expires_at,client_price_cents,whatsapp,created_at, system_members(user_id,role,profiles(full_name))")
+      .eq("owner_id", user!.id).not("offer_id", "is", null).order("created_at", { ascending: false }),
     supabase.rpc("my_limits"),
     supabase.from("platform_settings").select("*").maybeSingle(),
   ]);
@@ -57,7 +57,7 @@ export function saleUrl(slug: string) {
 export function clientRecs(products: Product[], clients: ClientSystem[]): Rec[] {
   const name = new Map(products.map((p) => [p.id, p.name]));
   return clients.map((c) => ({
-    group: name.get(c.product_id) ?? "Sistema",
+    group: name.get(c.offer_id) ?? "Sistema",
     created: c.created_at,
     expires: c.client_expires_at,
     canceled: c.client_status === "canceled",

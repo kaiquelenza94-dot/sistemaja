@@ -14,8 +14,8 @@ export default async function ClientesPage({ searchParams }: PageProps<"/painel/
 
   const niches = [...new Map(products.map((p) => [p.niche_slug, p.niches?.name ?? p.niche_slug])).entries()];
   const inScope = clients.filter((c) => {
-    const p = products.find((x) => x.id === c.product_id);
-    return (!nicho || p?.niche_slug === nicho) && (!sistema || c.product_id === sistema);
+    const p = products.find((x) => x.id === c.offer_id);
+    return (!nicho || p?.niche_slug === nicho) && (!sistema || c.offer_id === sistema);
   });
   const shown = inScope.filter((c) => (!status || clientStatus(c) === status) && (!q || c.name.toLowerCase().includes(q)));
   const link = (p: Record<string, string>) => {
@@ -33,7 +33,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/painel/
           <Link href="/painel/clientes" className={chip(!nicho && !sistema)}>Todos · {clients.length}</Link>
           {niches.map(([slug, name]) => (
             <Link key={slug} href={`/painel/clientes?nicho=${slug}`} className={chip(nicho === slug)}>
-              {name} · {clients.filter((c) => products.find((p) => p.id === c.product_id)?.niche_slug === slug).length}
+              {name} · {clients.filter((c) => products.find((p) => p.id === c.offer_id)?.niche_slug === slug).length}
             </Link>
           ))}
         </div>

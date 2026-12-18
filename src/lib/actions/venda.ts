@@ -56,7 +56,18 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
   if (name.length < 2) return { error: "Dê um nome ao sistema." };
   if (!Number.isFinite(price) || price < 0) return { error: "Preço inválido." };
   if (!TRIALS.includes(trial)) return { error: "Teste grátis inválido." };
+  let logoUrl: string | undefined;
+  const file = form.get("logo") as File | null;
+  if (file && file.size > 0) {
+    if (file.size > 2 * 1024 * 1024) return { error: "A logo pode ter no máximo 2 MB." };
+    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return { error: "Envie a logo em PNG, JPG ou WEBP." };
+    const path = `${user.id}/oferta-${Date.now()}.${file.type.split("/")[1]}`;
+    const { error } = await supabase.storage.from("logos").upload(path, file, { contentType: file.type });
+    if (error) return { error: "Não consegui enviar a logo. Tente outra imagem." };
+    logoUrl = supabase.storage.from("logos").getPublicUrl(path).data.publicUrl;
+  }
   const fields = {
+    ...(logoUrl ? { logo_url: logoUrl, logo_svg: null } : {}),
     name: name.slice(0, 60),
     price_cents: price,
     trial_days: trial,
@@ -64,12 +75,12 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
     ...(/^#[0-9a-fA-F]{6}$/.test(color) ? { primary_color: color } : {}),
   };
   if (id) {
-    const { error } = await supabase.from("products").update(fields).eq("id", id).eq("owner_id", user.id);
+    const { error } = await supabase.from("offers").update(fields).eq("id", id).eq("owner_id", user.id);
     if (error) return { error: error.message };
   } else {
     const slug = slugify(String(form.get("slug") || name));
     if (slug.length < 3 || RESERVED.has(slug)) return { error: "Escolha outro endereço para o link (mínimo 3 letras)." };
-    const { error } = await supabase.from("products").insert({ ...fields, owner_id: user.id, slug, niche_slug: String(form.get("niche")) });
+    const { error } = await supabase.from("offers").insert({ ...fields, owner_id: user.id, slug, niche_slug: String(form.get("niche")) });
     if (error) return { error: error.code === "23505" ? "Esse endereço de link já está em uso." : error.message };
   }
   revalidatePath("/painel", "layout");
@@ -78,7 +89,7 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
 
 export async function toggleProduct(form: FormData) {
   const { supabase, user } = await requireUser();
-  await supabase.from("products").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
+  await supabase.from("offers").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
   revalidatePath("/painel/sistemas");
 }
 
@@ -100,7 +111,7 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
   if (phone.replace(/\D/g, "").length < 10) return { error: "Informe o WhatsApp com DDD." };
 
   const admin = createAdminClient();
-  const { data: product } = await admin.from("products").select("id, slug, trial_days, price_cents, active").eq("slug", productSlug).maybeSingle();
+  const { data: product } = await admin.from("offers").select("id, slug, trial_days, price_cents, active").eq("slug", productSlug).maybeSingle();
   if (!product?.active) return { error: "Este link não está mais disponível." };
 
   const password = tempPassword();
@@ -293,7 +304,7 @@ export async function registerClient(_: RegState, form: FormData): Promise<RegSt
   const days = Number(form.get("days")) || 30;
   if (business.length < 2) return { error: "Digite o nome do negócio." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "E-mail inválido." };
-  const { data: product } = await supabase.from("products").select("id").eq("id", productId).eq("owner_id", user.id).maybeSingle();
+  const { data: product } = await supabase.from("offers").select("id").eq("id", productId).eq("owner_id", user.id).maybeSingle();
   if (!product) return { error: "Escolha um dos seus sistemas." };
 
   const admin = createAdminClient();
