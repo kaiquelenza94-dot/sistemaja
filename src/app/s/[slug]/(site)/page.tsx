@@ -4,7 +4,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, dateTime } from "@/lib/format";
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { HistoryRow, LoyaltyCard, UpcomingRow } from "@/components/MemberBits";
-import Logo from "@/components/Logo";
+import Vitrine, { ServicesSection, PlansSection } from "./Vitrine";
 
 export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
   const { slug } = await params;
@@ -16,6 +16,18 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
   ]);
+  if (!user) {
+    const [{ data: pros }, { data: hours }, { data: reviews }, { data: stats }] = await Promise.all([
+      supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
+      supabase.from("working_hours").select("weekday,opens,closes").eq("system_id", s.id),
+      supabase.rpc("public_reviews", { sid: s.id }),
+      supabase.rpc("public_stats", { sid: s.id }),
+    ]);
+    return (
+      <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
+        reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()} />
+    );
+  }
   const wa = s.whatsapp?.replace(/\D/g, "");
   const m = user ? await loadMember(slug, "") : null;
   const first = (m?.profile?.full_name || user?.email || "").split(" ")[0].split("@")[0];
@@ -40,7 +52,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
           <section className="grid gap-4 lg:grid-cols-3">
             <div className="card">
               <h3 className="mb-3 font-bold text-slate-900">Próximo agendamento</h3>
-              {next ? <UpcomingRow a={next} /> : <p className="text-sm text-slate-500">Nada marcado por enquanto.</p>}
+              {next ? <UpcomingRow a={next} base={base} /> : <p className="text-sm text-slate-500">Nada marcado por enquanto.</p>}
             </div>
             <div className="card">
               <div className="mb-3 flex items-center justify-between">
@@ -80,51 +92,10 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
             </div>
           </section>
         </>
-      ) : (
-        <section className="brand-grad rounded-3xl px-5 py-12 text-center text-white">
-          <div className="mx-auto flex max-w-2xl flex-col items-center">
-            <div className="rounded-2xl bg-white p-2"><Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={88} /></div>
-            <h1 className="mt-4 text-3xl font-extrabold">{s.name}</h1>
-            {s.tagline && <p className="mt-2 text-lg opacity-90">{s.tagline}</p>}
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href={`${base}/agendar`} className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900">Agendar horário</Link>
-              <Link href={`${base}/entrar`} className="rounded-xl border border-white/60 px-6 py-3 font-semibold">Entrar na minha conta</Link>
-            </div>
-          </div>
-        </section>
-      )}
+      ) : null}
 
-      <section>
-        <h2 className="mb-4 text-xl font-bold text-slate-900">Serviços</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {services?.map((sv) => (
-            <Link key={sv.id} href={`${base}/agendar?servico=${sv.id}`} className="card flex items-center justify-between hover:border-slate-400">
-              <div><p className="font-semibold text-slate-900">{sv.name}</p><p className="text-sm text-slate-500">{sv.duration_min} min</p></div>
-              <p className="font-bold text-slate-900">{sv.price_cents ? brl(sv.price_cents) : "Grátis"}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {plans && plans.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-xl font-bold text-slate-900">Planos mensais</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {plans.map((p) => (
-              <div key={p.id} className="card flex flex-col">
-                <h3 className="text-lg font-bold text-slate-900">{p.name}</h3>
-                {p.description && <p className="text-sm text-slate-600">{p.description}</p>}
-                <p className="mt-3 text-2xl font-extrabold brand-text">{brl(p.price_cents)}<span className="text-sm font-normal text-slate-500">{p.kind === "pacote" ? " pagamento antecipado" : "/mês"}</span></p>
-                <ul className="mt-3 flex-1 space-y-1 text-sm text-slate-600">
-                  {p.included_visits ? <li>✓ {p.included_visits} atendimentos por mês</li> : <li>✓ Atendimentos ilimitados</li>}
-                  {(p.benefits as string[]).map((b) => <li key={b}>✓ {b}</li>)}
-                </ul>
-                <Link href={`${base}/meu-plano?plano=${p.id}`} className="btn mt-4">Quero esse plano</Link>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <ServicesSection services={services ?? []} base={base} />
+      <PlansSection plans={plans ?? []} base={base} />
     </div>
   );
 }

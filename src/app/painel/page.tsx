@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import { systemUrl } from "@/lib/tenant";
 import { deleteSystem, startTrial, toggleSystemActive } from "@/lib/actions/painel";
 import ConfirmButton from "@/components/ConfirmButton";
+import { brl, todayBR } from "@/lib/format";
 
 const STATUS: Record<string, [string, string]> = {
   trial: ["Teste grátis", "bg-blue-100 text-blue-700"],
@@ -23,6 +24,22 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
     supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
   ]);
   const count = systems?.length ?? 0;
+  // Visão consolidada de todas as unidades (cada sistema = uma unidade)
+  const ids = (systems ?? []).map((x) => x.id);
+  const today = todayBR();
+  const d0 = new Date(`${today}T00:00:00-03:00`);
+  const [{ data: cashM }, { data: apptsT }, { data: membersC }] = ids.length ? await Promise.all([
+    supabase.from("cash_entries").select("system_id, kind, amount_cents").in("system_id", ids).gte("occurred_on", `${today.slice(0, 7)}-01`),
+    supabase.from("appointments").select("system_id").in("system_id", ids).neq("status", "canceled").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString()),
+    supabase.from("system_members").select("system_id").in("system_id", ids).eq("role", "client"),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }];
+  const units = (systems ?? []).map((x) => {
+    const c = (cashM ?? []).filter((e) => e.system_id === x.id);
+    const tin = c.filter((e) => e.kind === "in").reduce((t, e) => t + e.amount_cents, 0);
+    const tout = c.filter((e) => e.kind === "out").reduce((t, e) => t + e.amount_cents, 0);
+    return { id: x.id, name: x.name, slug: x.slug, tin, profit: tin - tout,
+      today: (apptsT ?? []).filter((a) => a.system_id === x.id).length, clients: (membersC ?? []).filter((m) => m.system_id === x.id).length };
+  });
   const canCreate = count < (limit ?? 0);
   const trialExpired = sub?.status === "trial" && new Date(sub.trial_ends_at) < new Date();
 
@@ -64,6 +81,34 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
             <span className="ml-2 text-slate-500">· {count} de {sub.platform_plans?.max_systems} sistemas</span>
           </div>
           {sub.status !== "active" && <Link href="/painel/assinatura" className="btn">Assinar agora</Link>}
+        </div>
+      )}
+
+      {units.length > 0 && (
+        <div className="card overflow-x-auto p-0">
+          <div className="flex items-center justify-between p-5 pb-3">
+            <h2 className="font-bold">Visão geral das unidades</h2>
+            <span className="text-xs text-slate-400">Mês atual · cada sistema conta como uma unidade</span>
+          </div>
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Unidade</th><th className="p-3 text-right">Agenda hoje</th><th className="p-3 text-right">Clientes</th><th className="p-3 text-right">Faturamento</th><th className="p-3 text-right">Lucro</th></tr></thead>
+            <tbody>
+              {units.map((u) => (
+                <tr key={u.id} className="border-t border-slate-100">
+                  <td className="p-3 font-medium"><a href={`/s/${u.slug}/admin/relatorios`} className="hover:underline">{u.name}</a></td>
+                  <td className="p-3 text-right">{u.today}</td><td className="p-3 text-right">{u.clients}</td>
+                  <td className="p-3 text-right">{brl(u.tin)}</td><td className="p-3 text-right font-semibold">{brl(u.profit)}</td>
+                </tr>
+              ))}
+              {units.length > 1 && (
+                <tr className="border-t border-slate-200 font-bold">
+                  <td className="p-3">Total</td>
+                  <td className="p-3 text-right">{units.reduce((t, u) => t + u.today, 0)}</td><td className="p-3 text-right">{units.reduce((t, u) => t + u.clients, 0)}</td>
+                  <td className="p-3 text-right">{brl(units.reduce((t, u) => t + u.tin, 0))}</td><td className="p-3 text-right">{brl(units.reduce((t, u) => t + u.profit, 0))}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       )}
 

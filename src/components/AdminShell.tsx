@@ -27,6 +27,10 @@ const ICONS: Record<string, string> = {
   login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3",
   menu: "M4 6h16M4 12h16M4 18h16",
   voltar: "M15 18l-6-6 6-6",
+  chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
+  caixa: "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
+  percent: "M19 5L5 19M6.5 9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: string; className?: string }) {
@@ -90,7 +94,7 @@ export default function AdminShell({
       {nav}
       <div className="space-y-3 p-3">
         {tip && (
-          <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner">
+          <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner [@media(max-height:960px)]:hidden">
             <div className="brand-grad mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg">
               <Icon name={tip.icon ?? "site"} className="h-[18px] w-[18px]" />
             </div>
@@ -133,7 +137,7 @@ export default function AdminShell({
                 <input name="q" placeholder={search.placeholder} className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
               </form>
             )}
-            <h1 className="text-lg font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
+            <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
           </div>
           {bell && (
             <Link href={bell.href} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Avisos">
@@ -144,7 +148,7 @@ export default function AdminShell({
         </header>
         <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
           <div className="mx-auto max-w-6xl">
-            <h1 className="mb-5 hidden text-2xl font-bold tracking-tight text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
+            <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
         </main>
       </div>
     </div>

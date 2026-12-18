@@ -29,6 +29,10 @@ export default async function OwnerAdmin() {
 
   return (
     <div className="space-y-6">
+      <div className="hero-grad rounded-3xl border border-slate-200 p-7">
+        <h2 className="text-3xl font-bold">Sua plataforma hoje</h2>
+        <p className="mt-2 max-w-lg text-slate-400">{active.length} assinantes ativos, {trials} em teste e {systems?.length ?? 0} sistemas criados. Receita recorrente de {brl(mrr)} por mês.</p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="card"><p className="text-sm text-slate-500">Receita mensal</p><p className="text-2xl font-bold">{brl(mrr)}</p></div>
         <div className="card"><p className="text-sm text-slate-500">Assinantes ativos</p><p className="text-2xl font-bold">{active.length}</p></div>

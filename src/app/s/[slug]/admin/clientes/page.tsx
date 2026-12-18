@@ -1,41 +1,79 @@
-import { getSystem } from "@/lib/tenant";
+import Link from "next/link";
+import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
+import { waLink } from "@/lib/whatsapp";
 
 const SUB: Record<string, string> = { pending: "Aguardando pagamento", active: "Ativo", overdue: "Atrasado", canceled: "Cancelado" };
+type P = { full_name: string | null; phone: string | null; birthday: string | null } | null;
 
 export default async function Clientes({ params, searchParams }: PageProps<"/s/[slug]/admin/clientes">) {
-  const s = await getSystem((await params).slug);
+  const { slug } = await params;
+  const s = await getSystem(slug);
+  const base = await tenantBase(slug);
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
+  const filtro = typeof sp.f === "string" ? sp.f : "";
   const supabase = await createClient();
-  const [{ data: members }, { data: subs }] = await Promise.all([
-    supabase.from("system_members").select("user_id, created_at, profiles(full_name, phone)").eq("system_id", s.id).eq("role", "client").order("created_at", { ascending: false }),
+  const [{ data: members }, { data: subs }, { data: visits }] = await Promise.all([
+    supabase.from("system_members").select("user_id, created_at, profiles(full_name, phone, birthday)").eq("system_id", s.id).eq("role", "client").order("created_at", { ascending: false }),
     supabase.from("client_subscriptions").select("client_id, status, client_plans(name, price_cents)").eq("system_id", s.id).neq("status", "canceled"),
+    supabase.from("appointments").select("client_id, starts_at").eq("system_id", s.id).eq("status", "done").not("client_id", "is", null).order("starts_at", { ascending: false }).limit(5000),
   ]);
-  const list = (members ?? []).filter((m) => { const p = m.profiles as unknown as { full_name: string | null; phone: string | null } | null; return !q || `${p?.full_name ?? ""} ${p?.phone ?? ""}`.toLowerCase().includes(q); });
+  const last = new Map<string, string>();
+  const count = new Map<string, number>();
+  for (const v of visits ?? []) { if (!last.has(v.client_id!)) last.set(v.client_id!, v.starts_at); count.set(v.client_id!, (count.get(v.client_id!) ?? 0) + 1); }
   const subBy = new Map((subs ?? []).map((x) => [x.client_id, x]));
+  const month = String(new Date().getMonth() + 1).padStart(2, "0");
+  const now = new Date().getTime();
+  const days = (iso?: string) => (iso ? Math.floor((now - new Date(iso).getTime()) / 86400000) : null);
+
+  const list = (members ?? []).filter((m) => {
+    const p = m.profiles as unknown as P;
+    if (q && !`${p?.full_name ?? ""} ${p?.phone ?? ""}`.toLowerCase().includes(q)) return false;
+    const d = days(last.get(m.user_id));
+    if (filtro === "inativos") return d !== null && d >= 30;
+    if (filtro === "aniversario") return p?.birthday?.slice(5, 7) === month;
+    if (filtro === "assinantes") return subBy.get(m.user_id)?.status === "active";
+    return true;
+  });
+  const tabs: [string, string][] = [["", "Todos"], ["inativos", "Sumidos há 30+ dias"], ["aniversario", "Aniversariantes do mês"], ["assinantes", "Assinantes"]];
+
   return (
-    <div className="card overflow-x-auto p-0">
-      <table className="w-full text-sm">
-        <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Cliente</th><th className="p-3">WhatsApp</th><th className="p-3">Plano</th><th className="p-3">Desde</th></tr></thead>
-        <tbody>
-          {list.length === 0 && <tr><td colSpan={4} className="p-6 text-center text-slate-500">{q ? "Nenhum cliente encontrado." : "Ainda não há clientes. Divulgue o link do seu sistema!"}</td></tr>}
-          {list.map((m) => {
-            const p = m.profiles as unknown as { full_name: string | null; phone: string | null } | null;
-            const sub = subBy.get(m.user_id);
-            const plan = sub?.client_plans as unknown as { name: string; price_cents: number } | null;
-            return (
-              <tr key={m.user_id} className="border-t border-slate-100">
-                <td className="p-3 font-medium">{p?.full_name || "—"}</td>
-                <td className="p-3">{p?.phone ? <a className="brand-text underline" target="_blank" href={`https://wa.me/55${p.phone.replace(/\D/g, "")}`}>{p.phone}</a> : "—"}</td>
-                <td className="p-3">{plan ? `${plan.name} (${brl(plan.price_cents)}) · ${SUB[sub!.status]}` : "—"}</td>
-                <td className="p-3 text-slate-500">{new Date(m.created_at).toLocaleDateString("pt-BR")}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        {tabs.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={filtro === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}
+      </div>
+      {filtro === "inativos" && <p className="text-sm text-slate-500">Clientes que não voltam há mais de 30 dias. Use o botão do WhatsApp para chamar de volta.</p>}
+      <div className="card overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Cliente</th><th className="p-3">WhatsApp</th><th className="p-3">Visitas</th><th className="p-3">Última visita</th><th className="p-3">Plano</th><th className="p-3" /></tr></thead>
+          <tbody>
+            {list.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-slate-500">{q || filtro ? "Nenhum cliente encontrado." : "Ainda não há clientes. Divulgue o link do seu sistema!"}</td></tr>}
+            {list.map((m) => {
+              const p = m.profiles as unknown as P;
+              const sub = subBy.get(m.user_id);
+              const plan = sub?.client_plans as unknown as { name: string; price_cents: number } | null;
+              const d = days(last.get(m.user_id));
+              const first = (p?.full_name ?? "").split(" ")[0];
+              const msg = filtro === "aniversario"
+                ? `Feliz aniversário, ${first}! 🎉 A equipe da ${s.name} deseja um dia incrível. Passa aqui para comemorar com a gente!`
+                : `Oi, ${first}! Sentimos sua falta aqui na ${s.name} 😊 Que tal agendar seu próximo horário? É só responder aqui.`;
+              const wa = waLink(p?.phone, msg);
+              return (
+                <tr key={m.user_id} className="border-t border-slate-100">
+                  <td className="p-3 font-medium"><Link href={`${base}/admin/clientes/${m.user_id}`} className="hover:underline">{p?.full_name || "—"}</Link></td>
+                  <td className="p-3">{p?.phone ?? "—"}</td>
+                  <td className="p-3">{count.get(m.user_id) ?? 0}</td>
+                  <td className="p-3 text-slate-500">{d === null ? "—" : d === 0 ? "hoje" : `há ${d} dias`}</td>
+                  <td className="p-3">{plan ? `${plan.name} (${brl(plan.price_cents)}) · ${SUB[sub!.status]}` : "—"}</td>
+                  <td className="p-3 text-right">{wa && <a href={wa} target="_blank" className="brand-text text-xs font-semibold underline">{filtro === "aniversario" ? "Dar parabéns" : "Chamar no WhatsApp"}</a>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
