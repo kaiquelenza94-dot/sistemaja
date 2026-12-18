@@ -94,7 +94,7 @@ export default function AdminShell({
       {nav}
       <div className="space-y-3 p-3">
         {tip && (
-          <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner">
+          <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner [@media(max-height:960px)]:hidden">
             <div className="brand-grad mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg">
               <Icon name={tip.icon ?? "site"} className="h-[18px] w-[18px]" />
             </div>

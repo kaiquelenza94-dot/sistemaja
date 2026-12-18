@@ -6,6 +6,7 @@ export default async function Ganhos({ params, searchParams }: PageProps<"/s/[sl
   const { slug } = await params;
   const { de, ate, startIso, endIso, today } = period(await searchParams);
   const { s, supabase, pro } = await currentPro(slug);
+  if (!pro) return null;
   const { data: appts } = await supabase.from("appointments").select("status, paid_cents, rating, services(price_cents)")
     .eq("system_id", s.id).eq("professional_id", pro.id).gte("starts_at", startIso).lt("starts_at", endIso).in("status", ["done", "no_show"]);
   const done = (appts ?? []).filter((a) => a.status === "done");

@@ -15,6 +15,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const base = await tenantBase(slug);
   const { s, supabase, pro } = await currentPro(slug);
+  if (!pro) return null;
   const date = typeof sp.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.dia) ? sp.dia : todayBR();
   const start = new Date(`${date}T00:00:00-03:00`), end = new Date(start.getTime() + 86400000);
   const prev = new Date(start.getTime() - 43200000).toLocaleDateString("en-CA", { timeZone: TZ });
