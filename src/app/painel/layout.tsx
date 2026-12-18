@@ -11,6 +11,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
     { href: "/painel", label: "Dashboard", icon: "dash", group: "Meu negócio", exact: true },
     { href: "/painel/clientes", label: "Clientes por nicho", icon: "clientes", group: "Meu negócio" },
     { href: "/painel/sistemas", label: "Meus sistemas e links", icon: "site", group: "Meu negócio" },
+    { href: "/painel/site", label: "Meu site de vendas", icon: "site", group: "Meu negócio" },
     { href: "/painel/novo", label: "Unidade própria", icon: "plus", group: "Meu negócio" },
     { href: "/painel/analises", label: "Métricas e performance", icon: "chart", group: "Análises" },
     { href: "/painel/relatorios", label: "Relatórios", icon: "list", group: "Análises" },

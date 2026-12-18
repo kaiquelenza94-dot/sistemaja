@@ -3,16 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import Logo from "@/components/Logo";
 import SignupForm from "./SignupForm";
+import { featuresFor } from "@/lib/vendas";
 
-const FEATURES: Record<string, string[]> = {
-  agenda: ["Agenda por profissional com lembrete no WhatsApp", "Caixa do dia, comissões e relatórios", "Pacotes e clube de assinatura", "Site com seu nome para os clientes agendarem"],
-};
 
 /** Página de venda que o assinante manda pelo link (ex.: /v/barberpro). */
 export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
   const { slug } = await params;
   const supabase = await createClient();
-  const { data: p } = await supabase.from("offers").select("slug,name,tagline,logo_url,logo_svg,primary_color,price_cents,trial_days,active, niches(name,engine)").eq("slug", slug).maybeSingle();
+  const { data: p } = await supabase.from("offers").select("slug,name,tagline,logo_url,logo_svg,primary_color,price_cents,trial_days,active, niche_slug, niches(name,engine)").eq("slug", slug).maybeSingle();
   if (!p?.active) notFound();
   const niche = p.niches as unknown as { name: string; engine: string } | null;
   return (
@@ -23,7 +21,7 @@ export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
           <h1 className="font-display text-gradient mt-6 text-4xl font-bold leading-tight sm:text-5xl">{p.tagline || `O sistema completo do seu negócio de ${niche?.name?.toLowerCase() ?? "atendimento"}.`}</h1>
           <p className="mt-4 text-slate-300">{p.trial_days ? `${p.trial_days} dias grátis. ` : ""}Depois, {brl(p.price_cents)} por mês. Cancele quando quiser.</p>
           <ul className="mt-6 space-y-3 text-slate-300">
-            {(FEATURES[niche?.engine ?? "agenda"] ?? FEATURES.agenda).map((t) => <li key={t} className="flex items-center gap-3"><span className="brand-grad flex h-6 w-6 items-center justify-center rounded-full text-xs text-white">✓</span>{t}</li>)}
+            {featuresFor(p.niche_slug).map((t) => <li key={t} className="flex items-center gap-3"><span className="brand-grad flex h-6 w-6 items-center justify-center rounded-full text-xs text-white">✓</span>{t}</li>)}
           </ul>
         </div>
         <SignupForm product={p.slug} trialDays={p.trial_days} label={`Ex.: ${niche?.name ?? "Meu negócio"} do Zé`} />

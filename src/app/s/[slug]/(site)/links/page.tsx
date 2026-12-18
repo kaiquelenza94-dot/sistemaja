@@ -1,0 +1,42 @@
+import { getSystem, tenantBase } from "@/lib/tenant";
+import { createClient } from "@/lib/supabase/server";
+import { waLink } from "@/lib/whatsapp";
+import Logo from "@/components/Logo";
+
+/** Página de links (para a bio do Instagram e para mandar no WhatsApp). */
+export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
+  const { slug } = await params;
+  const s = await getSystem(slug);
+  const base = await tenantBase(slug);
+  const supabase = await createClient();
+  const [{ data: promos }, { count: plans }] = await Promise.all([
+    supabase.from("campaigns").select("id, title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(2),
+    supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
+  ]);
+  const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
+  const links: [string, string, boolean][] = [
+    [`${base}/agendar`, "📅 Agendar horário", false],
+    ...(plans ? [[`${base}/#planos`, "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
+    ...(wa ? [[wa, "💬 Falar no WhatsApp", true] as [string, string, boolean]] : []),
+    ...(s.instagram ? [[`https://instagram.com/${s.instagram}`, "📸 Instagram", true] as [string, string, boolean]] : []),
+    ...(s.address ? [[`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`, "📍 Como chegar", true] as [string, string, boolean]] : []),
+    [`${base}/entrar`, "👤 Minha área", false],
+  ];
+  return (
+    <div className="mx-auto w-full max-w-md space-y-4 py-6 text-center">
+      <div className="flex justify-center"><Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={88} /></div>
+      <h1 className="font-display text-3xl font-bold">{s.name}</h1>
+      {s.tagline && <p className="text-slate-500">{s.tagline}</p>}
+      {promos?.map((p) => (
+        <a key={p.id} href={`${base}/agendar`} className="card block border-2 py-3 text-sm" style={{ borderColor: "var(--brand)" }}>
+          🎁 <b>{p.title}</b>{p.discount_pct ? ` · ${p.discount_pct}% off` : ""}{p.coupon ? ` · cupom ${p.coupon}` : ""}
+        </a>
+      ))}
+      <div className="space-y-3 pt-2">
+        {links.map(([href, label, ext], i) => (
+          <a key={href} href={href} target={ext ? "_blank" : undefined} className={`${i === 0 ? "btn" : "btn-outline"} w-full justify-center py-3 text-base`}>{label}</a>
+        ))}
+      </div>
+    </div>
+  );
+}
