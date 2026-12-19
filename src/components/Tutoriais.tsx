@@ -12,7 +12,8 @@ export default function Tutoriais({ items }: { items: Tutorial[] }) {
         {items.map((t, i) => (
           <button key={t.id} type="button" onClick={() => setOpen(t)} className="card group flex flex-col gap-3 p-0 text-left transition hover:-translate-y-0.5">
             <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-slate-100">
-              <video src={`/tutoriais/${t.id}.mp4#t=2`} preload="metadata" muted playsInline className="h-full w-full object-cover opacity-80" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/tutoriais/${t.id}.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" />
               <span className="absolute inset-0 flex items-center justify-center">
                 <span className="brand-grad flex h-14 w-14 items-center justify-center rounded-full text-white shadow-xl transition group-hover:scale-110">
                   <svg viewBox="0 0 24 24" className="ml-1 h-6 w-6" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
@@ -32,7 +33,7 @@ export default function Tutoriais({ items }: { items: Tutorial[] }) {
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={open.title}>
           <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(null)} />
           <div className="card relative grid max-h-[92vh] w-full max-w-5xl gap-4 overflow-y-auto lg:grid-cols-[1.6fr_1fr]">
-            <video key={open.id} src={`/tutoriais/${open.id}.mp4`} controls autoPlay playsInline className="w-full rounded-xl bg-black" />
+            <video key={open.id} src={`/tutoriais/${open.id}.mp4`} poster={`/tutoriais/${open.id}.jpg`} controls autoPlay playsInline className="w-full rounded-xl bg-black" />
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-bold">{open.title}</h2>

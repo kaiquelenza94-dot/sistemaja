@@ -6,7 +6,7 @@ export default async function TutoriaisSistema({ params }: PageProps<"/s/[slug]/
   const s = await getSystem((await params).slug);
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-500">Vídeos curtos gravados no próprio sistema, com o passo a passo escrito. Comece pelo primeiro e em poucos minutos está tudo pronto.</p>
+      <p className="text-sm text-slate-500">Vídeos curtos gravados no próprio sistema, com narração e o passo a passo escrito. Comece pelo primeiro e em poucos minutos está tudo pronto.</p>
       <Tutoriais items={tutoriaisDoNicho(s.niche_slug)} />
     </div>
   );
