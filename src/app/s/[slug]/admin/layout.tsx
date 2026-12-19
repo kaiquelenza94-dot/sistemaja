@@ -48,6 +48,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
+      bottomNav={[{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}

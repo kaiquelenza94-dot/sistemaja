@@ -47,11 +47,14 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, children,
 }: {
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
-  userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean; children: React.ReactNode;
+  userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean;
+  /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim. */
+  bottomNav?: { href: string; label: string; icon: string }[];
+  children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -125,12 +128,12 @@ export default function AdminShell({
     <div className={`${light ? "tema-claro" : "tema-escuro"} fixed inset-0 z-50 flex bg-slate-50`}>
       <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div className={`fixed inset-0 z-50 ${bottomNav ? "" : "lg:hidden"}`}>
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-white shadow-xl">{side}</aside>
         </div>
       )}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 px-4 py-4 sm:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <button onClick={() => setOpen(true)} className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 lg:hidden" aria-label="Abrir menu">
@@ -154,10 +157,27 @@ export default function AdminShell({
           )}
           </div>
         </header>
-        <main className="flex-1 overflow-y-auto px-4 pb-8 sm:px-8">
+        <main className={`flex-1 overflow-y-auto px-4 sm:px-8 ${bottomNav ? "pb-28" : "pb-8"}`}>
           <div className="mx-auto max-w-6xl">
             <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
         </main>
+        {bottomNav && (
+          <nav aria-label="Atalhos" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+            <div className="pointer-events-auto grid w-full max-w-md grid-cols-3 gap-1 rounded-3xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+              {bottomNav.map((b) => {
+                const on = path.startsWith(b.href);
+                return (
+                  <Link key={b.href} href={b.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold transition ${on ? "brand-grad text-white shadow-md" : "text-slate-600 hover:bg-slate-100"}`}>
+                    <Icon name={b.icon} className="h-5 w-5" />{b.label}
+                  </Link>
+                );
+              })}
+              <button type="button" onClick={() => setOpen(true)} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 ${open ? "bg-slate-100" : ""}`}>
+                <Icon name="menu" className="h-5 w-5" />Menu
+              </button>
+            </div>
+          </nav>
+        )}
       </div>
     </div>
   );

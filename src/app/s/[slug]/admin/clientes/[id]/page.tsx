@@ -9,6 +9,7 @@ import { anamnesisTemplate, alerts } from "@/lib/estetica";
 import { waLink, PAY_METHODS } from "@/lib/whatsapp";
 import ConfirmButton from "@/components/ConfirmButton";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
 const ST: Record<string, string> = { confirmed: "Confirmado", done: "Atendido", canceled: "Cancelado", no_show: "Faltou" };
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`;
@@ -63,7 +64,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <h2 className="text-xl font-bold">{p?.full_name || "Cliente"}</h2>
           <p className="text-sm text-slate-500">{p?.phone ?? "Sem telefone"}{p?.birthday ? ` · aniversário ${p.birthday.slice(8)}/${p.birthday.slice(5, 7)}` : ""} · cliente desde {new Date(m.created_at).toLocaleDateString("pt-BR")}</p>
         </div>
-        {wa && <a href={wa} target="_blank" className="btn">Chamar no WhatsApp</a>}
+        <WhatsAppButton href={wa} label="Chamar no WhatsApp" />
       </div>
 
       {warn.length > 0 && (
