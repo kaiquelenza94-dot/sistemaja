@@ -8,9 +8,17 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
   if (!user) redirect("/entrar?next=/painel");
   const { data: profile } = await supabase.from("profiles").select("full_name,is_platform_owner").eq("id", user.id).single();
   const items = [
-    { href: "/painel", label: "Meus sistemas", icon: "dash", group: "Menu", exact: true },
-    { href: "/painel/novo", label: "Criar sistema", icon: "plus", group: "Menu" },
+    { href: "/painel", label: "Dashboard", icon: "dash", group: "Meu negócio", exact: true },
+    { href: "/painel/tutoriais", label: "Tutoriais", icon: "play", group: "Meu negócio" },
+    { href: "/painel/clientes", label: "Clientes por nicho", icon: "clientes", group: "Meu negócio" },
+    { href: "/painel/sistemas", label: "Meus sistemas e links", icon: "site", group: "Meu negócio" },
+    { href: "/painel/site", label: "Meu site de vendas", icon: "site", group: "Meu negócio" },
+    { href: "/painel/novo", label: "Unidade própria", icon: "plus", group: "Meu negócio" },
+    { href: "/painel/analises", label: "Métricas e performance", icon: "chart", group: "Análises" },
+    { href: "/painel/relatorios", label: "Relatórios", icon: "list", group: "Análises" },
+    { href: "/painel/plano", label: "Plano e limites", icon: "planos", group: "Conta" },
     { href: "/painel/assinatura", label: "Assinatura", icon: "card", group: "Conta" },
+    { href: "/painel/suporte", label: "Suporte e dicas", icon: "bell", group: "Conta" },
     ...(profile?.is_platform_owner ? [{ href: "/admin", label: "Painel do dono", icon: "shield", group: "Plataforma" }] : []),
   ];
   return (
@@ -18,9 +26,9 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
       dark
       systemName="SistemaJá"
       subtitle="Área do assinante"
-      logo={<div className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold text-white">SJ</div>}
+      logo={null}
       items={items}
-      tip={{ title: "Venda por mensalidade", text: "Crie um sistema novo e revenda para seus clientes.", href: "/painel/novo", label: "Criar sistema", icon: "plus" }}
+      tip={{ title: "Venda por mensalidade", text: "Mande o link de venda: o cliente se cadastra, paga e recebe o acesso.", href: "/painel/sistemas", label: "Pegar link", icon: "site" }}
       userName={(profile?.full_name || user.email || "Assinante").split(" ")[0]}
       userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value="/" /><button className="hover:underline">Sair</button></form>}
     >

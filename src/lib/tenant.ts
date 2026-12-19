@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 export type System = {
   id: string; owner_id: string; niche_slug: string; name: string; slug: string; tagline: string | null;
   logo_url: string | null; logo_svg: string | null; primary_color: string; whatsapp: string | null;
-  address: string | null; payments_enabled: boolean; active: boolean; loyalty_every: number; loyalty_reward: string;
+  address: string | null; instagram?: string | null; payments_enabled: boolean; active: boolean; loyalty_every: number; loyalty_reward: string;
 };
 
 export const getSystem = cache(async (slug: string) => {

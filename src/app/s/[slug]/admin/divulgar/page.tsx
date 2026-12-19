@@ -1,0 +1,65 @@
+import QRCode from "qrcode";
+import { getSystem, systemUrl } from "@/lib/tenant";
+import { createClient } from "@/lib/supabase/server";
+import { saveSystemSocial } from "@/lib/actions/divulgacao";
+import { svgDataUrl } from "@/lib/logo";
+import CopyButton from "@/components/CopyButton";
+
+/** Tudo que o estabelecimento precisa para divulgar: site, página de links, QR code e textos prontos. */
+export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/divulgar">) {
+  const s = await getSystem((await params).slug);
+  const supabase = await createClient();
+  const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
+  const site = systemUrl(s.slug);
+  const links = `${site}/links`;
+  const qr = await QRCode.toString(`${site}/agendar`, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
+  const textos = [
+    ["Bio do Instagram", `✂️ ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
+    ["Status do WhatsApp", `Agenda aberta na ${s.name}! Escolha o seu horário em 1 minuto: ${site}/agendar`],
+    ["Para clientes antigas", `Oi! Agora a ${s.name} tem agendamento online: você escolhe o dia, o horário e o profissional, e recebe a confirmação no WhatsApp. ${site}/agendar`],
+    ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Agende: ${site}/agendar`]] : []),
+  ];
+  return (
+    <div className="space-y-6">
+      <div className="grid gap-4 lg:grid-cols-2">
+        {[["Seu site", site, "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+          <div key={t} className="card space-y-2">
+            <h2 className="font-bold">{t}</h2>
+            <p className="text-sm text-slate-500">{d}</p>
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-2 pl-3 text-sm">
+              <span className="flex-1 truncate">{u.replace(/^https?:\/\//, "")}</span>
+              <CopyButton text={u} label="Copiar" className="btn px-3 py-1.5 text-xs" />
+              <a href={u} target="_blank" className="btn-outline px-3 py-1.5 text-xs">Abrir</a>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
+        <div className="card space-y-2 text-center">
+          <h2 className="font-bold">QR code para o balcão</h2>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={svgDataUrl(qr)} alt="QR code para agendar" className="mx-auto w-48 rounded-xl bg-white p-2" />
+          <p className="text-xs text-slate-500">Imprima e cole no espelho ou no caixa. Leva direto para o agendamento.</p>
+          <a href={svgDataUrl(qr)} download={`qrcode-${s.slug}.svg`} className="btn-outline px-3 py-1.5 text-xs">Baixar QR code</a>
+        </div>
+        <div className="card space-y-3">
+          <h2 className="font-bold">Textos prontos para copiar</h2>
+          {textos.map(([t, x]) => (
+            <div key={t} className="space-y-1 border-t border-slate-100 pt-3">
+              <div className="flex items-center justify-between gap-2"><b className="text-sm">{t}</b><CopyButton text={x} label="Copiar" /></div>
+              <p className="whitespace-pre-line text-sm text-slate-500">{x}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <form action={saveSystemSocial} className="card grid gap-3 sm:grid-cols-3">
+        <input type="hidden" name="system_id" value={s.id} />
+        <h2 className="font-bold sm:col-span-3">Suas redes (aparecem no site e na página de links)</h2>
+        <div><label className="label">WhatsApp</label><input name="whatsapp" defaultValue={s.whatsapp ?? ""} placeholder="(11) 90000-0000" className="input" /></div>
+        <div><label className="label">Instagram</label><input name="instagram" defaultValue={s.instagram ? `@${s.instagram}` : ""} placeholder="@seunegocio" className="input" /></div>
+        <div><label className="label">Frase do site</label><input name="tagline" defaultValue={s.tagline ?? ""} className="input" /></div>
+        <div className="sm:col-span-3 text-right"><button className="btn">Salvar</button></div>
+      </form>
+    </div>
+  );
+}

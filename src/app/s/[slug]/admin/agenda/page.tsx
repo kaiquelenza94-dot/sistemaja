@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import { setAppointmentStatus, adminBook, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
+import { setClientConfirmed } from "@/lib/actions/estetica";
 
 const ST: Record<string, [string, string]> = {
   confirmed: ["Confirmado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
@@ -132,7 +133,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
             const name = a.profiles?.full_name || a.walk_in_name || "Cliente";
             const phone = a.profiles?.phone || a.walk_in_phone;
             const when = new Date(a.starts_at).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "2-digit" });
-            const remind = waLink(phone, `Olá, ${name.split(" ")[0]}! Passando para lembrar do seu horário na ${s.name}: ${a.services?.name} ${when} às ${time(a.starts_at)}. Podemos confirmar? 😊`);
+            const remind = waLink(phone, `Olá, ${name.split(" ")[0]}! Passando para lembrar do seu horário na ${s.name}: ${a.services?.name} ${when} às ${time(a.starts_at)}. Pode confirmar respondendo SIM? Se precisar remarcar, é só avisar. 😊`);
             return (
               <div key={a.id} className="card space-y-3 p-4">
                 <div className="flex flex-wrap items-center gap-3">
@@ -141,6 +142,9 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                     <p className="font-semibold">{name} · {a.services?.name}{!a.client_id && <span className="ml-2 badge bg-slate-100 text-slate-500">balcão</span>}</p>
                     <p className="text-sm text-slate-500">{a.professionals?.name ?? "Sem profissional"}{phone ? ` · ${phone}` : ""}{a.notes ? ` · ${a.notes}` : ""}</p>
                   </div>
+                  {a.status === "confirmed" && (a.client_confirmed_at
+                    ? <span className="badge bg-green-100 text-green-700">✓ Cliente confirmou</span>
+                    : <span className="badge bg-amber-100 text-amber-700">Aguardando confirmação</span>)}
                   <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
                   {a.status === "done" && a.paid_cents != null && <span className="text-sm text-slate-500">{brl(a.paid_cents)} · {payLabel(a.payment_method)}</span>}
                 </div>
@@ -152,7 +156,12 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                       <select name="method" className="input w-36 py-1.5" aria-label="Forma de pagamento">{PAY_METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
                       <button className="btn py-1.5">Fechar atendimento</button>
                     </form>
-                    {remind && <a href={remind} target="_blank" className="btn-outline py-1.5">Lembrar no WhatsApp</a>}
+                    {remind && !a.client_confirmed_at && <a href={remind} target="_blank" className="btn-outline py-1.5">Pedir confirmação no WhatsApp</a>}
+                    <form action={setClientConfirmed}>
+                      <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} />
+                      {a.client_confirmed_at && <input type="hidden" name="undo" value="1" />}
+                      <button className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">{a.client_confirmed_at ? "Desfazer confirmação" : "Cliente confirmou ✓"}</button>
+                    </form>
                     <details className="relative">
                       <summary className="cursor-pointer list-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">Remarcar</summary>
                       <form action={adminReschedule} className="card absolute right-0 z-10 mt-2 w-72 space-y-2 p-3">

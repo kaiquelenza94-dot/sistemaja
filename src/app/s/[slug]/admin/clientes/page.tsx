@@ -3,6 +3,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import WhatsAppButton from "@/components/WhatsAppButton";
 
 const SUB: Record<string, string> = { pending: "Aguardando pagamento", active: "Ativo", overdue: "Atrasado", canceled: "Cancelado" };
 type P = { full_name: string | null; phone: string | null; birthday: string | null } | null;
@@ -45,7 +46,26 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
         {tabs.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={filtro === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}
       </div>
       {filtro === "inativos" && <p className="text-sm text-slate-500">Clientes que não voltam há mais de 30 dias. Use o botão do WhatsApp para chamar de volta.</p>}
-      <div className="card overflow-x-auto p-0">
+      <div className="card divide-y divide-slate-100 p-0 sm:hidden">
+        {list.length === 0 && <p className="p-6 text-center text-sm text-slate-500">{q || filtro ? "Nenhum cliente encontrado." : "Ainda não há clientes."}</p>}
+        {list.map((m) => {
+          const p = m.profiles as unknown as P;
+          const first = (p?.full_name ?? "").split(" ")[0];
+          const d = days(last.get(m.user_id));
+          const msg = filtro === "aniversario" ? `Feliz aniversário, ${first}! 🎉 A equipe da ${s.name} deseja um dia incrível.`
+            : filtro === "inativos" ? `Oi, ${first}! Sentimos sua falta aqui na ${s.name} 😊 Que tal agendar seu próximo horário?` : `Oi, ${first}! Aqui é da ${s.name}. `;
+          return (
+            <div key={m.user_id} className="flex items-center gap-3 p-3">
+              <Link href={`${base}/admin/clientes/${m.user_id}`} className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{p?.full_name || "—"}</p>
+                <p className="text-xs text-slate-500">{p?.phone ?? "sem telefone"} · {count.get(m.user_id) ?? 0} visitas{d !== null ? ` · última ${d === 0 ? "hoje" : `há ${d} dias`}` : ""}</p>
+              </Link>
+              <WhatsAppButton href={waLink(p?.phone, msg)} compact />
+            </div>
+          );
+        })}
+      </div>
+      <div className="card hidden overflow-x-auto p-0 sm:block">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Cliente</th><th className="p-3">WhatsApp</th><th className="p-3">Visitas</th><th className="p-3">Última visita</th><th className="p-3">Plano</th><th className="p-3" /></tr></thead>
           <tbody>
@@ -58,7 +78,8 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
               const first = (p?.full_name ?? "").split(" ")[0];
               const msg = filtro === "aniversario"
                 ? `Feliz aniversário, ${first}! 🎉 A equipe da ${s.name} deseja um dia incrível. Passa aqui para comemorar com a gente!`
-                : `Oi, ${first}! Sentimos sua falta aqui na ${s.name} 😊 Que tal agendar seu próximo horário? É só responder aqui.`;
+                : filtro === "inativos" ? `Oi, ${first}! Sentimos sua falta aqui na ${s.name} 😊 Que tal agendar seu próximo horário? É só responder aqui.`
+                : `Oi, ${first}! Aqui é da ${s.name}. `;
               const wa = waLink(p?.phone, msg);
               return (
                 <tr key={m.user_id} className="border-t border-slate-100">
@@ -67,7 +88,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
                   <td className="p-3">{count.get(m.user_id) ?? 0}</td>
                   <td className="p-3 text-slate-500">{d === null ? "—" : d === 0 ? "hoje" : `há ${d} dias`}</td>
                   <td className="p-3">{plan ? `${plan.name} (${brl(plan.price_cents)}) · ${SUB[sub!.status]}` : "—"}</td>
-                  <td className="p-3 text-right">{wa && <a href={wa} target="_blank" className="brand-text text-xs font-semibold underline">{filtro === "aniversario" ? "Dar parabéns" : "Chamar no WhatsApp"}</a>}</td>
+                  <td className="p-3 text-right"><WhatsAppButton href={wa} label={filtro === "aniversario" ? "Dar parabéns" : "WhatsApp"} /></td>
                 </tr>
               );
             })}

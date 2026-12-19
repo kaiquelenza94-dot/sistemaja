@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { brandLogos } from "@/lib/logo";
+import ThemePicker from "@/components/ThemePicker";
 import { createSystem, suggestBrand, checkSlug, type CreateState } from "@/lib/actions/painel";
 
 type Niche = { slug: string; name: string; icon: string; description: string; color: string; tagline: string };
@@ -28,6 +29,8 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
   const [color, setColor] = useState("#7c3aed");
   const [logoSvg, setLogoSvg] = useState("");
   const [logoFile, setLogoFile] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const clearFile = () => { setLogoFile(null); if (fileRef.current) fileRef.current.value = ""; };
   const [pick, setPick] = useState<number | null>(null);
   const [hint, setHint] = useState("");
   const [ideas, setIdeas] = useState<{ name: string; tagline: string }[]>([]);
@@ -54,7 +57,7 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
       const r = await suggestBrand(niche.slug, hint, color);
       setIdeas(r.names); setAiUsed(r.ai);
       if (r.names[0]) { setName(r.names[0].name); if (r.names[0].tagline) setTagline(r.names[0].tagline); }
-      setColor(r.color); setLogoSvg(r.ai ? r.logo_svg : ""); setPick(r.ai ? -1 : 0); setLogoFile(null);
+      setColor(r.color); setLogoSvg(r.ai ? r.logo_svg : ""); setPick(r.ai ? -1 : 0); clearFile();
     });
   }
 
@@ -126,12 +129,9 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
                 {address} {slugOk === false ? "· já está em uso" : slugOk ? "· disponível ✓" : ""}
               </p>
             </div>
-            <div>
-              <label className="label">Cor principal</label>
-              <div className="flex gap-2">
-                <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="h-11 w-14 rounded-lg border border-slate-300" />
-                <input value={color} onChange={(e) => setColor(e.target.value)} className="input" />
-              </div>
+            <div className="sm:col-span-2">
+              <label className="label">Tema de cor do sistema</label>
+              <ThemePicker value={color} onChange={setColor} />
             </div>
           </div>
 
@@ -145,8 +145,14 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
               <div className="flex-1 text-sm">
                 <p className="font-semibold">Sua logo</p>
                 <p className="text-slate-600">Escolha um dos modelos abaixo ou envie a sua (PNG, JPG ou WEBP até 2 MB).</p>
-                <input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="mt-2 text-sm"
-                  onChange={(e) => { const f = e.target.files?.[0]; setLogoFile(f ? URL.createObjectURL(f) : null); }} />
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <label className="btn cursor-pointer">
+                    Enviar minha logo
+                    <input ref={fileRef} type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="sr-only"
+                      onChange={(e) => { const f = e.target.files?.[0]; setLogoFile(f ? URL.createObjectURL(f) : null); }} />
+                  </label>
+                  {logoFile && <button type="button" className="btn-outline" onClick={clearFile}>Remover</button>}
+                </div>
               </div>
             </div>
             <div>
@@ -161,7 +167,7 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
                   </button>
                 )}
                 {options.map((o, i) => (
-                  <button key={i} type="button" onClick={() => { setPick(i); setColor(o.color); setLogoFile(null); }} title={o.label}
+                  <button key={i} type="button" onClick={() => { setPick(i); setColor(o.color); clearFile(); }} title={o.label}
                     className={`rounded-2xl border-2 p-2 transition hover:border-slate-400 ${pick === i && !logoFile ? "border-[var(--brand)] bg-slate-50" : "border-slate-200"}`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={svgSrc(o.svg)} alt={o.label} className="w-full" />

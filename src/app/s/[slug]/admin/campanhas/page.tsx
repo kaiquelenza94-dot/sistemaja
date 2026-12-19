@@ -1,0 +1,136 @@
+import Link from "next/link";
+import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
+import { createClient } from "@/lib/supabase/server";
+import { todayBR } from "@/lib/format";
+import { saveCampaign, deleteCampaign } from "@/lib/actions/estetica";
+import { AUDIENCES, audienceLabel, fillMessage } from "@/lib/estetica";
+import { loadReturns } from "@/lib/retornos";
+import { waLink } from "@/lib/whatsapp";
+import ConfirmButton from "@/components/ConfirmButton";
+
+type Camp = { id: string; title: string; message: string; audience: string; discount_pct: number | null; coupon: string | null; starts_on: string; ends_on: string | null; show_on_site: boolean; active: boolean; sent_count: number };
+const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const MODELOS = [
+  { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 Neste mês você ganha {desconto} de desconto em qualquer serviço na {salao}. Use o cupom {cupom} ao agendar." },
+  { title: "Volta pra gente", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Sentimos sua falta na {salao} 💜 Para o seu retorno, separamos {desconto} de desconto. Cupom: {cupom}." },
+  { title: "Renove seu pacote", audience: "pacote_acabando", discount_pct: 10, coupon: "RENOVA", message: "{nome}, seu pacote está acabando! Renovando esta semana você ganha {desconto} de desconto. Cupom: {cupom}." },
+];
+
+export default async function Campanhas({ params, searchParams }: PageProps<"/s/[slug]/admin/campanhas">) {
+  const { slug } = await params;
+  const sp = await searchParams;
+  const s = await getSystem(slug);
+  const base = await tenantBase(slug);
+  const supabase = await createClient();
+  const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
+  const camps = (data ?? []) as Camp[];
+  const sel = camps.find((c) => c.id === sp.c);
+  const modelo = typeof sp.modelo === "string" ? MODELOS[Number(sp.modelo)] : undefined;
+  const today = todayBR();
+
+  // Público da campanha selecionada
+  let audience: { id: string; name: string; phone: string | null }[] = [];
+  if (sel) {
+    const { data: members } = await supabase.from("system_members").select("user_id, profiles(full_name, phone, birthday)").eq("system_id", s.id).eq("role", "client").limit(2000);
+    const all = (members ?? []).map((m) => {
+      const p = m.profiles as unknown as { full_name: string | null; phone: string | null; birthday: string | null } | null;
+      return { id: m.user_id, name: p?.full_name || "Cliente", phone: p?.phone ?? null, birthday: p?.birthday ?? null };
+    });
+    let ids: Set<string> | null = null;
+    if (sel.audience === "aniversariantes") ids = new Set(all.filter((c) => c.birthday?.slice(5, 7) === today.slice(5, 7)).map((c) => c.id));
+    if (sel.audience === "sumidos") {
+      const { data: last } = await supabase.from("appointments").select("client_id, starts_at").eq("system_id", s.id).in("status", ["done", "confirmed"]).not("client_id", "is", null).order("starts_at", { ascending: false }).limit(5000);
+      const seen = new Map<string, string>();
+      for (const a of last ?? []) if (!seen.has(a.client_id!)) seen.set(a.client_id!, a.starts_at);
+      const cut = new Date(Date.now() - 60 * 86400000).toISOString();
+      ids = new Set([...seen].filter(([, d]) => d < cut).map(([c]) => c));
+    }
+    if (sel.audience === "retorno") ids = new Set((await loadReturns(supabase, s.id, 7)).map((r) => r.clientId));
+    if (sel.audience === "pacote_acabando") {
+      const { data: cs } = await supabase.from("client_sessions").select("client_id, total, used, expires_on").eq("system_id", s.id);
+      ids = new Set((cs ?? []).filter((x) => x.total - x.used <= 1 && x.used < x.total && !(x.expires_on && x.expires_on < today)).map((x) => x.client_id));
+    }
+    audience = all.filter((c) => !ids || ids.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  const form = (c?: Partial<Camp>) => (
+    <form action={saveCampaign} className="grid gap-3 sm:grid-cols-2">
+      <input type="hidden" name="system_id" value={s.id} />
+      {c?.id && <input type="hidden" name="id" value={c.id} />}
+      <input type="hidden" name="back" value={`${base}/admin/campanhas${c?.id ? `?c=${c.id}` : ""}`} />
+      <div><label className="label">Nome da campanha</label><input name="title" required defaultValue={c?.title} className="input" placeholder="Ex.: Dia das Mães" /></div>
+      <div><label className="label">Para quem</label><select name="audience" defaultValue={c?.audience ?? "todos"} className="input">{AUDIENCES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+      <div className="sm:col-span-2"><label className="label">Mensagem do WhatsApp</label><textarea name="message" required rows={3} defaultValue={c?.message} className="input" placeholder="Use {nome}, {desconto}, {cupom} e {salao}" /></div>
+      <div className="grid grid-cols-2 gap-2">
+        <div><label className="label">Desconto (%)</label><input name="discount_pct" type="number" min={1} max={90} defaultValue={c?.discount_pct ?? ""} className="input" /></div>
+        <div><label className="label">Cupom</label><input name="coupon" defaultValue={c?.coupon ?? ""} className="input uppercase" /></div>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div><label className="label">Início</label><input type="date" name="starts_on" defaultValue={c?.starts_on ?? today} className="input" /></div>
+        <div><label className="label">Fim</label><input type="date" name="ends_on" defaultValue={c?.ends_on ?? ""} className="input" /></div>
+      </div>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_on_site" defaultChecked={c?.show_on_site} /> Mostrar como promoção no site</label>
+      <div className="flex items-center justify-end gap-2">
+        <select name="active" defaultValue={c?.active === false ? "off" : "on"} className="input w-36"><option value="on">Ativa</option><option value="off">Pausada</option></select>
+        <button className="btn">{c?.id ? "Salvar" : "Criar campanha"}</button>
+      </div>
+    </form>
+  );
+
+  return (
+    <div className="space-y-6">
+      {!sel && (
+        <>
+          <div className="card space-y-3">
+            <h2 className="font-bold">Modelos prontos</h2>
+            <div className="flex flex-wrap gap-2">
+              {MODELOS.map((m, i) => <Link key={m.title} href={`${base}/admin/campanhas?modelo=${i}`} className="btn-outline py-1.5">{m.title}</Link>)}
+            </div>
+          </div>
+          <details className="card" open={!!modelo || camps.length === 0}>
+            <summary className="cursor-pointer font-bold">+ Nova campanha</summary>
+            <div className="mt-4">{form(modelo)}</div>
+          </details>
+          {camps.length === 0 ? <p className="card text-center text-slate-500">Nenhuma campanha ainda.</p> : (
+            <div className="space-y-2">
+              {camps.map((c) => (
+                <div key={c.id} className="card flex flex-wrap items-center gap-3 p-4">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{c.title} {!c.active && <span className="badge bg-slate-100 text-slate-500">pausada</span>}{c.show_on_site && <span className="badge ml-1 bg-violet-100 text-violet-700">no site</span>}</p>
+                    <p className="text-sm text-slate-500">{audienceLabel(c.audience)}{c.discount_pct ? ` · ${c.discount_pct}% off` : ""}{c.coupon ? ` · cupom ${c.coupon}` : ""} · {br(c.starts_on)}{c.ends_on ? ` a ${br(c.ends_on)}` : ""}</p>
+                  </div>
+                  <Link href={`${base}/admin/campanhas?c=${c.id}`} className="btn py-1.5">Enviar</Link>
+                  <form action={deleteCampaign}><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={c.id} /><ConfirmButton message={`Apagar "${c.title}"?`}>Apagar</ConfirmButton></form>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {sel && (
+        <>
+          <Link href={`${base}/admin/campanhas`} className="text-sm text-slate-500 hover:underline">← Campanhas</Link>
+          <details className="card"><summary className="cursor-pointer font-bold">Editar “{sel.title}”</summary><div className="mt-4">{form(sel)}</div></details>
+          <div className="card space-y-1">
+            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? "cliente" : "clientes"} · {audienceLabel(sel.audience)}</h2>
+            <p className="text-sm text-slate-500">Cada botão abre o WhatsApp com a mensagem pronta e personalizada. Envio automático em massa entra quando conectarmos a API oficial do WhatsApp.</p>
+          </div>
+          {audience.length === 0 ? <p className="card text-center text-slate-500">Ninguém nesse público agora.</p> : (
+            <div className="card divide-y divide-slate-100 p-0">
+              {audience.map((c) => {
+                const msg = fillMessage(sel.message, { nome: c.name.split(" ")[0], cupom: sel.coupon, desconto: sel.discount_pct, salao: s.name }) + `\n${systemUrl(s.slug)}`;
+                const wa = waLink(c.phone, msg);
+                return (
+                  <div key={c.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                    <span>{c.name}<span className="text-slate-400">{c.phone ? ` · ${c.phone}` : " · sem telefone"}</span></span>
+                    {wa ? <a href={wa} target="_blank" className="btn-outline py-1">WhatsApp</a> : <span className="text-xs text-slate-400">—</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

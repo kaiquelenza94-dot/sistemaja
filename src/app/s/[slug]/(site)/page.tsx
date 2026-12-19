@@ -5,6 +5,7 @@ import { brl, dateTime } from "@/lib/format";
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { HistoryRow, LoyaltyCard, UpcomingRow } from "@/components/MemberBits";
 import Vitrine, { ServicesSection, PlansSection } from "./Vitrine";
+import PromoStrip from "./PromoStrip";
 
 export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
   const { slug } = await params;
@@ -24,8 +25,11 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
       supabase.rpc("public_stats", { sid: s.id }),
     ]);
     return (
+      <div className="space-y-6">
+      <PromoStrip systemId={s.id} base={base} />
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
         reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()} />
+      </div>
     );
   }
   const wa = s.whatsapp?.replace(/\D/g, "");
@@ -36,6 +40,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
 
   return (
     <div className="space-y-8">
+      <PromoStrip systemId={s.id} base={base} />
       {m ? (
         <>
           <section className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7">

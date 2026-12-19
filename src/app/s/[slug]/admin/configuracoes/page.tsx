@@ -2,9 +2,16 @@ import { getSystem, systemUrl } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
 import PaymentsForm from "./PaymentsForm";
+import { createClient } from "@/lib/supabase/server";
+import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
+import { anamnesisTemplate } from "@/lib/estetica";
 
 export default async function Config({ params }: PageProps<"/s/[slug]/admin/configuracoes">) {
   const s = await getSystem((await params).slug);
+  const supabase = await createClient();
+  const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
+  const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
+  const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
       <div className="card">
@@ -41,6 +48,13 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
           </>
         )}
       </div>
+      <form action={saveAnamnesisQuestions} className="card space-y-2">
+        <input type="hidden" name="system_id" value={s.id} />
+        <h2 className="font-bold">Ficha de anamnese</h2>
+        <p className="text-sm text-slate-500">A ficha já vem com {padrao.length} perguntas do seu ramo. Adicione perguntas suas, uma por linha.</p>
+        <textarea name="questions" rows={4} defaultValue={extras.join("\n")} className="input" placeholder={"Ex.: Já fez peeling químico?\nComo conheceu o salão?"} />
+        <button className="btn">Salvar perguntas</button>
+      </form>
     </div>
   );
 }
