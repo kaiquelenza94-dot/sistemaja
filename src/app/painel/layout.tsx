@@ -17,6 +17,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
     { href: "/painel/relatorios", label: "Relatórios", icon: "list", group: "Análises" },
     { href: "/painel/plano", label: "Plano e limites", icon: "planos", group: "Conta" },
     { href: "/painel/assinatura", label: "Assinatura", icon: "card", group: "Conta" },
+    { href: "/painel/tutoriais", label: "Tutoriais", icon: "play", group: "Conta" },
     { href: "/painel/suporte", label: "Suporte e dicas", icon: "bell", group: "Conta" },
     ...(profile?.is_platform_owner ? [{ href: "/admin", label: "Painel do dono", icon: "shield", group: "Plataforma" }] : []),
   ];
