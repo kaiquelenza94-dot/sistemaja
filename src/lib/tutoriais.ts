@@ -24,6 +24,38 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Na ficha da cliente, abra a aba Sessões.", "Digite o nome do pacote, a quantidade e o preço e clique em Vender.", "A cada atendimento, clique em Usar 1 sessão.", "Em Sessões contratadas você vê quem está acabando."] },
   { id: "campanha", title: "Criar uma campanha", desc: "Aniversariantes, clientes sumidos ou retorno vencendo, com cupom.", min: 1,
     steps: ["Entre em Campanhas e escolha um modelo pronto.", "Ajuste a mensagem, o desconto e o cupom e clique em Criar campanha.", "Clique em Enviar e use o botão de WhatsApp de cada cliente.", "Marque Mostrar no site para a promoção aparecer para todo mundo."] },
+  { id: "configuracoes", title: "Configurar o seu negócio", desc: "Nome, frase, WhatsApp, endereço, cor, logo e fidelidade.", min: 1,
+    steps: ["Abra o menu e entre em Configurações.", "Preencha nome, frase de destaque, WhatsApp e endereço.", "Escolha a cor principal e troque a logo.", "Clique em Salvar. O site e o sistema mudam na hora."] },
+  { id: "horarios", title: "Horários, folgas e feriados", desc: "Dias e horas de cada profissional e bloqueios na agenda.", min: 1,
+    steps: ["Entre em Equipe e horários.", "Em cada dia da semana, ajuste o início e o fim do expediente.", "Em Folgas, férias e bloqueios, escolha o dia e o horário a bloquear.", "Horários bloqueados somem do agendamento online."] },
+  { id: "agendamento-online", title: "Como o cliente agenda pelo site", desc: "O caminho que o seu cliente faz no celular, sem te chamar.", min: 1,
+    steps: ["O cliente abre o link do seu site.", "Toca em Agendar horário.", "Escolhe o serviço, o profissional, o dia e o horário livre.", "Confirma e o horário aparece na sua agenda."] },
+  { id: "confirmacao", title: "Confirmar, remarcar e marcar falta", desc: "Peça confirmação no WhatsApp e organize o dia.", min: 1,
+    steps: ["Na Agenda, ache o horário do cliente.", "Use Pedir confirmação no WhatsApp: a mensagem vai pronta.", "Quando ele responder, clique em Cliente confirmou.", "Use Remarcar para trocar o horário ou Faltou se ele não veio."] },
+  { id: "fila", title: "Usar a fila de espera", desc: "Quem não achou horário espera uma vaga e você chama com um clique.", min: 1,
+    steps: ["Entre em Fila de espera.", "Abra Colocar alguém na fila e preencha nome, WhatsApp e o período.", "Quando alguém cancelar, chame a próxima pessoa no WhatsApp.", "Marque como atendido quando ela agendar."] },
+  { id: "despesas", title: "Lançar despesas no caixa", desc: "Aluguel, produtos, contas: veja o lucro de verdade.", min: 1,
+    steps: ["Entre em Caixa.", "Em Lançar entrada ou saída, escolha Saída.", "Digite o valor, a forma de pagamento e a descrição.", "Clique em Lançar. O relatório já desconta do lucro."] },
+  { id: "pacotes", title: "Criar pacotes com desconto", desc: "Ex.: 4 cortes pagos antes, com desconto.", min: 1,
+    steps: ["Entre em Pacotes.", "Dê um nome e escolha os serviços incluídos.", "Informe a quantidade de atendimentos e o desconto.", "Clique em Criar pacote. Ele aparece no site para o cliente comprar."] },
+  { id: "planos", title: "Clube de assinatura", desc: "Planos mensais: o cliente paga todo mês e vem quando quiser.", min: 1,
+    steps: ["Entre em Planos de clientes.", "Dê um nome, o preço mensal e quantos atendimentos por mês.", "Escreva os benefícios, um por linha.", "Clique em Criar plano. Para cobrar online, ative os pagamentos em Configurações."] },
+  { id: "fidelidade", title: "Programa de fidelidade", desc: "A cada X atendimentos o cliente ganha uma recompensa.", min: 1,
+    steps: ["Entre em Configurações.", "Em Programa de fidelidade, escolha quantos atendimentos valem a recompensa.", "Escreva a recompensa (ex.: um corte grátis) e salve.", "O cliente acompanha o cartão fidelidade na área dele."] },
+  { id: "procedimentos", title: "Registrar procedimentos", desc: "Fórmula, produtos e técnica usados em cada atendimento.", min: 1, niches: ["salao", "estetica", "manicure"], 
+    steps: ["Na ficha da cliente, abra a aba Procedimentos.", "Escreva o procedimento, a data e o profissional.", "Detalhe produtos, fórmula e reação.", "Clique em Salvar. Fica no histórico para a próxima vez."] },
+  { id: "fotos", title: "Fotos de antes e depois", desc: "Guarde as fotos de cada cliente com segurança.", min: 1, niches: ["salao", "estetica", "manicure"], 
+    steps: ["Na ficha da cliente, abra a aba Antes e depois.", "Escolha se é foto de antes ou de depois.", "Envie a foto do celular ou do computador.", "As fotos ficam guardadas só para a sua equipe."] },
+  { id: "retornos", title: "Chamar clientes para o retorno", desc: "Quem já deveria ter voltado aparece aqui.", min: 1,
+    steps: ["No serviço, informe em quantos dias o cliente deve voltar.", "Entre em Retornos: veja os atrasados e os que vencem em 7 dias.", "Chame no WhatsApp com a mensagem pronta.", "Marque como contatado para não chamar duas vezes."] },
+  { id: "avisos", title: "Publicar avisos para os clientes", desc: "Folgas, promoções e novidades na área do cliente.", min: 1,
+    steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece no início do site e na aba Avisos do cliente."] },
+  { id: "relatorios", title: "Ver os relatórios", desc: "Faturamento, despesas, lucro, serviços e melhores clientes.", min: 1,
+    steps: ["Entre em Relatórios.", "Escolha o período ou use Este mês e Este ano.", "Veja faturamento, despesas, lucro, ticket médio e faltas.", "Mais abaixo: serviços mais feitos, produtos vendidos e melhores clientes."] },
+  { id: "app-profissional", title: "App do profissional", desc: "Cada profissional vê a própria agenda e a comissão no celular.", min: 1,
+    steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda dele, fecha atendimentos e acompanha a comissão."] },
+  { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1, niches: ["salao", "estetica", "manicure"], 
+    steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais do negócio.", "Gere a nota a partir de um atendimento fechado.", "A emissão automática liga quando o emissor de notas for conectado."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
@@ -37,6 +69,23 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
     steps: ["Entre em Clientes por nicho e filtre pelo sistema.", "Os cards mostram ativos, que vencem em 7 dias e vencidos.", "Use Estender para dar mais 7, 15 ou 30 dias.", "Se o cliente perdeu a senha, gere um link de redefinição e mande no WhatsApp."] },
   { id: "divulgar-assinante", title: "Divulgar e vender mais", desc: "Como usar o site, a página de venda e o Instagram juntos.", min: 1,
     steps: ["Coloque o link do seu site de vendas na bio do Instagram.", "Poste o vídeo do sistema e chame para o teste grátis.", "Mande a página de venda direto para quem pedir mais detalhes.", "Mostre o site do cliente (o da barbearia, por exemplo) como exemplo do que ele recebe."] },
+  { id: "painel-inicio", title: "Conhecer o seu painel", desc: "Tudo o que aparece no Dashboard do SistemaJá.", min: 1,
+    steps: ["O Dashboard mostra sistemas criados, clientes e receita por mês.", "Veja quantos estão em teste grátis e quantos vencem em 7 dias.", "A tabela mostra a receita de cada sistema.", "Embaixo ficam os últimos clientes, com editar, resetar senha e estender."] },
+  { id: "editar-sistema", title: "Editar preço, teste e pausar vendas", desc: "Mude o preço ou pare de vender um sistema quando quiser.", min: 1,
+    steps: ["Entre em Meus sistemas e links.", "Abra Editar preço e teste grátis no sistema.", "Mude o preço, os dias grátis, a cor ou a logo e salve.", "Use Pausar vendas para o link parar de aceitar cadastros."] },
+  { id: "cadastrar-cliente", title: "Cadastrar um cliente na mão", desc: "Para quem fechou com você pelo WhatsApp ou pessoalmente.", min: 1,
+    steps: ["Entre em Clientes por nicho.", "Clique em + Cadastrar cliente.", "Escolha o sistema e preencha nome, negócio, e-mail e WhatsApp.", "O cliente recebe o link para criar a senha e entrar."] },
+  { id: "metricas", title: "Métricas e relatórios", desc: "Crescimento, retenção, performance e o resultado de cada mês.", min: 1,
+    steps: ["Entre em Métricas e performance.", "Veja crescimento mês a mês, retenção e quem mais rende.", "Em Relatórios, escolha o mês.", "Veja quem entrou, quem renovou e a receita do mês."] },
+  { id: "plano-limites", title: "Plano, limites e assinatura", desc: "Quantos sistemas e clientes você ainda pode ter.", min: 1,
+    steps: ["Entre em Plano e limites.", "Veja quantos sistemas e clientes você está usando.", "Quando chegar perto do limite, troque de plano ou compre mais clientes.", "Em Assinatura você vê o seu pagamento ao SistemaJá."] },
+  { id: "unidade-propria", title: "Usar no seu próprio negócio", desc: "Crie uma unidade para você mesmo usar o sistema.", min: 1,
+    steps: ["Entre em Unidade própria.", "Escolha o nicho e digite o nome do seu negócio.", "Envie a logo e conclua: o sistema completo fica pronto.", "Use no seu negócio ou para mostrar o sistema funcionando."] },
 ];
 
-export const tutoriaisDoNicho = (niche: string) => TUTORIAIS_SISTEMA.filter((t) => !t.niches || t.niches.includes(niche));
+const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
+const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
+const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
+
+export const tutoriaisDoNicho = (niche: string) => ordenar(TUTORIAIS_SISTEMA.filter((t) => !t.niches || t.niches.includes(niche)), ORDEM_SISTEMA);
+export const tutoriaisAssinante = () => ordenar(TUTORIAIS_ASSINANTE, ORDEM_ASSINANTE);

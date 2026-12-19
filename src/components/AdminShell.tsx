@@ -1,4 +1,5 @@
 "use client";
+import BrandMark from "@/components/BrandMark";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -96,7 +97,7 @@ export default function AdminShell({
       <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4">
         {logo}
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-slate-900">{systemName === "SistemaJá" ? <>Sistema<span className="text-[#8b5cf6]">Já</span></> : systemName}</p>
+          <p className="truncate text-sm font-bold text-slate-900">{systemName === "SistemaJá" ? <BrandMark className="text-lg" /> : systemName}</p>
           <p className="text-xs text-slate-400">{subtitle}</p>
         </div>
       </div>

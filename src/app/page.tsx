@@ -1,3 +1,4 @@
+import BrandMark from "@/components/BrandMark";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
@@ -21,7 +22,7 @@ export default async function Home() {
   return (
     <main className="relative flex-1 overflow-hidden" style={{ ["--brand" as string]: "#7c3aed" }}>
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <span className="flex items-center gap-2 text-xl font-extrabold"><span className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm text-white">SJ</span><span>Sistema<span className="text-[#8b5cf6]">Já</span></span></span>
+        <BrandMark className="text-2xl" />
         <nav className="flex items-center gap-2">
           <a href="#recursos" className="hidden px-3 text-sm text-slate-400 hover:text-white sm:inline">Recursos</a>
           <a href="#planos" className="hidden px-3 text-sm text-slate-400 hover:text-white sm:inline">Planos</a>

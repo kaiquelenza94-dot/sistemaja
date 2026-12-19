@@ -23,7 +23,7 @@ export default async function OwnerLayout({ children }: LayoutProps<"/admin">) {
       dark
       systemName="SistemaJá"
       subtitle="Painel do dono"
-      logo={<div className="brand-grad flex h-9 w-9 items-center justify-center rounded-xl text-sm font-extrabold text-white">SJ</div>}
+      logo={null}
       items={items}
       userName={(me.full_name || user.email || "Dono").split(" ")[0]}
       userSub="Dono da plataforma"
