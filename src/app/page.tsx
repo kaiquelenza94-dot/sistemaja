@@ -45,6 +45,9 @@ export default async function Home() {
             <Link href="/entrar?next=/painel/novo" className="btn px-7 py-3 text-base">Criar meu sistema</Link>
             <a href="#planos" className="btn-outline px-7 py-3 text-base">Ver planos</a>
           </div>
+          <div className="vitrine-in mx-auto mt-10 max-w-3xl overflow-hidden rounded-3xl border border-white/10 bg-black shadow-2xl shadow-violet-900/40">
+            <video src="/video/sistemaja.mp4" poster="/video/sistemaja.jpg" controls playsInline preload="none" className="block aspect-video w-full" aria-label="Vídeo de apresentação do SistemaJá" />
+          </div>
           <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
             {[[`${niches?.length ?? 6}`, "nichos prontos"], ["5 min", "para colocar no ar"], ["100%", "com a sua marca"], ["24h", "agendamento online"]].map(([v, l]) => (
               <div key={l} className="bg-[#0b1122]/90 px-4 py-4">

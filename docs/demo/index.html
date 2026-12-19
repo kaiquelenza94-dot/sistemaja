@@ -169,6 +169,7 @@ label.lb{display:block;font-size:13px;color:var(--ink2);margin:0 0 5px;font-weig
 <body>
 <nav class="demo" id="demo" aria-label="Escolher visão da demonstração">
   <b>Ver como:</b>
+  <a href="#plataforma" data-k="plataforma">Página da plataforma</a>
   <a href="#dono" data-k="dono">Dono da plataforma</a>
   <a href="#assinante" data-k="assinante">Assinante</a>
   <a href="#barbearia" data-k="barbearia">Barbearia (cliente final)</a>
@@ -799,6 +800,28 @@ Object.assign(R,{
 window.addEventListener('click',e=>{const t=e.target.closest('[data-tut]');if(!t)return;e.stopImmediatePropagation();const [k,id]=t.dataset.tut.split(':');const x=tutLista(k).find(v=>v.id===id);
  modal(`<div class="flex between" style="margin-bottom:12px"><h3 class="disp" style="margin:0">${esc(x.title)}</h3><button class="btn sm o" data-close>Fechar</button></div><div class="tutv"><video src="tutoriais/${x.id}.mp4" poster="tutoriais/${x.id}.jpg" controls autoplay playsinline></video><div><p class="muted" style="margin-top:0">${esc(x.desc)}</p><ol>${x.steps.map((s,i)=>`<li><i>${i+1}</i><span>${esc(s)}</span></li>`).join('')}</ol></div></div>`);$('#modbox').classList.add('tutbox')},true);
 new MutationObserver(()=>{if(!$('#mod').classList.contains('open')){$('#modbox').classList.remove('tutbox');$('#modbox').querySelectorAll('video').forEach(v=>v.pause())}}).observe($('#mod'),{attributes:true,attributeFilter:['class']});
+
+/* ===== Página inicial da plataforma com vídeo de venda ===== */
+function vPlataforma(){document.documentElement.style.setProperty('--brand','#7c3aed');document.documentElement.style.setProperty('--bd','#a78bfa');
+ const nich=[['💈','Barbearia','Agenda, comissões, clube e caixa.'],['💇‍♀️','Salão de beleza','Anamnese, pacotes e fotos de antes e depois.'],['✨','Clínica de estética','Sessões contratadas, retornos e fichas.'],['🐶','Banho e tosa','Agenda por pet, pacotes e lembretes.'],['💅','Manicure e sobrancelha','Agenda rápida, fidelidade e retornos.'],['🏋️','Personal trainer','Alunos, planos mensais e agenda.']];
+ const planos=[['Inicial','97','1 sistema · até 100 clientes'],['Profissional','197','3 sistemas · até 300 clientes'],['Agência','397','10 sistemas · até 1.000 clientes']];
+ return `<div class="pub" style="place-items:start center;padding:0"><div style="width:min(1120px,100%);padding:20px">
+ <div class="flex between" style="margin-bottom:18px"><div class="flex"><div class="logo" style="background:linear-gradient(135deg,#a78bfa,#7c3aed)">SJ</div><b style="font-size:20px">Sistema<span style="color:#8b5cf6">Já</span></b></div><div class="flex"><a class="btn sm o" href="#assinante">Entrar</a><a class="btn sm" href="#assinante">Começar grátis</a></div></div>
+ <div class="card" style="text-align:center;padding:48px 22px;border-radius:32px;background:radial-gradient(700px 360px at 80% -10%,rgba(124,58,237,.35),transparent 70%),#0b1122">
+  <span class="badge" style="display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;border:1px solid var(--line);font-size:12px"><span style="width:8px;height:8px;border-radius:50%;background:#34d399"></span>7 dias grátis · sem cartão para começar</span>
+  <h1 class="disp" style="font-size:clamp(30px,5vw,54px);line-height:1.08;margin:20px auto 0;max-width:820px">Seu próprio sistema pronto em minutos, para vender por assinatura</h1>
+  <p class="muted" style="max-width:640px;margin:16px auto 0;font-size:17px">Escolha o nicho, coloque seu nome e sua logo e receba um sistema completo: gestão para o dono e site com agendamento para os clientes dele.</p>
+  <div class="flex" style="justify-content:center;margin-top:24px"><a class="btn" href="#assinante">Criar meu sistema</a><a class="btn o" href="#plataforma-planos" data-toast="Planos logo abaixo">Ver planos</a></div>
+  <div style="max-width:780px;margin:30px auto 0;border-radius:22px;overflow:hidden;border:1px solid var(--line2);background:#000;box-shadow:0 30px 80px rgba(76,29,149,.45)"><video src="video/sistemaja.mp4" poster="video/sistemaja.jpg" controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9" aria-label="Vídeo de apresentação do SistemaJá"></video></div>
+  <div class="grid g3" style="max-width:780px;margin:26px auto 0;grid-template-columns:repeat(4,1fr)">${[['6','nichos prontos'],['5 min','para colocar no ar'],['100%','com a sua marca'],['24h','agendamento online']].map(([v,l])=>`<div><b style="font-size:22px">${v}</b><div class="small muted" style="text-transform:uppercase;letter-spacing:.06em;font-size:10px">${l}</div></div>`).join('')}</div>
+ </div>
+ <h2 class="disp" style="text-align:center;margin-top:40px">Escolha o seu modelo</h2>
+ <div class="grid g3">${nich.map(([i,n,d])=>`<div class="card flex" style="align-items:flex-start"><div style="font-size:28px">${i}</div><div><b>${n}</b><p class="small muted" style="margin:4px 0 0">${d}</p></div></div>`).join('')}</div>
+ <h2 class="disp" style="text-align:center;margin-top:40px">Comece grátis, cresça quando quiser</h2>
+ <div class="grid g3">${planos.map(([n,v,d],i)=>`<div class="card" style="${i===1?'border-color:#8b5cf6':''}"><b>${n}</b><div class="disp" style="font-size:34px;margin:6px 0">R$ ${v}<span class="small muted">/mês</span></div><p class="small muted">${d}</p><a class="btn ${i===1?'':'o'}" href="#assinante">Testar 7 dias grátis</a></div>`).join('')}</div>
+ <p class="note mt" style="text-align:center">Esta é a página inicial do SistemaJá. O vídeo acima é o de venda, com narração.</p>
+ </div></div>`}
+R.plataforma=vPlataforma;
 
 render();
 }
