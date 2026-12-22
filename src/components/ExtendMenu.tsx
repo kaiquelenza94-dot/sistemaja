@@ -3,7 +3,7 @@ export default function ExtendMenu({ id, action }: { id: string; action: (form: 
   return (
     <details className="relative inline-block">
       <summary className="btn cursor-pointer list-none px-3 py-1.5 text-xs">Estender</summary>
-      <div className="card absolute right-0 z-20 mt-2 w-64 space-y-3 text-left">
+      <div className="card mt-2 w-64 space-y-3 text-left">
         <div className="flex gap-2">
           {[7, 15, 30].map((d) => (
             <form key={d} action={action}>

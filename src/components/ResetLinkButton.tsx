@@ -16,7 +16,7 @@ export default function ResetLinkButton({ userId, systemId, phone }: { userId: s
         <button className="btn-outline px-3 py-1.5 text-xs" disabled={pending}>{pending ? "Gerando..." : "Resetar senha"}</button>
       </form>
       {open && (state.link || state.error) && (
-        <div className="card absolute right-0 z-20 mt-2 w-80 space-y-2 text-left text-xs">
+        <div className="card mt-2 w-80 space-y-2 text-left text-xs">
           {state.error ? <p className="text-red-400">{state.error}</p> : (
             <>
               <p className="text-slate-500">Link para <b className="text-slate-900">{state.ok}</b>. Vale por pouco tempo e só uma vez.</p>

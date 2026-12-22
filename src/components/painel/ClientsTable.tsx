@@ -33,7 +33,7 @@ export default function ClientsTable({ clients, products, title, action }: { cli
                     <div className="flex flex-wrap items-center gap-2">
                       <details className="relative inline-block">
                         <summary className="btn-outline cursor-pointer list-none px-3 py-1.5 text-xs">Editar</summary>
-                        <form action={editClient} className="card absolute right-0 z-20 mt-2 w-64 space-y-2">
+                        <form action={editClient} className="card mt-2 w-64 space-y-2">
                           <input type="hidden" name="id" value={c.id} />
                           <label className="label">Nome</label><input name="name" defaultValue={c.name} className="input" />
                           <label className="label">Situação</label>
