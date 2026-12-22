@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import AuthForm from "@/components/AuthForm";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { isStudio } from "@/lib/estudio";
@@ -15,7 +16,7 @@ export default async function TenantLogin({ params, searchParams }: PageProps<"/
   if (user) redirect(next);
   return (
     <main className="flex justify-center p-6">
-      <AuthForm next={next} title={s.name} subtitle={isFood(s.niche_slug) ? "Entre ou crie sua conta para juntar selos e repetir pedidos." : isStudio(s.niche_slug) ? "Entre ou crie sua conta de aluno." : "Entre ou crie sua conta para agendar."} startOnSignup={sp.cadastro === "1"} forgotHref={`${base}/esqueci-senha`} />
+      <AuthForm next={next} title={s.name} subtitle={isFood(s.niche_slug) ? "Entre ou crie sua conta para juntar selos e repetir pedidos." : isStudio(s.niche_slug) ? "Entre ou crie sua conta de aluno." : isClinic(s.niche_slug) ? "Entre ou crie sua conta de paciente." : "Entre ou crie sua conta para agendar."} startOnSignup={sp.cadastro === "1"} forgotHref={`${base}/esqueci-senha`} />
     </main>
   );
 }

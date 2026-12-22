@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isClinic } from "@/lib/clinica";
+import ClinicHome from "@/components/clinica/Home";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, dateTime } from "@/lib/format";
@@ -22,6 +24,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   const { user } = await getUser();
   const supabase = await createClient();
   if (isFood(s.niche_slug)) { const { repetir } = await searchParams; return <FoodHome supabase={supabase} s={s} base={base} user={user} repeat={typeof repetir === "string" ? repetir : undefined} />; }
+  if (isClinic(s.niche_slug)) return <ClinicHome slug={slug} sp={await searchParams} />;
   const [{ data: services }, { data: plans }] = await Promise.all([
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),

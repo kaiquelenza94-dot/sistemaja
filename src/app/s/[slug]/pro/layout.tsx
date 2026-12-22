@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
@@ -24,6 +25,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
   const { slug } = await params;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  if (isClinic(s.niche_slug)) redirect(`${base}/admin`);
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/pro`)}`);
   const { data: pro } = await supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("user_id", user.id).eq("active", true).maybeSingle();

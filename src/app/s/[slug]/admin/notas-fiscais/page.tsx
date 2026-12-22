@@ -1,3 +1,5 @@
+import { clinicGate } from "@/lib/clinica-dados";
+import { isClinic } from "@/lib/clinica";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
@@ -8,6 +10,7 @@ const br = (d: string) => new Date(d).toLocaleDateString("pt-BR");
 
 export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admin/notas-fiscais">) {
   const s = await getSystem((await params).slug);
+  await clinicGate(s, ["financeiro"]);
   const supabase = await createClient();
   const [{ data: fiscal }, { data: invoices }, { data: cash }] = await Promise.all([
     supabase.from("fiscal_settings").select("*").eq("system_id", s.id).maybeSingle(),
@@ -43,6 +46,7 @@ export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admi
           <div><label className="label">Código do serviço (LC 116)</label>
             <select name="service_code" defaultValue={fiscal?.service_code ?? ""} className="input">
               <option value="">—</option>
+              {isClinic(s.niche_slug) && [["04.01", "Medicina e biomedicina"], ["04.03", "Hospitais, clínicas e laboratórios"], ["04.08", "Terapia ocupacional, fisioterapia e fonoaudiologia"], ["04.10", "Nutrição"], ["04.12", "Odontologia"], ["04.16", "Psicologia"]].map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}
               <option value="05.08">05.08 · Banho e tosa, cuidados com animais</option>
               <option value="06.01">06.01 · Barbearia, cabeleireiros, manicure, pedicure</option>
               <option value="06.02">06.02 · Esteticistas, tratamento de pele, depilação</option>
@@ -63,7 +67,7 @@ export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admi
             <form key={c.id} action={createInvoice} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2 text-sm">
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="cash_entry_id" value={c.id} />
               <span className="min-w-0 flex-1">{c.occurred_on.slice(8, 10)}/{c.occurred_on.slice(5, 7)} · {c.description || "Recebimento"} · <b>{brl(c.amount_cents)}</b></span>
-              <input name="customer_name" placeholder="Nome do cliente" className="input w-44 py-1.5" />
+              <input name="customer_name" placeholder={isClinic(s.niche_slug) ? "Nome do paciente" : "Nome do cliente"} className="input w-44 py-1.5" />
               <input name="customer_doc" placeholder="CPF (opcional)" className="input w-36 py-1.5" />
               <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="queue" defaultChecked={ready} /> já pôr na fila</label>
               <button className="btn py-1.5">Gerar nota</button>

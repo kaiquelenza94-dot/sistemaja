@@ -1,3 +1,5 @@
+import { clinicGate } from "@/lib/clinica-dados";
+import { isClinic } from "@/lib/clinica";
 import { getSystem } from "@/lib/tenant";
 import { isFood } from "@/lib/restaurante";
 import CashScreen from "@/components/food/CashScreen";
@@ -10,6 +12,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Caixa({ params, searchParams }: PageProps<"/s/[slug]/admin/caixa">) {
   const s = await getSystem((await params).slug);
+  await clinicGate(s, ["financeiro", "recepcao"]);
   const sp = await searchParams;
   if (isFood(s.niche_slug)) return <CashScreen slug={s.slug} area="admin" sp={sp} />;
   const { de, ate, today } = period(sp, todayBR());
@@ -20,7 +23,7 @@ export default async function Caixa({ params, searchParams }: PageProps<"/s/[slu
     supabase.from("products").select("id,name,price_cents,stock").eq("system_id", s.id).eq("active", true).order("name"),
     supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
   ]);
-  const list = entries ?? [];
+  const clinic = isClinic(s.niche_slug), list = entries ?? [];
   const tin = list.filter((e) => e.kind === "in").reduce((t, e) => t + e.amount_cents, 0);
   const tout = list.filter((e) => e.kind === "out").reduce((t, e) => t + e.amount_cents, 0);
   const byMethod = new Map<string, number>();
@@ -57,11 +60,11 @@ export default async function Caixa({ params, searchParams }: PageProps<"/s/[slu
             <select name="method" className="input">{PAY_METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             <input type="date" name="occurred_on" defaultValue={today} className="input" />
           </div>
-          <input name="description" placeholder="Descrição (ex.: aluguel, produto, gorjeta)" className="input" />
+          <input name="description" placeholder={clinic ? "Descrição (sem dados de saúde do paciente)" : "Descrição (ex.: aluguel, produto, gorjeta)"} className="input" />
           <button className="btn">Lançar</button>
         </form>
 
-        <form action={sellProduct} className="card space-y-3">
+        {clinic ? <div className="card space-y-2 text-sm text-slate-500"><h2 className="font-bold text-slate-900">De onde vem o caixa</h2><p>As consultas entram aqui sozinhas quando você recebe pela Agenda, e as contas quando você dá baixa em Contas a pagar e receber.</p><p>Para corrigir o valor de uma consulta, desfaça o recebimento na própria consulta.</p></div> : <form action={sellProduct} className="card space-y-3">
           <input type="hidden" name="system_id" value={s.id} />
           <h2 className="font-bold">Vender produto</h2>
           {(products ?? []).length === 0 ? <p className="text-sm text-slate-500">Cadastre produtos em Produtos e estoque para vender por aqui.</p> : (
@@ -75,7 +78,7 @@ export default async function Caixa({ params, searchParams }: PageProps<"/s/[slu
               <button className="btn">Registrar venda</button>
             </>
           )}
-        </form>
+        </form>}
       </div>
 
       <div className="card overflow-x-auto p-0">
@@ -90,7 +93,7 @@ export default async function Caixa({ params, searchParams }: PageProps<"/s/[slu
                 <td className="p-3">{payLabel(e.method)}</td>
                 <td className={`p-3 text-right font-semibold ${e.kind === "in" ? "text-emerald-600" : "text-red-500"}`}>{e.kind === "in" ? "+" : "−"} {brl(e.amount_cents)}</td>
                 <td className="p-3 text-right">
-                  <form action={deleteCashEntry}><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={e.id} /><ConfirmButton message="Apagar este lançamento?">Apagar</ConfirmButton></form>
+                  {(!clinic || !e.appointment_id) && <form action={deleteCashEntry}><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={e.id} /><ConfirmButton message="Apagar este lançamento?">Apagar</ConfirmButton></form>}
                 </td>
               </tr>
             ))}

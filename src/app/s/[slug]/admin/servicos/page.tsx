@@ -1,3 +1,5 @@
+import { isClinic } from "@/lib/clinica";
+import ClinicServices from "@/components/clinica/Services";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveService, deleteService } from "@/lib/actions/admin";
@@ -6,8 +8,9 @@ import { isStudio } from "@/lib/estudio";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-export default async function Servicos({ params }: PageProps<"/s/[slug]/admin/servicos">) {
+export default async function Servicos({ params, searchParams }: PageProps<"/s/[slug]/admin/servicos">) {
   const s = await getSystem((await params).slug);
+  if (isClinic(s.niche_slug)) return <ClinicServices slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();
   const { data: services } = await supabase.from("services").select("*").eq("system_id", s.id).order("sort").order("name");
   const row = (v?: { id: string; name: string; duration_min: number; price_cents: number; active: boolean; return_days?: number | null }) => (

@@ -1,3 +1,5 @@
+import { isClinic } from "@/lib/clinica";
+import ClinicReport from "@/components/clinica/Report";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
@@ -14,6 +16,7 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 
 export default async function Relatorios({ params, searchParams }: PageProps<"/s/[slug]/admin/relatorios">) {
   const s = await getSystem((await params).slug);
+  if (isClinic(s.niche_slug)) return <ClinicReport slug={s.slug} sp={await searchParams} />;
   const { de, ate, startIso, endIso, today } = period(await searchParams);
   const supabase = await createClient();
   const filter = (

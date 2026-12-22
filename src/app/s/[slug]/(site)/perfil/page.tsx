@@ -1,9 +1,14 @@
+import { getSystem } from "@/lib/tenant";
+import { isClinic } from "@/lib/clinica";
+import ClinicProfile from "@/components/clinica/Profile";
 import { loadMember } from "@/lib/portal";
 import { updateProfile } from "@/lib/actions/tenant";
 import { signOut } from "@/lib/actions/auth";
 
-export default async function Perfil({ params }: PageProps<"/s/[slug]/perfil">) {
-  const m = await loadMember((await params).slug, "/perfil");
+export default async function Perfil({ params, searchParams }: PageProps<"/s/[slug]/perfil">) {
+  const { slug } = await params;
+  if (isClinic((await getSystem(slug)).niche_slug)) return <ClinicProfile slug={slug} sp={await searchParams} />;
+  const m = await loadMember(slug, "/perfil");
   return (
     <div className="max-w-xl space-y-6">
       <form action={updateProfile} className="card grid gap-3">

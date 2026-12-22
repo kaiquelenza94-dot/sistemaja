@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, todayBR } from "@/lib/format";
@@ -11,6 +12,7 @@ export default async function Sessoes({ params, searchParams }: PageProps<"/s/[s
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  await clinicGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const [{ data: rows }, { data: services }, { data: members }] = await Promise.all([

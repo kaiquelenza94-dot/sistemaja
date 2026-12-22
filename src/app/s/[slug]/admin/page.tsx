@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { isClinic } from "@/lib/clinica";
+import { clinicAccess } from "@/lib/clinica-dados";
+import ClinicDashboard from "@/components/clinica/Dashboard";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
@@ -10,9 +13,14 @@ import { AreaChart, Donut, Sparkline } from "@/components/charts";
 
 type Appt = { id: string; starts_at: string; status: string; services: { name: string; price_cents: number } | null; profiles: { full_name: string | null } | null };
 
-export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">) {
+export default async function Dashboard({ params, searchParams }: PageProps<"/s/[slug]/admin">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isClinic(s.niche_slug)) {
+    const c = await clinicAccess(slug, ["medico", "recepcao", "financeiro"]);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <ClinicDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();

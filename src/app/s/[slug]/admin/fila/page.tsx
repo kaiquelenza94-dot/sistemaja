@@ -1,3 +1,4 @@
+import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
@@ -13,6 +14,7 @@ const ST: Record<string, [string, string]> = {
 export default async function Fila({ params, searchParams }: PageProps<"/s/[slug]/admin/fila">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  await clinicGate(s);
   const base = await tenantBase(slug);
   const sp = await searchParams;
   const today = todayBR();

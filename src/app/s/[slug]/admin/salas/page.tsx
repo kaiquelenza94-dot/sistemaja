@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { asAppts, clinicAccess, dayRange, loadPlaces, loadStaff } from "@/lib/clinica-dados";
+import { APPT_COLS } from "@/lib/clinica";
+import { savePlace } from "@/lib/actions/clinica";
+import { one } from "@/lib/estudio-admin";
+import { addDays, br, firstName, isDate, weekdayOf } from "@/lib/estudio";
+import { time, todayBR } from "@/lib/format";
+import Flash from "@/components/estudio/Flash";
+import { Field, Hidden } from "@/components/clinica/bits";
+
+/** Unidades e salas, com a ocupação do dia. Duas consultas nunca ficam na mesma sala ao mesmo tempo. */
+export default async function Salas({ params, searchParams }: PageProps<"/s/[slug]/admin/salas">) {
+  const { s, a, supabase, owner } = await clinicAccess((await params).slug, ["medico", "recepcao"]), sp = await searchParams, day = isDate(one(sp.dia)) ? one(sp.dia) : todayBR(), back = `${a}/salas?dia=${day}`, [from, to] = dayRange(day), wd = weekdayOf(day);
+  const [{ units, rooms }, staff, { data }, { data: hours }] = await Promise.all([loadPlaces(supabase, s.id), loadStaff(supabase, s.id), supabase.from("appointments").select(APPT_COLS).eq("system_id", s.id).in("status", ["confirmed", "done"]).gte("starts_at", from).lt("starts_at", to).order("starts_at"), supabase.from("clinic_hours").select("*").eq("system_id", s.id).eq("weekday", wd)]);
+  const list = asAppts(data), names = new Map(staff.map((p) => [p.id, p.name]));
+  return (
+    <div className="space-y-6"><Flash sp={sp} />
+      <div className="card flex flex-wrap items-center justify-between gap-3 py-3"><div className="flex gap-2"><Link href={`?dia=${addDays(day, -1)}`} aria-label="Dia anterior" className="btn-outline py-1.5">←</Link><Link href="?" className="btn-outline py-1.5">Hoje</Link><Link href={`?dia=${addDays(day, 1)}`} aria-label="Próximo dia" className="btn-outline py-1.5">→</Link></div><h2 className="font-bold">Ocupação de {br(day)}</h2><form className="flex gap-2"><input type="date" name="dia" defaultValue={day} aria-label="Dia" className="input py-1.5" /><button className="btn-outline py-1.5">Ver</button></form></div>
+      {units.filter((u) => u.active || owner).map((u) => { const mine = rooms.filter((r) => r.unit_id === u.id && (r.active || owner)); return (
+        <section key={u.id} className={`space-y-3 ${u.active ? "" : "opacity-60"}`}>
+          <div><h3 className="text-lg font-bold text-slate-900">🏥 {u.name}{!u.active && " (inativa)"}</h3><p className="text-sm text-slate-500">{[u.address, u.phone].filter(Boolean).join(" · ") || "Sem endereço cadastrado"}</p></div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{mine.map((r) => { const l = list.filter((x) => x.room_id === r.id), min = l.reduce((t, x) => t + (+new Date(x.ends_at) - +new Date(x.starts_at)) / 60000, 0), fixed = (hours ?? []).filter((h) => h.room_id === r.id); return (
+            <div key={r.id} className={`card space-y-2 p-5 ${r.active ? "" : "opacity-60"}`}><div className="flex items-center justify-between"><h4 className="font-bold">{r.name}</h4><span className={`badge ${l.length ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}`}>{!r.active ? "Inativa" : l.length ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")} em uso` : "Livre"}</span></div>
+              {fixed.map((h) => <p key={h.id} className="text-xs text-slate-500">{names.get(h.professional_id)}: {h.opens.slice(0, 5)} às {h.closes.slice(0, 5)}</p>)}{l.map((x) => <p key={x.id} className="border-t border-slate-100 pt-1.5 text-sm"><b className="brand-text">{time(x.starts_at)} às {time(x.ends_at)}</b> {firstName(x.patients?.name ?? "")} · <span className="text-slate-500">{x.professionals?.name}</span></p>)}
+              {owner && <details><summary className="cursor-pointer text-xs font-semibold brand-text">Editar sala</summary><form action={savePlace} className="mt-2 flex gap-2"><Hidden v={{ system_id: s.id, what: "sala", id: r.id, unit_id: u.id, back }} /><input name="name" defaultValue={r.name} aria-label="Nome da sala" className="input py-1.5" /><select name="active" defaultValue={r.active ? "on" : "off"} aria-label="Situação" className="input w-28 py-1.5"><option value="on">Ativa</option><option value="off">Inativa</option></select><button className="btn-outline py-1.5">Salvar</button></form></details>}</div>); })}
+            {owner && u.active && <form action={savePlace} className="card flex flex-col justify-center gap-2 border-dashed p-5"><Hidden v={{ system_id: s.id, what: "sala", unit_id: u.id, back }} /><span className="text-sm font-medium">Nova sala em {u.name}</span><div className="flex gap-2"><input name="name" required placeholder="Ex.: Consultório 3" aria-label={`Nova sala em ${u.name}`} className="input py-1.5" /><button className="btn py-1.5">Criar</button></div></form>}</div>
+          {owner && <details className="card"><summary className="cursor-pointer text-sm font-semibold">Editar unidade</summary><form action={savePlace} className="mt-3 grid gap-3 sm:grid-cols-5"><Hidden v={{ system_id: s.id, what: "unidade", id: u.id, back }} /><Field label="Nome"><input name="name" defaultValue={u.name} required className="input" /></Field><Field label="Endereço" className="sm:col-span-2"><input name="address" defaultValue={u.address ?? ""} className="input" /></Field><Field label="Telefone"><input name="phone" defaultValue={u.phone ?? ""} className="input" /></Field><div className="flex items-end gap-2"><select name="active" defaultValue={u.active ? "on" : "off"} aria-label="Situação da unidade" className="input"><option value="on">Ativa</option><option value="off">Inativa</option></select><button className="btn">Salvar</button></div></form></details>}
+        </section>); })}
+      {owner && <form action={savePlace} className="card grid gap-3 sm:grid-cols-4"><Hidden v={{ system_id: s.id, what: "unidade", back }} /><h3 className="font-bold sm:col-span-4">+ Nova unidade</h3><Field label="Nome"><input name="name" required placeholder="Ex.: Unidade Centro" className="input" /></Field><Field label="Endereço"><input name="address" className="input" /></Field><Field label="Telefone"><input name="phone" className="input" /></Field><button className="btn self-end">Criar unidade</button><p className="text-xs text-slate-500 sm:col-span-4">Depois de criar, monte as salas e diga em Equipe em quais dias cada profissional atende nela. Agenda, pacientes e financeiro continuam juntos.</p></form>}
+    </div>
+  );
+}

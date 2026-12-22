@@ -1,3 +1,4 @@
+import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProduct, deleteProduct } from "@/lib/actions/admin";
@@ -8,6 +9,7 @@ const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 export default async function Produtos({ params }: PageProps<"/s/[slug]/admin/produtos">) {
   const s = await getSystem((await params).slug);
+  await clinicGate(s);
   const supabase = await createClient();
   const { data: products } = await supabase.from("products").select("*").eq("system_id", s.id).order("name");
   const low = (products ?? []).filter((p) => p.active && p.stock <= p.min_stock);

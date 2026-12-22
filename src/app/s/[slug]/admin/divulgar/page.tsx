@@ -1,4 +1,6 @@
 import QRCode from "qrcode";
+import { clinicGate } from "@/lib/clinica-dados";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveSystemSocial } from "@/lib/actions/divulgacao";
@@ -11,11 +13,12 @@ import CopyButton from "@/components/CopyButton";
 /** Tudo que o estabelecimento precisa para divulgar: site, página de links, QR code e textos prontos. */
 export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/divulgar">) {
   const s = await getSystem((await params).slug);
+  await clinicGate(s, ["recepcao"]);
   const supabase = await createClient();
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), cta = food ? site : `${site}/${studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), cta = food ? site : `${site}/${studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
   const textos = food ? [
     ["Bio do Instagram", `🍽️ ${s.tagline || s.name}\n🛵 Peça direto com a gente, sem app\nCardápio e pedido 👇\n${links}`],
@@ -29,6 +32,11 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
     ["Para ex-alunos", `Oi! A ${s.name} está de cara nova: agora você tem treino, avaliação física e reserva de aulas no celular. Que tal voltar com uma aula por nossa conta? ${cta}`],
     ["Para os alunos indicarem", `Treino na ${s.name} e estou gostando muito! Marca uma aula experimental e vem comigo: ${cta}`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Comece por aqui: ${cta}`]] : []),
+  ] : clinic ? [
+    ["Bio do Instagram", `🩺 ${s.tagline || s.name}\n📅 Marque a sua consulta online 👇\n${links}`],
+    ["Status do WhatsApp", `Agenda aberta na ${s.name}. Escolha o profissional e o horário em 1 minuto: ${cta}`],
+    ["Resposta automática do WhatsApp", `Olá! Obrigado por falar com a ${s.name}. Para marcar, escolha o melhor horário aqui: ${cta}. Em caso de emergência, ligue 192 ou procure um pronto-socorro.`],
+    ["Para quem já é paciente", `Olá! Agora a ${s.name} tem agendamento online. Na sua área você também encontra receitas, pedidos de exame e recibos. ${site}/entrar?cadastro=1`],
   ] : [
     ["Bio do Instagram", `${nicheEmoji(s.niche_slug)} ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
     ["Status do WhatsApp", `Agenda aberta na ${s.name}! Escolha o seu horário em 1 minuto: ${site}/agendar`],
@@ -38,7 +46,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        {[["Seu site", site, food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+        {[["Seu site", site, food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
           <div key={t} className="card space-y-2">
             <h2 className="font-bold">{t}</h2>
             <p className="text-sm text-slate-500">{d}</p>
@@ -68,6 +76,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
           ))}
         </div>
       </div>
+      {clinic && <p className="card text-sm text-slate-500">Antes de anunciar, confira as regras de publicidade do seu conselho (CFM, CFO, CFP e outros). Em geral a divulgação deve trazer nome, registro e especialidade, sem prometer resultado.</p>}
       <form action={saveSystemSocial} className="card grid gap-3 sm:grid-cols-3">
         <input type="hidden" name="system_id" value={s.id} />
         <h2 className="font-bold sm:col-span-3">Suas redes (aparecem no site e na página de links)</h2>
