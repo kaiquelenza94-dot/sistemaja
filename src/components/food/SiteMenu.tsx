@@ -2,10 +2,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import ItemDialog, { Stepper } from "./ItemDialog";
+import ItemDialog, { Stepper, Suggest } from "./ItemDialog";
 import { checkCoupon, placeOrder } from "@/lib/actions/restaurante";
 import { brl } from "@/lib/format";
-import { FOOD_PAY, describe, fromPrice, lineTotal, toPayload, type Address, type CartItem, type Menu, type MenuProduct } from "@/lib/restaurante";
+import { FOOD_PAY, describe, fromPrice, keepValid, lineTotal, newItem, suggestions, toPayload, type Address, type CartItem, type Menu, type MenuProduct } from "@/lib/restaurante";
 
 type Zone = { id: string; name: string; fee_cents: number; eta_min: number };
 type Rules = { delivery: boolean; pickup: boolean; min: number; freeOver: number | null; prep: number; rewardCents: number };
@@ -26,11 +26,10 @@ export default function SiteMenu({ menu, systemId, base, open, closedText, table
 
   // O carrinho fica no aparelho do cliente; só é lido depois de montar, para o HTML do servidor bater.
   useEffect(() => {
-    let v: CartItem[] = [];
+    let v: unknown = [];
     try { v = again?.length ? again : JSON.parse(localStorage.getItem(key) ?? "[]"); } catch { /* carrinho antigo inválido */ }
-    const known = new Set(menu.products.filter((p) => p.available).map((p) => p.id));
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCart(Array.isArray(v) ? v.filter((i) => known.has(i.productId) && i.flavors.every((f) => known.has(f))) : []);
+    setCart(keepValid(menu, v));
     if (again?.length) setBag(true);
     setReady(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -43,11 +42,11 @@ export default function SiteMenu({ menu, systemId, base, open, closedText, table
   const cats = menu.categories.filter((c) => menu.products.some((p) => p.categoryId === c.id));
   const featured = menu.products.filter((p) => p.featured && p.available).slice(0, 6);
 
-  function add(i: CartItem) {
-    setCart((c) => {
+  function add(items: CartItem[]) {
+    setCart((cur) => items.reduce((c, i) => {
       const same = c.findIndex((x) => JSON.stringify({ ...x, qty: 0 }) === JSON.stringify({ ...i, qty: 0 }));
       return same >= 0 ? c.map((x, k) => (k === same ? { ...x, qty: Math.min(99, x.qty + i.qty) } : x)) : [...c, i];
-    });
+    }, cur));
     setSel(null);
   }
   const click = (p: MenuProduct) => setSel(p);
@@ -104,6 +103,8 @@ function Bag({ menu, systemId, base, open, closedText, table, zones, rules, me, 
   const zone = zones.find((z) => z.id === addr.zone_id);
   const fee = !table && ch === "delivery" && zone ? (rules.freeOver && subtotal >= rules.freeOver ? 0 : zone.fee_cents) : 0;
   const off = Math.min(reward ? Math.min(rules.rewardCents, subtotal) : disc?.value ?? 0, subtotal + fee), total = subtotal + fee - off;
+  // Oferece bebida ou sobremesa enquanto o carrinho não tiver nada dessas categorias
+  const has = new Set(cart.map((i) => menu.products.find((p) => p.id === i.productId)?.categoryId)), drink = cart.some((i) => i.combo.length > 0), offer = drink ? [] : suggestions(menu).filter((p) => !has.has(p.categoryId));
   const low = !table && ch === "delivery" && subtotal < rules.min;
   const setQty = (k: number, n: number) => { setDisc(null); setCart((c) => (n < 1 ? c.filter((_, i) => i !== k) : c.map((x, i) => (i === k ? { ...x, qty: n } : x)))); };
 
@@ -128,8 +129,9 @@ function Bag({ menu, systemId, base, open, closedText, table, zones, rules, me, 
         <div className="flex items-center justify-between border-b border-slate-200 p-4"><h2 className="font-display text-xl font-bold">{table ? `Mesa ${table.name}` : "Seu pedido"}</h2><button type="button" onClick={onClose} className="btn-outline py-1.5">Fechar</button></div>
         {sent ? <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center"><p className="text-5xl">✅</p><h3 className="text-xl font-bold">Pedido enviado para a cozinha!</h3><p className="text-sm text-slate-500">Os itens já estão na conta da mesa {table?.name}. Pode pedir mais quando quiser.</p><button type="button" onClick={() => onDone()} className="btn">Voltar ao cardápio</button></div> : <>
           <div className="flex-1 space-y-5 overflow-y-auto p-4">
-            <ul className="divide-y divide-slate-100">{cart.map((i, k) => { const d = describe(menu, i); return <li key={k} className="flex items-start gap-3 py-3"><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{d.title}</p>{(d.extra || i.notes) && <p className="text-xs text-slate-500">{[d.extra, i.notes].filter(Boolean).join(" · ")}</p>}<p className="mt-1 text-sm brand-text font-semibold">{brl(lineTotal(menu, i))}</p></div><Stepper value={i.qty} onChange={(n) => setQty(k, n)} /></li>; })}</ul>
+            <ul className="divide-y divide-slate-100">{cart.map((i, k) => { const d = describe(menu, i); return <li key={k} className="flex items-start gap-3 py-3"><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{d.title}</p>{[...d.lines, i.notes].filter(Boolean).map((l, j) => <p key={j} className="text-xs text-slate-500">{l}</p>)}<p className="mt-1 text-sm brand-text font-semibold">{brl(lineTotal(menu, i))}</p></div><Stepper value={i.qty} onChange={(n) => setQty(k, n)} /></li>; })}</ul>
             {!cart.length && <p className="py-10 text-center text-sm text-slate-500">Seu pedido está vazio.</p>}
+            {cart.length > 0 && offer.length > 0 && <Suggest menu={menu} list={offer} chosen={[]} onToggle={(id) => { setDisc(null); setCart((c) => [...c, newItem(id)]); }} />}
             {!table && cart.length > 0 && <>
               <div className="flex gap-2">{rules.delivery && <button type="button" onClick={() => setCh("delivery")} className={chip(ch === "delivery")}>🛵 Entrega</button>}{rules.pickup && <button type="button" onClick={() => setCh("retirada")} className={chip(ch === "retirada")}>🛍️ Retirar</button>}</div>
               <div className="grid grid-cols-2 gap-2">

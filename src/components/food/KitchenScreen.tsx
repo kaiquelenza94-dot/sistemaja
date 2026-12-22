@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { foodAccess, one, type Area, type SP } from "@/lib/restaurante-dados";
-import { minutesSince, itemTitle, qty, ORDER_COLS, where, type Order } from "@/lib/restaurante";
+import { itemLines, minutesSince, itemTitle, qty, ORDER_COLS, where, type Order } from "@/lib/restaurante";
 import { setAvailable, setOrderStatus, toggleItem } from "@/lib/actions/restaurante";
 import Flash from "@/components/estudio/Flash";
 import LiveBar from "./LiveBar";
@@ -27,7 +27,7 @@ export default async function KitchenScreen({ slug, area, sp }: { slug: string; 
         <article key={o.id} className="card overflow-hidden p-0" style={{ borderColor: tone }}>
           <div className="flex items-center justify-between gap-2 px-4 py-3 text-white" style={{ background: tone }}><b className="truncate text-lg">#{o.number} {where(o)}</b><b className="shrink-0">{min} min</b></div>
           <div className="space-y-3 p-4"><ChannelBadge o={o} />{o.notes && <p className="font-bold text-amber-600">⚠️ {o.notes}</p>}
-            <ul className="space-y-2">{o.items.map((i) => <li key={i.id}><form action={toggleItem}><Hidden f={{ ...f, id: i.id, on: i.ready ? "" : "on" }} /><button className={`flex w-full items-start gap-3 rounded-xl border border-slate-200 p-2.5 text-left hover:bg-slate-50 ${i.ready ? "opacity-45 line-through" : ""}`} aria-label={`${i.ready ? "Voltar" : "Pronto"}: ${itemTitle(i)}`}><b className="text-xl leading-6">{qty(i.qty)}×</b><span className="min-w-0 flex-1"><span className="font-semibold">{itemTitle(i)}</span>{i.options.length > 0 && <span className="block text-sm text-slate-500">+ {i.options.map((x) => x.name).join(", ")}</span>}{i.notes && <span className="block text-sm font-bold text-amber-600">⚠️ {i.notes}</span>}</span><span className="text-lg">{i.ready ? "✓" : "○"}</span></button></form></li>)}</ul>
+            <ul className="space-y-2">{o.items.map((i) => <li key={i.id}><form action={toggleItem}><Hidden f={{ ...f, id: i.id, on: i.ready ? "" : "on" }} /><button className={`flex w-full items-start gap-3 rounded-xl border border-slate-200 p-2.5 text-left hover:bg-slate-50 ${i.ready ? "opacity-45 line-through" : ""}`} aria-label={`${i.ready ? "Voltar" : "Pronto"}: ${itemTitle(i)}`}><b className="text-xl leading-6">{qty(i.qty)}×</b><span className="min-w-0 flex-1"><span className="font-semibold">{itemTitle(i)}</span>{itemLines(i).map((l, k) => <span key={k} className={`block text-sm ${l.startsWith("sem ") ? "font-bold uppercase text-red-600" : "text-slate-500"}`}>{l}</span>)}{i.notes && <span className="block text-sm font-bold text-amber-600">⚠️ {i.notes}</span>}</span><span className="text-lg">{i.ready ? "✓" : "○"}</span></button></form></li>)}</ul>
             <Act action={setOrderStatus} f={{ ...f, id: o.id, status: "ready" }} className="btn w-full py-3">Pedido pronto</Act></div>
         </article>); })}</div>
       <div className="grid gap-4 lg:grid-cols-2">

@@ -103,7 +103,9 @@ create table if not exists public.food_categories (
   sort integer not null default 0,
   active boolean not null default true,
   station text not null default 'cozinha' check (station in ('cozinha','bar','pronto')),  -- pronto = não passa pelo painel da cozinha
-  max_flavors smallint not null default 1 check (max_flavors between 1 and 4),            -- pizza meio a meio
+  max_flavors smallint not null default 1 check (max_flavors between 1 and 4),            -- até quantos sabores por item (pizza)
+  mix_flavors boolean not null default true,                                               -- divide com sabores de outras categorias (metade salgada, metade doce)
+  suggest boolean not null default false,                                                  -- oferecida antes de fechar o pedido (bebidas, sobremesas)
   unique (id, system_id)
 );
 create index if not exists food_categories_idx on public.food_categories (system_id, sort);
@@ -121,6 +123,8 @@ create table if not exists public.food_products (
   by_weight boolean not null default false,                          -- preço por kg (self-service)
   featured boolean not null default false,
   available boolean not null default true,                           -- "esgotado hoje"
+  removables text[] not null default '{}' check (cardinality(removables) <= 30),   -- o que o cliente pode tirar ("cebola")
+  is_combo boolean not null default false,                           -- preço fechado; os itens ficam em food_combo_steps
   active boolean not null default true,
   sort integer not null default 0,
   created_at timestamptz not null default now(),
@@ -136,6 +140,7 @@ create table if not exists public.food_sizes (
   product_id uuid not null,
   name text not null check (length(trim(name)) between 1 and 30),
   price_cents integer not null check (price_cents >= 0),
+  max_flavors smallint check (max_flavors between 1 and 4),          -- vazio = o limite da categoria
   sort integer not null default 0,
   unique (product_id, name),
   unique (id, product_id),
@@ -188,6 +193,33 @@ create table if not exists public.food_options (
 );
 create index if not exists food_options_idx on public.food_options (group_id, sort);
 
+-- Combo: cada etapa é uma escolha ("Escolha o lanche"). Etapa com um produto só já vem marcada.
+create table if not exists public.food_combo_steps (
+  id uuid primary key default gen_random_uuid(),
+  system_id uuid not null,
+  product_id uuid not null,
+  name text not null check (length(trim(name)) between 1 and 60),
+  pick smallint not null default 1 check (pick between 1 and 10),
+  sort integer not null default 0,
+  unique (id, system_id),
+  foreign key (product_id, system_id) references public.food_products(id, system_id) on delete cascade
+);
+create index if not exists food_combo_steps_idx on public.food_combo_steps (product_id, sort);
+create table if not exists public.food_combo_items (
+  id uuid primary key default gen_random_uuid(),
+  system_id uuid not null,
+  step_id uuid not null,
+  product_id uuid not null,
+  size_id uuid,                                        -- obrigatório quando o produto tem tamanhos
+  extra_cents integer not null default 0 check (extra_cents >= 0),   -- diferença de preço de uma opção mais cara
+  sort integer not null default 0,
+  unique (step_id, product_id),
+  foreign key (step_id, system_id) references public.food_combo_steps(id, system_id) on delete cascade,
+  foreign key (product_id, system_id) references public.food_products(id, system_id) on delete cascade,
+  foreign key (size_id, product_id) references public.food_sizes(id, product_id) on delete cascade
+);
+create index if not exists food_combo_items_product on public.food_combo_items (product_id);
+
 -- Ficha técnica. size_id vazio = vale para todos os tamanhos.
 create table if not exists public.food_recipes (
   id uuid primary key default gen_random_uuid(),
@@ -204,7 +236,7 @@ create table if not exists public.food_recipes (
 create index if not exists food_recipes_ing on public.food_recipes (ingredient_id);
 
 do $$ declare t text; begin
-  foreach t in array array['food_categories','food_products','food_sizes','food_option_groups','food_options'] loop
+  foreach t in array array['food_categories','food_products','food_sizes','food_option_groups','food_options','food_combo_steps','food_combo_items'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "cardápio: público" on public.%I for select using (true)', t);
     execute format('create policy "cardápio: dono" on public.%I for all to authenticated using (public.is_system_owner(system_id)) with check (public.is_system_owner(system_id))', t);
@@ -337,6 +369,7 @@ create table if not exists public.food_orders (
   channel text not null check (channel in ('mesa','balcao','retirada','delivery')),
   source text not null default 'site' check (source in ('site','qr','garcom','pdv','ifood','99food','keeta','rappi','outro')),
   external_id text,
+  app_courier boolean not null default false,                   -- quem entrega é o entregador do aplicativo, não o da casa
   status text not null default 'new' check (status in ('new','preparing','ready','out','done','canceled')),
   tab_id uuid, table_id uuid,
   customer_id uuid, customer_name text, phone text,
@@ -375,7 +408,7 @@ create unique index if not exists food_orders_external on public.food_orders (sy
 alter table public.food_orders enable row level security;
 create policy "pedidos: equipe vê" on public.food_orders for select to authenticated using (public.food_can(system_id, '{garcom,caixa,cozinha}'));
 create policy "pedidos: entregador vê entregas" on public.food_orders for select to authenticated
-  using (channel = 'delivery' and public.food_can(system_id, '{entregador}')
+  using (channel = 'delivery' and not app_courier and public.food_can(system_id, '{entregador}')
     and (driver_id = public.food_me(system_id) or (driver_id is null and status in ('preparing','ready'))));
 
 create table if not exists public.food_order_items (
@@ -387,6 +420,8 @@ create table if not exists public.food_order_items (
   size_name text,
   flavors jsonb not null default '[]',                          -- sabores extras: [{"id","name"}]
   options jsonb not null default '[]',                          -- [{"id","name","price"}]
+  removed text[] not null default '{}',                         -- "sem cebola"
+  combo jsonb not null default '[]',                            -- itens do combo: [{"id","name","size","flavors","options","removed"}]
   qty numeric(10,3) not null check (qty > 0),
   unit_cents integer not null check (unit_cents >= 0),
   total_cents integer not null check (total_cents >= 0),
@@ -492,18 +527,23 @@ language sql stable security definer set search_path = '' as $$
     and exists (select 1 from public.food_settings where system_id = sid and block_no_stock)
 $$;
 
--- O que um item gasta de estoque. Meio a meio gasta uma fração da ficha de cada sabor.
+-- O que um item gasta de estoque. Item dividido gasta uma fração da ficha de cada sabor; combo gasta a ficha de cada parte; o que o cliente tirou não gasta.
 create or replace function public.food_item_usage(p_item uuid) returns table (ingredient_id uuid, qty numeric)
 language sql stable security definer set search_path = '' as $$
   with it as (select * from public.food_order_items where id = p_item),
-  fl as (select product_id as pid from it where product_id is not null union all select (f->>'id')::uuid from it, jsonb_array_elements(it.flavors) f),
-  u as (
-    select r.ingredient_id, r.qty * it.qty / (select count(*) from fl) as q
-    from it, fl join public.food_recipes r on r.product_id = fl.pid left join public.food_sizes s on s.id = r.size_id
-    where r.system_id = it.system_id and (r.size_id is null or lower(s.name) = lower(it.size_name))
+  part as (
+    select 0::bigint as n, it.system_id, it.product_id as pid, it.size_name as size, it.flavors, it.options, it.removed, it.qty from it
     union all
-    select o.ingredient_id, o.ingredient_qty * it.qty from it, jsonb_array_elements(it.options) x join public.food_options o on o.id = (x->>'id')::uuid
-    where o.system_id = it.system_id and o.ingredient_id is not null and o.ingredient_qty > 0)
+    select c.ordinality, it.system_id, (c.value->>'id')::uuid, c.value->>'size', c.value->'flavors', c.value->'options', array(select lower(x) from jsonb_array_elements_text(c.value->'removed') x), it.qty
+    from it, jsonb_array_elements(it.combo) with ordinality c),
+  fl as (select n, pid from part where pid is not null union all select n, (f->>'id')::uuid from part, jsonb_array_elements(part.flavors) f),
+  u as (
+    select r.ingredient_id, r.qty * p.qty / (select count(*) from fl x where x.n = p.n) as q
+    from part p join fl on fl.n = p.n join public.food_recipes r on r.product_id = fl.pid join public.food_ingredients g on g.id = r.ingredient_id left join public.food_sizes s on s.id = r.size_id
+    where r.system_id = p.system_id and (r.size_id is null or lower(s.name) = lower(p.size)) and lower(g.name) <> all (select lower(x) from unnest(p.removed) x)
+    union all
+    select o.ingredient_id, o.ingredient_qty * p.qty from part p, jsonb_array_elements(p.options) x join public.food_options o on o.id = (x->>'id')::uuid
+    where o.system_id = p.system_id and o.ingredient_id is not null and o.ingredient_qty > 0)
   select u.ingredient_id, sum(u.q) from u group by 1
 $$;
 
@@ -532,61 +572,103 @@ begin
     update public.food_orders set status = 'ready', ready_at = now() where id = p_order; end if;
 end $$;
 
+-- Confere uma escolha do cliente (tamanho, sabores, adicionais e o que tirar) e devolve nomes e preços do cardápio.
+-- Com p_step a escolha é parte de um combo: o tamanho e os sabores vêm da etapa e só a diferença de preço é cobrada.
+create or replace function public.food_check_item(sid uuid, it jsonb, p_staff boolean, p_off uuid[], p_step uuid default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare p public.food_products; cat public.food_categories; sz public.food_sizes; fp public.food_products; fc public.food_categories; ci public.food_combo_items; g public.food_option_groups; op record;
+  half text; price int; prices int[]; opts jsonb := '[]'; optsum int := 0; fl jsonb := '[]'; fid uuid; pick int; valid int := 0; can text[]; rem text[]; lim int;
+begin
+  select half_rule into half from public.food_settings where system_id = sid;
+  select * into p from public.food_products where id = (it->>'product_id')::uuid and system_id = sid and active;
+  if p.id is null then raise exception 'Um item saiu do cardápio. Atualize a página.'; end if;
+  select * into cat from public.food_categories where id = p.category_id;
+  if not p.available or not cat.active or p.id = any (coalesce(p_off, '{}')) then raise exception '% está esgotado', p.name; end if;
+  if p_step is not null then
+    select * into ci from public.food_combo_items where step_id = p_step and product_id = p.id;
+    if ci.id is null or p.is_combo or p.by_weight then raise exception '% não faz parte desse combo', p.name; end if;
+  end if;
+  if exists (select 1 from public.food_sizes where product_id = p.id) then
+    select * into sz from public.food_sizes where id = case when p_step is null then nullif(it->>'size_id', '')::uuid else ci.size_id end and product_id = p.id;
+    if sz.id is null then raise exception 'Escolha o tamanho de %', p.name; end if;
+    price := sz.price_cents;
+  else price := coalesce(p.promo_cents, p.price_cents); end if;
+  prices := array[case when p_step is null then price else ci.extra_cents end];
+  can := p.removables;
+  -- Outros sabores: mesma categoria, ou outra que também divide (metade salgada, metade doce), sempre no mesmo tamanho
+  for fid in select distinct x::uuid from jsonb_array_elements_text(coalesce(it->'flavors', '[]')) x loop
+    if fid = p.id then continue; end if;
+    select * into fp from public.food_products where id = fid and system_id = sid and active and available and not is_combo and not by_weight;
+    select * into fc from public.food_categories where id = fp.category_id and active;
+    if fc.id is null or fp.id = any (coalesce(p_off, '{}')) then raise exception 'Um dos sabores está esgotado'; end if;
+    if fc.id <> cat.id and not (cat.mix_flavors and fc.mix_flavors and fc.max_flavors > 1) then raise exception '% não divide com %', fp.name, p.name; end if;
+    price := null;
+    if sz.id is null then
+      if exists (select 1 from public.food_sizes where product_id = fp.id) then raise exception '% não divide com %', fp.name, p.name; end if;
+      price := coalesce(fp.promo_cents, fp.price_cents);
+    else select price_cents into price from public.food_sizes where product_id = fp.id and lower(name) = lower(sz.name); end if;
+    if price is null then raise exception '% não tem o tamanho %', fp.name, sz.name; end if;
+    if p_step is not null then
+      select extra_cents into price from public.food_combo_items where step_id = p_step and product_id = fp.id;
+      if price is null then raise exception '% não faz parte desse combo', fp.name; end if;
+    end if;
+    prices := prices || price; fl := fl || jsonb_build_object('id', fp.id, 'name', fp.name); can := can || fp.removables;
+  end loop;
+  lim := least(cat.max_flavors, coalesce(sz.max_flavors, cat.max_flavors));
+  if cardinality(prices) > lim then raise exception '%', case when lim = 1 then p.name || ' não divide em sabores' else 'Escolha até ' || lim || ' sabores' end; end if;
+  price := case when half = 'media' then (select round(avg(x)) from unnest(prices) x) else (select max(x) from unnest(prices) x) end;
+  -- Adicionais: cada grupo com o mínimo e o máximo dele
+  for g in select * from public.food_option_groups where system_id = sid and (product_id = p.id or category_id = p.category_id) order by sort, name loop
+    pick := 0;
+    for op in select * from public.food_options where group_id = g.id and active and id::text in (select jsonb_array_elements_text(coalesce(it->'options', '[]'))) order by sort loop
+      pick := pick + 1; optsum := optsum + op.price_cents; opts := opts || jsonb_build_object('id', op.id, 'name', op.name, 'price', op.price_cents);
+    end loop;
+    if pick < g.min_pick and (select count(*) from public.food_options where group_id = g.id and active) >= g.min_pick then raise exception '%: escolha pelo menos % em "%"', p.name, g.min_pick, g.name; end if;
+    if pick > g.max_pick then raise exception '%: escolha até % em "%"', p.name, g.max_pick, g.name; end if;
+    valid := valid + pick;
+  end loop;
+  if valid <> (select count(distinct x) from jsonb_array_elements_text(coalesce(it->'options', '[]')) x) then raise exception 'Um adicional não está mais disponível. Atualize a página.'; end if;
+  -- Só tira o que o dono liberou; o nome gravado é o do cadastro
+  select coalesce(array_agg(distinct c), '{}') into rem from unnest(can) c where lower(c) in (select lower(x) from jsonb_array_elements_text(coalesce(it->'removed', '[]')) x);
+  if (select count(distinct lower(x)) from jsonb_array_elements_text(coalesce(it->'removed', '[]')) x) > (select count(distinct lower(x)) from unnest(rem) x) then raise exception '%: um ingrediente não pode ser retirado. Atualize a página.', p.name; end if;
+  return jsonb_build_object('id', p.id, 'name', p.name, 'size', sz.name, 'flavors', fl, 'options', opts, 'removed', to_jsonb(rem), 'price', price + optsum);
+end $$;
+
 -- Coloca os itens no pedido com preço do cardápio e devolve o subtotal.
 create or replace function public.food_add_items(p_order uuid, p_items jsonb, p_staff boolean) returns integer
 language plpgsql security definer set search_path = '' as $$
-declare o public.food_orders; c public.food_settings; it jsonb; p public.food_products; cat public.food_categories; sz public.food_sizes; fp public.food_products;
-  g public.food_option_groups; op record; n int; i int := 0; q numeric; price int; prices int[]; opts jsonb; optsum int; fl jsonb; fid uuid; iid uuid; pick int; sub int := 0; cost int; off uuid[]; valid int;
+declare o public.food_orders; it jsonb; p public.food_products; st public.food_combo_steps; r jsonb; c jsonb; pt jsonb; parts jsonb; n int; i int := 0; q numeric; unit int; iid uuid; pick int; sub int := 0; cost int; off uuid[]; place text;
 begin
   select * into o from public.food_orders where id = p_order;
-  select * into c from public.food_settings where system_id = o.system_id;
   if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 60 then raise exception 'Escolha pelo menos um item'; end if;
   if not p_staff then select array_agg(x) into off from public.food_unavailable(o.system_id) x; end if;
   for it in select * from jsonb_array_elements(p_items) loop
     i := i + 1;
-    select * into p from public.food_products where id = (it->>'product_id')::uuid and system_id = o.system_id and active;
-    if p.id is null then raise exception 'Um item saiu do cardápio. Atualize a página.'; end if;
-    select * into cat from public.food_categories where id = p.category_id;
-    if not p.available or not cat.active or p.id = any (coalesce(off, '{}')) then raise exception '% está esgotado', p.name; end if;
+    r := public.food_check_item(o.system_id, it, p_staff, off);
+    select * into p from public.food_products where id = (r->>'id')::uuid;
+    select station into place from public.food_categories where id = p.category_id;
     q := coalesce((it->>'qty')::numeric, 1);
     if p.by_weight then
       if not p_staff then raise exception '% é vendido por peso, peça no balcão', p.name; end if;
       if q <= 0 or q > 50 then raise exception 'Peso inválido'; end if;
     elsif q <> trunc(q) or q < 1 or q > 99 then raise exception 'Quantidade inválida'; end if;
-    sz := null;
-    if exists (select 1 from public.food_sizes where product_id = p.id) then
-      select * into sz from public.food_sizes where id = nullif(it->>'size_id', '')::uuid and product_id = p.id;
-      if sz.id is null then raise exception 'Escolha o tamanho de %', p.name; end if;
-      prices := array[sz.price_cents];
-    else prices := array[coalesce(p.promo_cents, p.price_cents)]; end if;
-    -- Sabores extras (pizza meio a meio), da mesma categoria e com o mesmo tamanho
-    fl := '[]';
-    for fid in select distinct x::uuid from jsonb_array_elements_text(coalesce(it->'flavors', '[]')) x loop
-      if fid = p.id then continue; end if;
-      select * into fp from public.food_products where id = fid and category_id = p.category_id and active and available;
-      if fp.id is null or fp.id = any (coalesce(off, '{}')) then raise exception 'Um dos sabores está esgotado'; end if;
-      if sz.id is null then price := coalesce(fp.promo_cents, fp.price_cents);
-      else select price_cents into price from public.food_sizes where product_id = fp.id and lower(name) = lower(sz.name);
-        if price is null then raise exception '% não tem o tamanho %', fp.name, sz.name; end if; end if;
-      prices := prices || price; fl := fl || jsonb_build_object('id', fp.id, 'name', fp.name);
-    end loop;
-    if array_length(prices, 1) > cat.max_flavors then raise exception 'Escolha até % sabores', cat.max_flavors; end if;
-    price := case when c.half_rule = 'media' then (select round(avg(x)) from unnest(prices) x) else (select max(x) from unnest(prices) x) end;
-    -- Adicionais: cada grupo com o mínimo e o máximo dele
-    opts := '[]'; optsum := 0; valid := 0;
-    for g in select * from public.food_option_groups where system_id = o.system_id and (product_id = p.id or category_id = p.category_id) order by sort, name loop
-      pick := 0;
-      for op in select * from public.food_options where group_id = g.id and active and id::text in (select jsonb_array_elements_text(coalesce(it->'options', '[]'))) order by sort loop
-        pick := pick + 1; optsum := optsum + op.price_cents; opts := opts || jsonb_build_object('id', op.id, 'name', op.name, 'price', op.price_cents);
+    unit := (r->>'price')::int; parts := '[]';
+    if p.is_combo then
+      for st in select * from public.food_combo_steps where product_id = p.id order by sort, name loop
+        pick := 0;
+        for pt in select value from jsonb_array_elements(coalesce(it->'combo', '[]')) where value->>'step_id' = st.id::text loop
+          c := public.food_check_item(o.system_id, pt, p_staff, off, st.id);
+          pick := pick + 1; unit := unit + (c->>'price')::int; parts := parts || (c - 'price');
+        end loop;
+        if pick <> st.pick then raise exception '%: escolha % em "%"', p.name, st.pick, st.name; end if;
       end loop;
-      if pick < g.min_pick and (select count(*) from public.food_options where group_id = g.id and active) >= g.min_pick then raise exception '%: escolha pelo menos % em "%"', p.name, g.min_pick, g.name; end if;
-      if pick > g.max_pick then raise exception '%: escolha até % em "%"', p.name, g.max_pick, g.name; end if;
-      valid := valid + pick;
-    end loop;
-    if valid <> (select count(distinct x) from jsonb_array_elements_text(coalesce(it->'options', '[]')) x) then raise exception 'Um adicional não está mais disponível. Atualize a página.'; end if;
-    n := round((price + optsum) * q);
-    insert into public.food_order_items (system_id, order_id, product_id, name, size_name, flavors, options, qty, unit_cents, total_cents, notes, station, sort)
-    values (o.system_id, o.id, p.id, p.name, sz.name, fl, opts, q, price + optsum, n, nullif(left(trim(it->>'notes'), 200), ''), cat.station, i) returning id into iid;
+      if parts = '[]' then raise exception '% ainda não tem itens. Fale com a loja.', p.name; end if;
+      if place = 'pronto' and exists (select 1 from jsonb_array_elements(parts) x join public.food_products fp on fp.id = (x->>'id')::uuid join public.food_categories k on k.id = fp.category_id where k.station <> 'pronto') then place := 'cozinha'; end if;
+    end if;
+    if jsonb_array_length(parts) <> jsonb_array_length(coalesce(it->'combo', '[]')) then raise exception 'O combo mudou. Atualize a página.'; end if;
+    n := round(unit * q);
+    insert into public.food_order_items (system_id, order_id, product_id, name, size_name, flavors, options, removed, combo, qty, unit_cents, total_cents, notes, station, sort)
+    values (o.system_id, o.id, p.id, p.name, r->>'size', r->'flavors', r->'options', array(select jsonb_array_elements_text(r->'removed')), parts, q, unit, n, nullif(left(trim(it->>'notes'), 200), ''), place, i) returning id into iid;
     select coalesce(round(sum(u.qty * g2.unit_cost_cents)), 0) into cost from public.food_item_usage(iid) u join public.food_ingredients g2 on g2.id = u.ingredient_id;
     update public.food_order_items set cost_cents = cost where id = iid;
     sub := sub + n;
@@ -655,7 +737,7 @@ $$;
 create or replace function public.food_place_order(p_system uuid, p jsonb) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare c public.food_settings; staff boolean := false; me uuid; ch text := p->>'channel'; src text; tb public.food_tables; tab public.food_tabs; k public.food_customers; z public.food_zones;
-  oid uuid; num int; tok text; sub int; fee int := 0; disc int := 0; cid uuid; r record; tel text := regexp_replace(coalesce(p->>'phone', ''), '\D', '', 'g'); nm text := nullif(left(trim(coalesce(p->>'name', '')), 80), ''); addr jsonb; reward boolean := false; pay text := p->>'payment_method'; uid uuid := auth.uid();
+  oid uuid; num int; tok text; sub int; fee int := 0; disc int := 0; cid uuid; r record; tel text := regexp_replace(coalesce(p->>'phone', ''), '\D', '', 'g'); nm text := nullif(left(trim(coalesce(p->>'name', '')), 80), ''); addr jsonb; reward boolean := false; pay text := p->>'payment_method'; uid uuid := auth.uid(); app boolean := false; courier boolean := false; appv int;
 begin
   select * into c from public.food_settings where system_id = p_system;
   if c.system_id is null or not public.system_operational(p_system) then raise exception 'Esta loja não está recebendo pedidos'; end if;
@@ -669,6 +751,12 @@ begin
   tel := nullif(tel, '');
   if tel is not null and length(tel) not between 10 and 11 then raise exception 'Confira o WhatsApp com DDD'; end if;
   src := case when staff then case when coalesce((p->>'pdv')::boolean, false) then 'pdv' else 'garcom' end when ch = 'mesa' then 'qr' else 'site' end;
+  -- Venda de aplicativo lançada à mão no PDV: vale o valor que o app mostrou, e o entregador pode ser do app
+  if staff and ch in ('retirada','delivery') and p->>'source' in ('ifood','99food','keeta','rappi','outro') then
+    if not public.food_can(p_system, '{caixa}') then raise exception 'Só o caixa ou o dono lança venda de aplicativo'; end if;
+    app := true; src := p->>'source'; courier := ch = 'delivery' and coalesce((p->>'app_courier')::boolean, false); appv := nullif((p->>'app_total')::int, 0);
+    if appv < 0 or appv > 10000000 then raise exception 'Confira o valor do pedido'; end if;
+  end if;
 
   if not staff then
     if not public.food_is_open(p_system) then raise exception 'Estamos fechados agora'; end if;
@@ -714,18 +802,19 @@ begin
   -- Entrega
   if ch = 'delivery' then
     select * into z from public.food_zones where id = nullif(p->>'zone_id', '')::uuid and system_id = p_system and active;
-    if z.id is null then raise exception 'Escolha o bairro da entrega'; end if;
+    if z.id is null and not app then raise exception 'Escolha o bairro da entrega'; end if;
     addr := jsonb_strip_nulls(jsonb_build_object('street', nullif(left(trim(p#>>'{address,street}'), 120), ''), 'number', nullif(left(trim(p#>>'{address,number}'), 20), ''),
       'complement', nullif(left(trim(p#>>'{address,complement}'), 80), ''), 'reference', nullif(left(trim(p#>>'{address,reference}'), 120), ''), 'zone_id', z.id, 'zone', z.name));
-    if addr->>'street' is null or addr->>'number' is null then raise exception 'Preencha a rua e o número'; end if;
-    fee := z.fee_cents;
-    if k.id is not null and (staff or k.user_id = uid) then update public.food_customers set address = addr where id = k.id; end if;
+    if courier and addr->>'street' is null then addr := null;
+    elsif addr->>'street' is null or addr->>'number' is null then raise exception 'Preencha a rua e o número'; end if;
+    fee := case when courier then 0 else coalesce(z.fee_cents, 0) end;
+    if k.id is not null and addr is not null and (staff or k.user_id = uid) then update public.food_customers set address = addr where id = k.id; end if;
   end if;
 
   num := public.food_next(p_system, 'order');
-  insert into public.food_orders (system_id, number, channel, source, tab_id, table_id, customer_id, customer_name, phone, address, zone_id, waiter_id, payment_method, change_for_cents, notes)
+  insert into public.food_orders (system_id, number, channel, source, tab_id, table_id, customer_id, customer_name, phone, address, zone_id, waiter_id, payment_method, change_for_cents, app_courier, notes)
   values (p_system, num, ch, src, tab.id, tab.table_id, coalesce(k.id, tab.customer_id), coalesce(nm, k.name, tab.name), coalesce(tel, k.phone), addr, z.id, case when ch = 'mesa' then coalesce(me, tab.waiter_id) else me end,
-    pay, case when pay = 'dinheiro' then nullif((p->>'change_for')::int, 0) end, nullif(left(trim(p->>'notes'), 300), '')) returning id, token into oid, tok;
+    pay, case when pay = 'dinheiro' then nullif((p->>'change_for')::int, 0) end, courier, nullif(left(concat_ws(' · ', case when app then 'Código ' || nullif(left(trim(p->>'app_code'), 40), '') end, nullif(trim(p->>'notes'), '')), 300), '')) returning id, token into oid, tok;
   sub := public.food_add_items(oid, p->'items', staff);
 
   if ch = 'delivery' then
@@ -749,6 +838,7 @@ begin
       if not public.food_can(p_system, '{caixa}') then raise exception 'Só o caixa ou o dono pode dar desconto'; end if;
       disc := disc + (p->>'discount')::int; end if;
   end if;
+  if appv is not null then sub := appv; fee := 0; disc := 0; end if;
   disc := least(disc, sub + fee);
   update public.food_orders set subtotal_cents = sub, fee_cents = fee, discount_cents = disc, total_cents = sub + fee - disc, coupon_id = cid,
     coupon_code = case when cid is not null then upper(trim(p->>'coupon')) end, reward_used = reward where id = oid;
@@ -776,7 +866,7 @@ begin
   if o.status in ('done','canceled') then raise exception 'Esse pedido já foi encerrado'; end if;
   me := public.food_me(o.system_id);
   if not public.food_can(o.system_id, '{garcom,caixa,cozinha}') then           -- entregador: só as entregas dele
-    if o.channel <> 'delivery' or p_status not in ('out','done') or o.status not in ('ready','out') or (o.driver_id is not null and o.driver_id <> me) then raise exception 'Sem permissão'; end if;
+    if o.channel <> 'delivery' or o.app_courier or p_status not in ('out','done') or o.status not in ('ready','out') or (o.driver_id is not null and o.driver_id <> me) then raise exception 'Sem permissão'; end if;
     if o.driver_id is null then update public.food_orders set driver_id = me where id = o.id; end if;
   end if;
 
@@ -838,7 +928,7 @@ language plpgsql security definer set search_path = '' as $$
 declare o public.food_orders;
 begin
   select * into o from public.food_orders where id = p_order for update;
-  if o.id is null or not public.food_can(o.system_id, '{caixa,garcom}') or o.channel <> 'delivery' then raise exception 'Pedido não encontrado'; end if;
+  if o.id is null or not public.food_can(o.system_id, '{caixa,garcom}') or o.channel <> 'delivery' or o.app_courier then raise exception 'Pedido não encontrado'; end if;
   update public.food_orders set driver_id = p_driver where id = o.id;
 end $$;
 
@@ -956,7 +1046,7 @@ language sql stable security definer set search_path = '' as $$
     'subtotal', o.subtotal_cents, 'fee', o.fee_cents, 'discount', o.discount_cents, 'total', o.total_cents, 'method', o.payment_method, 'change_for', o.change_for_cents, 'paid', o.paid_at is not null, 'payment_url', o.payment_url,
     'created_at', o.created_at, 'accepted_at', o.accepted_at, 'ready_at', o.ready_at, 'out_at', o.out_at, 'done_at', o.done_at, 'cancel_reason', o.cancel_reason, 'zone', z.name, 'eta', z.eta_min,
     'driver', split_part(coalesce(d.name, ''), ' ', 1),
-    'items', (select jsonb_agg(jsonb_build_object('name', i.name, 'size', i.size_name, 'qty', i.qty, 'total', i.total_cents, 'flavors', i.flavors, 'options', i.options, 'notes', i.notes) order by i.sort) from public.food_order_items i where i.order_id = o.id))
+    'items', (select jsonb_agg(jsonb_build_object('name', i.name, 'size', i.size_name, 'qty', i.qty, 'total', i.total_cents, 'flavors', i.flavors, 'options', i.options, 'removed', i.removed, 'combo', i.combo, 'notes', i.notes) order by i.sort) from public.food_order_items i where i.order_id = o.id))
   from public.food_orders o left join public.food_zones z on z.id = o.zone_id left join public.professionals d on d.id = o.driver_id where o.token = p_token
 $$;
 
@@ -968,7 +1058,7 @@ $$;
 create or replace function public.food_my_orders(p_system uuid) returns table (token text, number integer, status text, channel text, total_cents integer, created_at timestamptz, items jsonb)
 language sql stable security definer set search_path = '' as $$
   select o.token, o.number, o.status, o.channel, o.total_cents, o.created_at,
-    (select jsonb_agg(jsonb_build_object('product_id', i.product_id, 'name', i.name, 'size', i.size_name, 'qty', i.qty, 'options', i.options, 'flavors', i.flavors, 'notes', i.notes) order by i.sort) from public.food_order_items i where i.order_id = o.id)
+    (select jsonb_agg(jsonb_build_object('product_id', i.product_id, 'name', i.name, 'size', i.size_name, 'qty', i.qty, 'options', i.options, 'flavors', i.flavors, 'removed', i.removed, 'combo', i.combo, 'notes', i.notes) order by i.sort) from public.food_order_items i where i.order_id = o.id)
   from public.food_orders o join public.food_customers k on k.id = o.customer_id
   where o.system_id = p_system and k.user_id = auth.uid() and auth.uid() is not null and o.channel <> 'mesa' order by o.created_at desc limit 50
 $$;
@@ -1043,6 +1133,7 @@ create table if not exists public.food_marketplaces (
   provider text not null check (provider in ('ifood','99food','keeta','rappi','outro')),
   enabled boolean not null default false,
   merchant_id text,
+  fee_pct numeric(4,1) not null default 0 check (fee_pct between 0 and 60),       -- quanto o app fica de cada venda, para mostrar o que sobra
   api_key text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   last_order_at timestamptz,
   primary key (system_id, provider)
@@ -1054,7 +1145,7 @@ create policy "marketplaces: dono" on public.food_marketplaces for all to authen
 -- Recebe um pedido no formato Open Delivery (padrão da Abrasel). Repetir o mesmo pedido não duplica.
 create or replace function public.food_external_order(p_key text, o jsonb) returns integer
 language plpgsql security definer set search_path = '' as $$
-declare m public.food_marketplaces; oid uuid; num int; it jsonb; q numeric; tot int; sub int := 0; fee int; disc int; total int; ch text; pay text; prod public.food_products; st text; opts jsonb; i int := 0; prepaid int; cents constant numeric := 100; iid uuid; cost int;
+declare m public.food_marketplaces; oid uuid; num int; it jsonb; q numeric; tot int; sub int := 0; fee int; disc int; total int; ch text; pay text; prod public.food_products; st text; opts jsonb; i int := 0; prepaid int; cents constant numeric := 100; iid uuid; cost int; own boolean;
 begin
   select * into m from public.food_marketplaces where api_key = p_key and enabled;
   if m.system_id is null then raise exception 'Chave inválida'; end if;
@@ -1063,14 +1154,15 @@ begin
   select number into num from public.food_orders where system_id = m.system_id and source = m.provider and external_id = left(o->>'id', 100);
   if num is not null then return num; end if;
   ch := case o->>'type' when 'DELIVERY' then 'delivery' else 'retirada' end;
+  own := ch = 'delivery' and coalesce(upper(o#>>'{delivery,deliveredBy}'), 'MERCHANT') <> 'MERCHANT';   -- entregador do aplicativo
   prepaid := round(coalesce((o#>>'{payments,prepaid}')::numeric, 0) * cents);
   pay := case o#>>'{payments,methods,0,method}' when 'PIX' then 'pix' when 'CASH' then 'dinheiro' when 'CREDIT' then 'credito' when 'DEBIT' then 'debito' else 'outro' end;
   num := public.food_next(m.system_id, 'order');
-  insert into public.food_orders (system_id, number, channel, source, external_id, customer_name, phone, address, payment_method, change_for_cents, notes)
+  insert into public.food_orders (system_id, number, channel, source, external_id, customer_name, phone, address, payment_method, change_for_cents, app_courier, notes)
   values (m.system_id, num, ch, m.provider, left(o->>'id', 100), left(coalesce(o#>>'{customer,name}', 'Cliente'), 80), left(regexp_replace(coalesce(o#>>'{customer,phone,number}', ''), '[^0-9]', '', 'g'), 20),
     case when ch = 'delivery' then jsonb_strip_nulls(jsonb_build_object('street', left(coalesce(o#>>'{delivery,deliveryAddress,street}', o#>>'{delivery,deliveryAddress,formattedAddress}'), 160), 'number', left(o#>>'{delivery,deliveryAddress,number}', 20),
       'complement', left(o#>>'{delivery,deliveryAddress,complement}', 80), 'reference', left(o#>>'{delivery,deliveryAddress,reference}', 120), 'zone', left(o#>>'{delivery,deliveryAddress,district}', 60))) end,
-    case when prepaid > 0 then 'outro' else pay end, nullif(round(coalesce((o#>>'{payments,methods,0,changeFor}')::numeric, 0) * cents)::int, 0), left(nullif(concat_ws(' · ', 'Código ' || (o->>'displayId'), o->>'extraInfo'), ''), 300)) returning id into oid;
+    case when prepaid > 0 then 'outro' else pay end, nullif(round(coalesce((o#>>'{payments,methods,0,changeFor}')::numeric, 0) * cents)::int, 0), own, left(nullif(concat_ws(' · ', 'Código ' || (o->>'displayId'), o->>'extraInfo'), ''), 300)) returning id into oid;
   for it in select * from jsonb_array_elements(o->'items') loop
     i := i + 1; q := greatest(coalesce((it->>'quantity')::numeric, 1), 0.001);
     tot := greatest(round(coalesce((it#>>'{totalPrice,value}')::numeric, (it#>>'{unitPrice,value}')::numeric * q, 0) * cents), 0); sub := sub + tot;
@@ -1117,6 +1209,96 @@ end $$;
 drop trigger if exists campaigns_food_coupon on public.campaigns;
 create trigger campaigns_food_coupon after insert or update on public.campaigns for each row execute function public.food_campaign_coupon();
 
+-- Total do dia de um aplicativo, para quem não lança pedido por pedido. Entra no faturamento por canal, não no caixa.
+create table if not exists public.food_app_sales (
+  id uuid primary key default gen_random_uuid(),
+  system_id uuid not null references public.systems(id) on delete cascade,
+  day date not null default public.br_today(),
+  source text not null check (source in ('ifood','99food','keeta','rappi','outro')),
+  orders integer not null default 1 check (orders between 0 and 10000),
+  total_cents integer not null check (total_cents > 0),
+  created_at timestamptz not null default now(),
+  unique (system_id, day, source)
+);
+alter table public.food_app_sales enable row level security;
+create policy "vendas dos apps: dono e caixa" on public.food_app_sales for all to authenticated
+  using (public.food_can(system_id, '{caixa}')) with check (public.food_can(system_id, '{caixa}'));
+
+-- ===== 12b) Entregadores da casa: fixo, diarista ou parceiro, e quanto cada um tem a receber =====
+create table if not exists public.food_riders (
+  professional_id uuid primary key,
+  system_id uuid not null references public.systems(id) on delete cascade,
+  kind text not null default 'fixo' check (kind in ('fixo','diarista','parceiro')),
+  phone text,
+  day_cents integer not null default 0 check (day_cents >= 0),           -- diária
+  per_delivery_cents integer not null default 0 check (per_delivery_cents >= 0),
+  keeps_fee boolean not null default false,                              -- a taxa de entrega é dele
+  unique (professional_id, system_id),
+  foreign key (professional_id, system_id) references public.professionals(id, system_id) on delete cascade
+);
+-- Dias trabalhados. Quem faz uma entrega entra sozinho; quem ficou à disposição o dono marca.
+create table if not exists public.food_rider_days (
+  professional_id uuid not null,
+  system_id uuid not null references public.systems(id) on delete cascade,
+  day date not null default public.br_today(),
+  primary key (professional_id, day),
+  foreign key (professional_id, system_id) references public.professionals(id, system_id) on delete cascade
+);
+create table if not exists public.food_rider_pays (
+  id uuid primary key default gen_random_uuid(),
+  system_id uuid not null references public.systems(id) on delete cascade,
+  professional_id uuid not null,
+  amount_cents integer not null check (amount_cents > 0),
+  day date not null default public.br_today(),
+  created_at timestamptz not null default now(),
+  foreign key (professional_id, system_id) references public.professionals(id, system_id) on delete cascade
+);
+create index if not exists food_rider_pays_idx on public.food_rider_pays (system_id, day);
+alter table public.food_riders enable row level security;
+alter table public.food_rider_days enable row level security;
+alter table public.food_rider_pays enable row level security;
+create policy "entregadores: dono" on public.food_riders for all to authenticated using (public.is_system_owner(system_id)) with check (public.is_system_owner(system_id));
+create policy "entregadores: caixa vê" on public.food_riders for select to authenticated using (public.food_can(system_id, '{caixa}'));
+create policy "dias do entregador: dono e caixa" on public.food_rider_days for all to authenticated using (public.food_can(system_id, '{caixa}')) with check (public.food_can(system_id, '{caixa}'));
+create policy "pagamentos do entregador: dono e caixa" on public.food_rider_pays for select to authenticated using (public.food_can(system_id, '{caixa}'));
+
+create or replace function public.food_rider_day() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.food_rider_days (professional_id, system_id, day) values (new.driver_id, new.system_id, public.br_today()) on conflict do nothing;
+  return new;
+end $$;
+drop trigger if exists food_orders_rider_day on public.food_orders;
+create trigger food_orders_rider_day after update of status, driver_id on public.food_orders for each row
+  when (new.driver_id is not null and new.status in ('out','done') and new.channel = 'delivery' and not new.app_courier) execute function public.food_rider_day();
+
+-- Entregas, quanto geraram e quanto o entregador tem a receber no período. O próprio entregador vê só a linha dele.
+create or replace function public.food_rider_report(p_system uuid, p_from date, p_to date) returns table (professional_id uuid, name text, active boolean, kind text, phone text, day_cents int, per_delivery_cents int, keeps_fee boolean,
+  deliveries int, sales_cents bigint, fees_cents bigint, days int, today boolean, earned_cents bigint, paid_cents bigint)
+language sql stable security definer set search_path = '' as $$
+  select p.id, p.name, p.active, coalesce(r.kind, 'fixo'), r.phone, coalesce(r.day_cents, 0), coalesce(r.per_delivery_cents, 0), coalesce(r.keeps_fee, false),
+    d.n, d.v, d.f, w.n, w.t, d.n::bigint * coalesce(r.per_delivery_cents, 0) + case when r.keeps_fee then d.f else 0 end + w.n::bigint * coalesce(r.day_cents, 0), y.v
+  from public.professionals p join public.food_staff s on s.professional_id = p.id left join public.food_riders r on r.professional_id = p.id,
+    lateral (select count(*)::int as n, coalesce(sum(o.total_cents), 0)::bigint as v, coalesce(sum(o.fee_cents), 0)::bigint as f from public.food_orders o
+      where o.driver_id = p.id and o.status = 'done' and (o.done_at at time zone 'America/Sao_Paulo')::date between p_from and p_to) d,
+    lateral (select count(*)::int as n, coalesce(bool_or(x.day = public.br_today()), false) as t from public.food_rider_days x where x.professional_id = p.id and x.day between p_from and p_to) w,
+    lateral (select coalesce(sum(x.amount_cents), 0)::bigint as v from public.food_rider_pays x where x.professional_id = p.id and x.day between p_from and p_to) y
+  where p.system_id = p_system and s.job = 'entregador' and (public.food_can(p_system, '{caixa}') or p.id = public.food_me(p_system)) order by p.active desc, p.name
+$$;
+-- Pagar o entregador: guarda o pagamento e lança a saída no caixa
+create or replace function public.food_pay_rider(p_system uuid, p_rider uuid, p_amount int, p_method text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare nm text;
+begin
+  if not public.food_can(p_system, '{caixa}') then raise exception 'Sem permissão'; end if;
+  select name into nm from public.professionals where id = p_rider and system_id = p_system;
+  if nm is null then raise exception 'Entregador não encontrado'; end if;
+  if coalesce(p_amount, 0) <= 0 then raise exception 'Digite o valor'; end if;
+  if p_method not in ('dinheiro','pix','credito','debito','outro') then raise exception 'Forma de pagamento inválida'; end if;
+  insert into public.food_rider_pays (system_id, professional_id, amount_cents) values (p_system, p_rider, p_amount);
+  insert into public.cash_entries (system_id, kind, amount_cents, method, description, created_by) values (p_system, 'out', p_amount, p_method, 'Entregador · ' || nm, auth.uid());
+end $$;
+
 -- ===== 13) Fotos do cardápio (bucket público, só o dono envia) =====
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('cardapio', 'cardapio', true, 5242880, array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
@@ -1132,7 +1314,7 @@ do $$ declare f record; begin
     if f.proname in ('food_place_order','food_check_coupon','food_is_open','food_unavailable','food_table_info','food_call','food_track','is_food','food_can','food_me') then
       execute format('grant execute on function %s to anon, authenticated', f.sig);
     elsif f.proname in ('food_set_available','food_set_status','food_item_ready','food_assign_driver','food_mark_printed','food_open_tab','food_edit_tab','food_pay','food_close_tab','food_tab_customer','food_clear_call',
-      'food_my_customer','food_my_orders','food_register_cash','food_open_register','food_close_register','food_cash_move','food_settle_driver','food_stock_move') then
+      'food_my_customer','food_my_orders','food_register_cash','food_open_register','food_close_register','food_cash_move','food_settle_driver','food_stock_move','food_rider_report','food_pay_rider') then
       execute format('grant execute on function %s to authenticated', f.sig);
     elsif f.proname in ('food_external_order','food_settle_online') then execute format('grant execute on function %s to service_role', f.sig); end if;
   end loop;
@@ -1144,41 +1326,49 @@ insert into public.niches (slug, name, engine, icon, description, sort, suggeste
  '{"color":"#dc2626","tagline":"Peça online, sem taxa de aplicativo.","first_pro":"Garçom 1","pro_label":"Garçom","services":[],"plans":[]}')
 on conflict (slug) do nothing;
 
--- Cardápios de exemplo por tipo de negócio. n=nome, e=emoji, st=quem prepara, fl=sabores por item, pr=produtos (d=descrição, p=preço, s=tamanhos,
--- un=custo de quem é vendido por unidade e baixa estoque), g=adicionais da categoria (o=opções).
+-- Cardápios de exemplo por tipo de negócio. n=nome, e=emoji, st=quem prepara, fl=sabores por item, pr=produtos (d=descrição, p=preço, s=tamanhos com limite de sabores opcional,
+-- rm=o que dá para tirar, un=custo de quem é vendido por
+-- unidade e baixa estoque, cb=etapas do combo com pk=quantos escolhe e it=[produto, tamanho, diferença]), g=adicionais da categoria (o=opções), sg=oferecer junto do pedido.
 create or replace function public.food_samples() returns jsonb language sql immutable set search_path = '' as $$ select $j${
- "lanches": [{"n":"Lanches","e":"🍔","pr":[{"n":"X-Burger","d":"Pão, hambúrguer 150 g, queijo e molho da casa","p":2490 },
-  {"n":"X-Salada","d":"Hambúrguer 150 g, queijo, alface, tomate e maionese","p":2790 },
+ "lanches": [{"n":"Combos","e":"🎁","pr":[{"n":"Combo lanche + batata + bebida","d":"Escolha o lanche e a bebida, a batata já vem","p":4490,"cb":[{"n":"Escolha o lanche","it":[["X-Burger",null,0],["X-Salada",null,300]]},{"n":"Acompanhamento","it":[["Batata frita",null,0]]},{"n":"Escolha a bebida","it":[["Refrigerante lata",null,0],["Água mineral",null,0]]}] },
+  {"n":"Combo pizza grande + 2 bebidas","d":"Pizza grande de até 4 sabores e duas bebidas","p":5990,"cb":[{"n":"Escolha a pizza","it":[["Mussarela","Grande",0],["Calabresa","Grande",0],["Portuguesa","Grande",500],["Chocolate com morango","Grande",500]]},{"n":"Escolha as bebidas","pk":2,"it":[["Refrigerante lata",null,0],["Água mineral",null,0]]}]}] },
+  {"n":"Lanches","e":"🍔","pr":[{"n":"X-Burger","d":"Pão, hambúrguer 150 g, queijo e molho da casa","p":2490,"rm":["queijo","molho da casa"] },
+  {"n":"X-Salada","d":"Hambúrguer 150 g, queijo, alface, tomate, cebola e maionese","p":2790,"rm":["queijo","alface","tomate","cebola","maionese"] },
   {"n":"Batata frita","d":"Porção de 400 g","p":2200}],"g":[{"n":"Adicionais","max":5,"o":[["Bacon",500],["Ovo",300],["Queijo extra",400]]}] },
-  {"n":"Pizzas","e":"🍕","fl":2,"pr":[{"n":"Mussarela","d":"Molho, mussarela e orégano","p":0,"s":[["Média",3500],["Grande",4900]] },
-  {"n":"Calabresa","d":"Mussarela, calabresa e cebola","p":0,"s":[["Média",3700],["Grande",5200]] },
-  {"n":"Portuguesa","d":"Presunto, ovo, cebola, ervilha e mussarela","p":0,"s":[["Média",3900],["Grande",5600]]}],"g":[{"n":"Borda","max":1,"o":[["Catupiry",900],["Cheddar",900]]}] },
-  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Pizzas","e":"🍕","fl":4,"pr":[{"n":"Mussarela","d":"Molho, mussarela e orégano","p":0,"s":[["Média",3500,2],["Grande",4900]],"rm":["orégano"] },
+  {"n":"Calabresa","d":"Mussarela, calabresa e cebola","p":0,"s":[["Média",3700,2],["Grande",5200]],"rm":["cebola"] },
+  {"n":"Portuguesa","d":"Presunto, ovo, cebola, ervilha e mussarela","p":0,"s":[["Média",3900,2],["Grande",5600]],"rm":["ovo","cebola","ervilha"] },
+  {"n":"Frango com catupiry","d":"Frango desfiado, catupiry e milho","p":0,"s":[["Média",3900,2],["Grande",5600]],"rm":["milho"]}],"g":[{"n":"Borda","max":1,"o":[["Catupiry",900],["Cheddar",900]]}] },
+  {"n":"Pizzas doces","e":"🍫","fl":4,"pr":[{"n":"Chocolate com morango","d":"Chocolate ao leite e morangos","p":0,"s":[["Média",4100,2],["Grande",5900]],"rm":["morango"] },
+  {"n":"Banana com canela","d":"Banana, açúcar, canela e leite condensado","p":0,"s":[["Média",3700,2],["Grande",5200]],"rm":["canela","leite condensado"]}]},
+  {"n":"Bebidas","e":"🥤","st":"pronto","sg":true,"pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
   {"n":"Água mineral","d":null,"p":400,"un":150}] },
   {"n":"Sobremesas","e":"🍰","pr":[{"n":"Pudim","d":"Fatia com calda de caramelo","p":1200}]}],
- "pastelaria": [{"n":"Pastéis salgados","e":"🥟","pr":[{"n":"Pastel de carne","d":"Carne moída temperada, ovo e azeitona","p":1100 },
+ "pastelaria": [{"n":"Combos","e":"🎁","pr":[{"n":"Combo 2 pastéis + caldo de cana","d":"Escolha os dois pastéis, o caldo de cana de 300 ml já vem","p":2690,"cb":[{"n":"Escolha os pastéis","pk":2,"it":[["Pastel de carne",null,0],["Pastel de queijo",null,0],["Pastel de frango com catupiry",null,0],["Pastel especial da casa",null,400],["Pastel de chocolate",null,0]]},{"n":"Bebida","it":[["Caldo de cana","300 ml",0]]}]}] },
+  {"n":"Pastéis salgados","e":"🥟","pr":[{"n":"Pastel de carne","d":"Carne moída temperada, ovo e azeitona","p":1100,"rm":["ovo","azeitona"] },
   {"n":"Pastel de queijo","d":"Queijo mussarela derretido","p":1000 },
   {"n":"Pastel de frango com catupiry","d":"Frango desfiado com catupiry","p":1200 },
-  {"n":"Pastel de pizza","d":"Mussarela, presunto, tomate e orégano","p":1100 },
-  {"n":"Pastel especial da casa","d":"Carne, queijo, ovo, presunto e azeitona","p":1600}],"g":[{"n":"Turbine o pastel","max":4,"o":[["Queijo extra",300],["Catupiry",300],["Ovo",200],["Bacon",400]]}] },
+  {"n":"Pastel de pizza","d":"Mussarela, presunto, tomate e orégano","p":1100,"rm":["tomate","orégano"] },
+  {"n":"Pastel especial da casa","d":"Carne, queijo, ovo, presunto e azeitona","p":1600,"rm":["ovo","presunto","azeitona"]}],"g":[{"n":"Turbine o pastel","max":4,"o":[["Queijo extra",300],["Catupiry",300],["Ovo",200],["Bacon",400]]}] },
   {"n":"Pastéis doces","e":"🍫","pr":[{"n":"Pastel de chocolate","d":"Chocolate ao leite derretido","p":1200 },
   {"n":"Pastel de banana com canela","d":"Banana, açúcar e canela","p":1100 },
   {"n":"Pastel Romeu e Julieta","d":"Queijo com goiabada","p":1200}] },
   {"n":"Porções","e":"🍟","pr":[{"n":"Mini pastéis","d":"12 unidades, sabores sortidos","p":2900 },
   {"n":"Batata frita","d":"Porção de 400 g","p":2200}] },
-  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Caldo de cana","d":"Copo com gelo","p":0,"s":[["300 ml",700],["500 ml",1000]] },
+  {"n":"Bebidas","e":"🥤","st":"pronto","sg":true,"pr":[{"n":"Caldo de cana","d":"Copo com gelo","p":0,"s":[["300 ml",700],["500 ml",1000]] },
   {"n":"Refrigerante lata","d":null,"p":700,"un":350 },
   {"n":"Água mineral","d":null,"p":400,"un":150}]}],
  "acai": [{"n":"Açaí no copo","e":"🍇","pr":[{"n":"Monte seu açaí","d":"Escolha o tamanho e os acompanhamentos","p":0,"s":[["300 ml",1500],["500 ml",2000],["700 ml",2600]] },
-  {"n":"Açaí com banana e granola","d":"Já vem montado, com leite condensado","p":0,"s":[["300 ml",1800],["500 ml",2400]] },
-  {"n":"Açaí com morango e leite em pó","d":"Já vem montado, com leite condensado","p":0,"s":[["300 ml",2000],["500 ml",2700]]}],"g":[{"n":"Acompanhamentos grátis","max":3,"o":[["Granola",0],["Leite em pó",0],["Paçoca",0],["Leite condensado",0]] },
+  {"n":"Açaí com banana e granola","d":"Já vem montado, com leite condensado","p":0,"rm":["banana","granola","leite condensado"],"s":[["300 ml",1800],["500 ml",2400]] },
+  {"n":"Açaí com morango e leite em pó","d":"Já vem montado, com leite condensado","p":0,"rm":["morango","leite em pó","leite condensado"],"s":[["300 ml",2000],["500 ml",2700]]}],"g":[{"n":"Acompanhamentos grátis","max":3,"o":[["Granola",0],["Leite em pó",0],["Paçoca",0],["Leite condensado",0]] },
   {"n":"Frutas","max":4,"o":[["Banana",200],["Morango",400],["Kiwi",400]] },
   {"n":"Extras","max":5,"o":[["Creme de avelã",500],["Creme de ninho",500],["Confete de chocolate",300]]}] },
   {"n":"Barcas e tigelas","e":"🥣","pr":[{"n":"Barca para dois","d":"1 kg de açaí, duas frutas e quatro acompanhamentos","p":5900 },
-  {"n":"Tigela 700 ml","d":"Com banana, granola e mel","p":2900}] },
+  {"n":"Tigela 700 ml","d":"Com banana, granola e mel","p":2900,"rm":["banana","granola","mel"]}] },
+  {"n":"Combos","e":"🎁","pr":[{"n":"Combo casal","d":"Dois açaís de 500 ml e duas águas","p":4400,"cb":[{"n":"Escolha os açaís","pk":2,"it":[["Monte seu açaí","500 ml",0],["Açaí com banana e granola","500 ml",300],["Açaí com morango e leite em pó","500 ml",500]]},{"n":"Bebidas","pk":2,"it":[["Água mineral",null,0]]}]}] },
   {"n":"Vitaminas e sucos","e":"🥤","pr":[{"n":"Vitamina de açaí","d":"Copo de 500 ml","p":1600 },
   {"n":"Suco de laranja","d":"Natural, 500 ml","p":1200}] },
-  {"n":"Bebidas","e":"💧","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Bebidas","e":"💧","st":"pronto","sg":true,"pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
   {"n":"Água mineral","d":null,"p":400,"un":150}]}],
  "doceria": [{"n":"Bolos","e":"🎂","pr":[{"n":"Bolo de chocolate","d":"Recheio de brigadeiro","p":0,"s":[["Fatia",1400],["1 kg",8900],["2 kg",16900]] },
   {"n":"Bolo de ninho com morango","d":"Creme de leite em pó e morangos frescos","p":0,"s":[["Fatia",1600],["1 kg",9900],["2 kg",18900]] },
@@ -1188,10 +1378,11 @@ create or replace function public.food_samples() returns jsonb language sql immu
   {"n":"Bolo de pote","d":"Ninho com avelã, 250 g","p":1500 },
   {"n":"Copo da felicidade","d":"Camadas de brownie, creme e morango","p":2200 },
   {"n":"Torta de limão","d":"Fatia","p":1400}] },
+  {"n":"Combos","e":"🎁","pr":[{"n":"Caixa com 3 doces","d":"Escolha três doces para presentear","p":3490,"cb":[{"n":"Escolha os doces","pk":3,"it":[["Brownie recheado",null,0],["Bolo de pote",null,0],["Torta de limão",null,0],["Copo da felicidade",null,600]]}]}] },
   {"n":"Encomendas para festa","e":"🎉","pr":[{"n":"Cento de brigadeiros","d":"Peça com 2 dias de antecedência","p":13000 },
   {"n":"Cento de docinhos sortidos","d":"Brigadeiro, beijinho e cajuzinho. Peça com 2 dias de antecedência","p":14000 },
   {"n":"Kit festa para 10 pessoas","d":"Bolo de 1 kg, 40 docinhos e vela","p":18900}] },
-  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Bebidas","e":"🥤","st":"pronto","sg":true,"pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
   {"n":"Água mineral","d":null,"p":400,"un":150}]}],
  "zero": []
 }$j$::jsonb $$;
@@ -1199,7 +1390,7 @@ create or replace function public.food_samples() returns jsonb language sql immu
 -- Monta o cardápio de exemplo. Troca o que existir, então só roda enquanto a loja não tem nenhum pedido.
 create or replace function public.food_sample_menu(p_system uuid, p_kind text) returns void
 language plpgsql security definer set search_path = '' as $$
-declare menu jsonb := public.food_samples() -> p_kind; c jsonb; p jsonb; g jsonb; cid uuid; pid uuid; gid uuid; ing uuid; ci int; pi int; gi int;
+declare menu jsonb := public.food_samples() -> p_kind; c jsonb; p jsonb; g jsonb; st jsonb; cid uuid; sid uuid; pid uuid; gid uuid; ing uuid; ci int; pi int; gi int;
 begin
   if menu is null then raise exception 'Tipo de cardápio inválido.'; end if;
   if not public.is_food(p_system) then raise exception 'Este sistema não tem cardápio.'; end if;
@@ -1208,13 +1399,13 @@ begin
   delete from public.food_categories where system_id = p_system;
   delete from public.food_ingredients where system_id = p_system;
   for c, ci in select value, ordinality from jsonb_array_elements(menu) with ordinality loop
-    insert into public.food_categories (system_id, name, emoji, sort, station, max_flavors)
-      values (p_system, c ->> 'n', c ->> 'e', ci, coalesce(c ->> 'st', 'cozinha'), coalesce((c ->> 'fl')::int, 1)) returning id into cid;
+    insert into public.food_categories (system_id, name, emoji, sort, station, max_flavors, suggest)
+      values (p_system, c ->> 'n', c ->> 'e', ci, coalesce(c ->> 'st', 'cozinha'), coalesce((c ->> 'fl')::int, 1), coalesce((c ->> 'sg')::boolean, false)) returning id into cid;
     for p, pi in select value, ordinality from jsonb_array_elements(c -> 'pr') with ordinality loop
-      insert into public.food_products (system_id, category_id, name, description, price_cents, sort)
-        values (p_system, cid, p ->> 'n', p ->> 'd', (p ->> 'p')::int, pi) returning id into pid;
-      insert into public.food_sizes (system_id, product_id, name, price_cents, sort)
-        select p_system, pid, z.value ->> 0, (z.value ->> 1)::int, z.ordinality from jsonb_array_elements(coalesce(p -> 's', '[]')) with ordinality z;
+      insert into public.food_products (system_id, category_id, name, description, price_cents, sort, is_combo, removables)
+        values (p_system, cid, p ->> 'n', p ->> 'd', (p ->> 'p')::int, pi, p ? 'cb', array(select jsonb_array_elements_text(coalesce(p -> 'rm', '[]')))) returning id into pid;
+      insert into public.food_sizes (system_id, product_id, name, price_cents, max_flavors, sort)
+        select p_system, pid, z.value ->> 0, (z.value ->> 1)::int, (z.value ->> 2)::int, z.ordinality from jsonb_array_elements(coalesce(p -> 's', '[]')) with ordinality z;
       if p ? 'un' then
         insert into public.food_ingredients (system_id, name, unit, stock, min_stock, unit_cost_cents) values (p_system, p ->> 'n', 'un', 0, 12, (p ->> 'un')::int) returning id into ing;
         insert into public.food_recipes (system_id, product_id, ingredient_id, qty) values (p_system, pid, ing, 1);
@@ -1224,6 +1415,16 @@ begin
       insert into public.food_option_groups (system_id, category_id, name, max_pick, sort) values (p_system, cid, g ->> 'n', (g ->> 'max')::int, gi) returning id into gid;
       insert into public.food_options (system_id, group_id, name, price_cents, sort)
         select p_system, gid, o.value ->> 0, (o.value ->> 1)::int, o.ordinality from jsonb_array_elements(g -> 'o') with ordinality o;
+    end loop;
+  end loop;
+  -- Combos por último: usam produtos de outras categorias
+  for p in select x from jsonb_array_elements(menu) k, jsonb_array_elements(k -> 'pr') x where x ? 'cb' loop
+    select id into pid from public.food_products where system_id = p_system and is_combo and name = p ->> 'n';
+    for st, gi in select value, ordinality from jsonb_array_elements(p -> 'cb') with ordinality loop
+      insert into public.food_combo_steps (system_id, product_id, name, pick, sort) values (p_system, pid, st ->> 'n', coalesce((st ->> 'pk')::int, 1), gi) returning id into sid;
+      insert into public.food_combo_items (system_id, step_id, product_id, size_id, extra_cents, sort)
+        select p_system, sid, x.id, z.id, (i.value ->> 2)::int, i.ordinality from jsonb_array_elements(st -> 'it') with ordinality i
+        join public.food_products x on x.system_id = p_system and x.name = i.value ->> 0 left join public.food_sizes z on z.product_id = x.id and z.name = i.value ->> 1;
     end loop;
   end loop;
 end $$;

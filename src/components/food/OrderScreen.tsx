@@ -21,7 +21,7 @@ export default async function OrderScreen({ slug, area, id, sp }: { slug: string
   ]);
   if (!data) notFound();
   const o = data as unknown as Order, back = `${root}/pedidos/${id}`, link = `${systemUrl(s.slug)}/pedido/${o.token}`;
-  const steps: [string, string | null][] = [["Recebido", o.created_at], ["Aceito", o.accepted_at], ["Pronto", o.ready_at], ...(o.channel === "delivery" ? [["Saiu para entrega", o.out_at] as [string, string | null]] : []), [o.status === "canceled" ? "Cancelado" : "Concluído", o.done_at]];
+  const steps: [string, string | null][] = [["Recebido", o.created_at], ["Aceito", o.accepted_at], ["Pronto", o.ready_at], ...(o.channel === "delivery" && !o.app_courier ? [["Saiu para entrega", o.out_at] as [string, string | null]] : []), [o.status === "canceled" ? "Cancelado" : "Concluído", o.done_at]];
   const men = (drivers ?? []).map((d) => ({ id: d.professional_id, p: d.professionals as unknown as { name: string; active: boolean } | null })).filter((d) => d.p?.active);
   return (
     <div className="space-y-5">
@@ -43,7 +43,7 @@ export default async function OrderScreen({ slug, area, id, sp }: { slug: string
             <p>{o.tab_id ? <Link href={`${root}/mesas?c=${o.tab_id}`} className="brand-text font-semibold">Ver a comanda</Link> : o.paid_at ? <span className="font-semibold text-emerald-600">✓ Pago ({payName(o.payment_method)})</span> : `A pagar: ${payName(o.payment_method)}${o.change_for_cents ? `, troco para ${brl(o.change_for_cents)}` : ""}`}</p>
             {(pays ?? []).map((p) => <p key={p.id} className="text-xs text-slate-500">{payName(p.method)} · {brl(p.amount_cents)} · {time(p.created_at)}{p.refunded_at ? " · estornado" : ""}</p>)}
             <div className="flex flex-wrap gap-2 pt-1"><a href={`${base}/imprimir?pedido=${o.id}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">🖨️ Imprimir</a><CopyButton text={link} label="Copiar link do pedido" />{o.phone && <WhatsAppButton href={waLink(o.phone, orderMessage(o, s.name, link))} label="Avisar cliente" />}{money && o.customer_id && area === "admin" && <Link href={`${root}/clientes/${o.customer_id}`} className="btn-outline px-3 py-1.5 text-xs">Ficha do cliente</Link>}</div></div>
-          {o.channel === "delivery" && !["done", "canceled"].includes(o.status) && <form action={assignDriver} className="card flex flex-wrap items-end gap-2"><Hidden f={{ system_id: s.id, back, id: o.id }} /><div className="flex-1"><label className="label" htmlFor="drv">Entregador</label><select id="drv" name="driver_id" defaultValue={o.driver_id ?? ""} className="input"><option value="">Quem pegar primeiro</option>{men.map((d) => <option key={d.id} value={d.id}>{d.p!.name}</option>)}</select></div><button className="btn-outline">Salvar</button></form>}
+          {o.channel === "delivery" && !o.app_courier && !["done", "canceled"].includes(o.status) && <form action={assignDriver} className="card flex flex-wrap items-end gap-2"><Hidden f={{ system_id: s.id, back, id: o.id }} /><div className="flex-1"><label className="label" htmlFor="drv">Entregador</label><select id="drv" name="driver_id" defaultValue={o.driver_id ?? ""} className="input"><option value="">Quem pegar primeiro</option>{men.map((d) => <option key={d.id} value={d.id}>{d.p!.name}</option>)}</select></div><button className="btn-outline">Salvar</button></form>}
         </div>
       </div>
     </div>

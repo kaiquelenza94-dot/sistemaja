@@ -60,14 +60,14 @@ export default async function OrdersScreen({ slug, area, sp }: { slug: string; a
 /** Próximo passo do pedido, conforme o canal. */
 export function OrderActions({ o, f }: { o: Order; f: { system_id: string; back: string } }) {
   const go = (status: string, label: string, cls = "btn flex-1 px-3 py-2") => <Act action={setOrderStatus} f={{ ...f, id: o.id, status }} className={cls}>{label}</Act>;
-  const finish = o.tab_id || o.paid_at ? go("done", o.channel === "mesa" ? "Entregue na mesa" : "Concluir") : (
+  const finish = o.tab_id || o.paid_at ? go("done", o.channel === "mesa" ? "Entregue na mesa" : o.app_courier ? "Entreguei ao entregador do app" : "Concluir") : (
     <form action={setOrderStatus} className="grid w-full gap-2"><Hidden f={{ ...f, id: o.id, status: "done" }} /><select name="method" defaultValue={FOOD_PAY.some(([k]) => k === o.payment_method) ? o.payment_method! : "pix"} aria-label="Como pagou" className="input min-w-0 flex-1 px-2 py-2">{FOOD_PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select><button className="btn shrink-0 px-3 py-2">Receber e concluir</button></form>
   );
   return (
     <div className="flex flex-wrap gap-2">
       {o.status === "new" && go("preparing", "Aceitar")}
       {o.status === "preparing" && go("ready", "Marcar pronto")}
-      {o.status === "ready" && (o.channel === "delivery" ? go("out", "Saiu para entrega") : finish)}
+      {o.status === "ready" && (o.channel === "delivery" && !o.app_courier ? go("out", "Saiu para entrega") : finish)}
       {o.status === "out" && finish}
       {!["done", "canceled"].includes(o.status) && <details className="w-full"><summary className="cursor-pointer text-xs text-slate-500">{o.status === "new" ? "Recusar" : "Cancelar pedido"}</summary><form action={setOrderStatus} className="mt-2 flex gap-2"><Hidden f={{ ...f, id: o.id, status: "canceled" }} /><input name="reason" required maxLength={160} placeholder="Motivo (o cliente vê)" aria-label="Motivo" className="input py-1.5" /><button className="btn-danger shrink-0">{o.status === "new" ? "Recusar" : "Cancelar"}</button></form></details>}
     </div>

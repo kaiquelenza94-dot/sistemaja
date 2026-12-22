@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { brl, time } from "@/lib/format";
-import { itemTitle, payName, qty } from "@/lib/restaurante";
+import { itemLines, itemTitle, payName, qty } from "@/lib/restaurante";
 import { loadFoodSettings } from "@/lib/restaurante-dados";
 import { waLink } from "@/lib/whatsapp";
 import LiveBar from "@/components/food/LiveBar";
@@ -13,7 +13,7 @@ import PixBox from "@/components/food/PixBox";
 
 export const metadata: Metadata = { title: "Seu pedido", robots: { index: false } };
 type T = { system_id: string; number: number; status: string; channel: string; name: string; subtotal: number; fee: number; discount: number; total: number; method: string | null; change_for: number | null; paid: boolean; payment_url: string | null; created_at: string; accepted_at: string | null; ready_at: string | null; out_at: string | null; done_at: string | null; cancel_reason: string | null; zone: string | null; eta: number | null; driver: string;
-  items: { name: string; size: string | null; qty: number; total: number; flavors: { name: string }[]; options: { name: string }[]; notes: string | null }[] | null };
+  items: { name: string; size: string | null; qty: number; total: number; flavors: { name: string }[]; options: { name: string }[]; removed: string[]; combo: { name: string; size: string | null; flavors: { name: string }[]; options: { name: string }[]; removed: string[] }[]; notes: string | null }[] | null };
 
 /** Acompanhar o pedido sem login: quem tem o link vê o andamento e paga. */
 export default async function Pedido({ params }: PageProps<"/s/[slug]/pedido/[token]">) {
@@ -33,7 +33,7 @@ export default async function Pedido({ params }: PageProps<"/s/[slug]/pedido/[to
       {live && <LiveBar ids={[]} seconds={8} sound={false} />}
       {o.status !== "canceled" && <ol className="card space-y-3">{steps.map(([l, t], i) => <li key={l} className="flex items-center gap-3 text-sm"><span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${t ? "brand-grad text-white" : "bg-slate-100 text-slate-500"}`}>{t ? "✓" : i + 1}</span><span className={`flex-1 ${t ? "font-semibold" : "text-slate-500"}`}>{l}</span>{t && <span className="text-slate-500">{time(t)}</span>}</li>)}</ol>}
       {o.status !== "canceled" && !o.paid && live && (o.method === "pix" ? <PixBox cfg={cfg} store={s.name} cents={o.total} txid={`PEDIDO${o.number}`} /> : o.method === "online" ? <PayOrder token={token} hasLink={!!o.payment_url} /> : null)}
-      <div className="card space-y-2 text-sm"><h2 className="font-bold">Resumo</h2>{(o.items ?? []).map((i, k) => <div key={k} className="flex justify-between gap-3 border-t border-slate-100 pt-2"><span>{qty(i.qty)}× {itemTitle({ name: i.name, size_name: i.size, flavors: i.flavors })}{i.options.length > 0 && <span className="block text-xs text-slate-500">+ {i.options.map((x) => x.name).join(", ")}</span>}{i.notes && <span className="block text-xs text-slate-500">{i.notes}</span>}</span><span>{brl(i.total)}</span></div>)}
+      <div className="card space-y-2 text-sm"><h2 className="font-bold">Resumo</h2>{(o.items ?? []).map((i, k) => <div key={k} className="flex justify-between gap-3 border-t border-slate-100 pt-2"><span>{qty(i.qty)}× {itemTitle({ name: i.name, size_name: i.size, flavors: i.flavors })}{itemLines(i).map((l, j) => <span key={j} className="block text-xs text-slate-500">{l}</span>)}{i.notes && <span className="block text-xs text-slate-500">{i.notes}</span>}</span><span>{brl(i.total)}</span></div>)}
         <div className="space-y-1 border-t border-slate-100 pt-2">{dl && <p className="flex justify-between text-slate-500"><span>Entrega{o.zone ? ` (${o.zone})` : ""}</span><span>{o.fee ? brl(o.fee) : "Grátis"}</span></p>}{o.discount > 0 && <p className="flex justify-between text-slate-500"><span>Desconto</span><span>− {brl(o.discount)}</span></p>}<p className="flex justify-between text-lg font-bold"><span>Total</span><span>{brl(o.total)}</span></p><p className="text-slate-500">{o.paid ? "✓ Pago" : `Pagamento: ${o.method === "online" ? "no site" : payName(o.method)}${o.change_for ? `, troco para ${brl(o.change_for)}` : ""}`}</p></div></div>
       <div className="flex flex-wrap gap-2">{wa && <a href={wa} target="_blank" className="btn-outline flex-1">Falar com a loja</a>}<Link href={base || "/"} className="btn-outline flex-1">Voltar ao cardápio</Link></div>
       {!user && cfg.loyalty_on && <p className="text-center text-xs text-slate-500">Crie uma conta antes do próximo pedido e junte selos: {cfg.loyalty_every} pedidos valem {brl(cfg.loyalty_reward_cents)}. <Link href={`${base}/entrar?cadastro=1`} className="brand-text font-semibold underline">Criar conta</Link></p>}

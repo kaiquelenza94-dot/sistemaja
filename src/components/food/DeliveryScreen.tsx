@@ -2,11 +2,12 @@ import Link from "next/link";
 import { foodAccess, type Area, type SP } from "@/lib/restaurante-dados";
 import { brl, time, todayBR } from "@/lib/format";
 import { FOOD_PAY, ORDER_COLS, fullAddress, mapsUrl, minutesSince, payName, type Order } from "@/lib/restaurante";
-import { assignDriver, saveZone, setOrderStatus, settleDriver } from "@/lib/actions/restaurante";
+import { assignDriver, saveZone, setOrderStatus } from "@/lib/actions/restaurante";
 import { waLink } from "@/lib/whatsapp";
 import Flash from "@/components/estudio/Flash";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import LiveBar from "./LiveBar";
+import Riders from "./Riders";
 import { Act, Empty, Hidden, Stat, StatusBadge } from "./bits";
 
 type Zone = { id: string; name: string; fee_cents: number; eta_min: number; active: boolean };
@@ -16,8 +17,8 @@ export default async function DeliveryScreen({ slug, area, sp }: { slug: string;
   const { s, supabase, root, owner, job, me } = await foodAccess(slug, area, ["entregador", "caixa"]);
   const rider = area === "pro" && !owner && job === "entregador", back = `${root}/entregas`, today = `${todayBR()}T00:00:00-03:00`;
   const [{ data: open }, { data: done }, { data: st }, { data: owed }, { data: zones }] = await Promise.all([
-    supabase.from("food_orders").select(ORDER_COLS).eq("system_id", s.id).eq("channel", "delivery").in("status", ["preparing", "ready", "out"]).order("created_at").limit(200),
-    supabase.from("food_orders").select("id, number, driver_id, fee_cents, total_cents, done_at, out_at, address").eq("system_id", s.id).eq("channel", "delivery").eq("status", "done").gte("done_at", today).order("done_at", { ascending: false }).limit(500),
+    supabase.from("food_orders").select(ORDER_COLS).eq("system_id", s.id).eq("channel", "delivery").eq("app_courier", false).in("status", ["preparing", "ready", "out"]).order("created_at").limit(200),
+    supabase.from("food_orders").select("id, number, driver_id, fee_cents, total_cents, done_at, out_at, address").eq("system_id", s.id).eq("channel", "delivery").eq("app_courier", false).eq("status", "done").gte("done_at", today).order("done_at", { ascending: false }).limit(500),
     rider ? Promise.resolve({ data: [] }) : supabase.from("food_staff").select("professional_id, professionals(name, active)").eq("system_id", s.id).eq("job", "entregador"),
     supabase.from("food_payments").select("professional_id, amount_cents, order_id").eq("system_id", s.id).eq("method", "dinheiro").is("settled_at", null).is("refunded_at", null).not("professional_id", "is", null).not("order_id", "is", null).limit(1000),
     owner && area === "admin" ? supabase.from("food_zones").select("id, name, fee_cents, eta_min, active").eq("system_id", s.id).order("name") : Promise.resolve({ data: null }),
@@ -43,7 +44,7 @@ export default async function DeliveryScreen({ slug, area, sp }: { slug: string;
         {o.status === "preparing" && <p className="text-xs text-slate-500">A cozinha ainda está preparando.</p>}
         {o.status === "out" && <form action={setOrderStatus} className="flex gap-2"><Hidden f={{ ...f, id: o.id, status: "done" }} />{!o.paid_at && <select name="method" defaultValue={FOOD_PAY.some(([k]) => k === o.payment_method) ? o.payment_method! : "pix"} aria-label="Como pagou" className="input w-32 py-2">{FOOD_PAY.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>}<button className="btn flex-1">{o.paid_at ? "Entregue" : "Recebi e entreguei"}</button></form>}
       </article>)}</div>
-      {!rider && <div className="card space-y-3"><h2 className="font-bold">Entregadores e acerto do dia</h2>{!men.length && <p className="text-sm text-slate-500">Cadastre em Equipe e garçons alguém com a função Entregador.</p>}{men.map((m) => { const mine = (done ?? []).filter((o) => o.driver_id === m.id), c = cash(m.id); return <div key={m.id} className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-sm"><b className="min-w-32 flex-1">{m.name}</b><span>{mine.length} entregas</span><span>Taxas: {brl(mine.reduce((t, o) => t + o.fee_cents, 0))}</span><span>Dinheiro com ele: <b>{brl(c)}</b></span>{c > 0 && <Act action={settleDriver} f={{ ...f, driver_id: m.id }}>Recebi o dinheiro</Act>}</div>; })}</div>}
+      {!rider && <Riders supabase={supabase} systemId={s.id} store={s.name} root={root} owner={owner && area === "admin"} sp={sp} cash={cash} />}
       {mineDone.length > 0 && <details className="card"><summary className="cursor-pointer font-bold">Entregues hoje</summary><ul className="mt-3 divide-y divide-slate-100 text-sm">{mineDone.map((o) => <li key={o.id} className="flex justify-between py-2"><span>#{o.number} · {fullAddress(o.address)}</span><span className="text-slate-500">{name(o.driver_id)} {o.done_at && time(o.done_at)}</span></li>)}</ul></details>}
       {zones && <div className="card space-y-3"><h2 className="font-bold">Bairros e taxa de entrega</h2><p className="text-sm text-slate-500">O cliente só consegue pedir entrega nos bairros ativos desta lista.</p>
         {(zones as Zone[]).map((z) => <ZoneForm key={z.id} z={z} f={f} />)}<ZoneForm f={f} /></div>}

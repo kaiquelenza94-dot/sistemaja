@@ -6,8 +6,8 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createOnePayment, AsaasError } from "@/lib/asaas";
 import { date, dec, done, friendly, int, opt, str } from "@/lib/form";
-import { parseMoney } from "@/lib/format";
-import { FOOD_PAY, JOBS, STATIONS, UNITS } from "@/lib/restaurante";
+import { parseMoney, todayBR } from "@/lib/format";
+import { APPS, FOOD_PAY, JOBS, STATIONS, UNITS } from "@/lib/restaurante";
 
 /**
  * As regras de quem pode o quê estão no banco (RLS e funções food_*). Aqui só se confere o login e, no cadastro, se é o dono.
@@ -169,7 +169,7 @@ export async function saveCategory(form: FormData) {
   const id = str(form, "id");
   const row = {
     name: str(form, "name").slice(0, 60), emoji: opt(form, "emoji", 8), station: pick(STATIONS, str(form, "station"), "cozinha"),
-    max_flavors: int(form, "max_flavors", 1, 4, 1), sort: int(form, "sort", 0, 999, 0), active: form.get("active") !== "off",
+    max_flavors: int(form, "max_flavors", 1, 4, 1), mix_flavors: str(form, "mix_flavors") !== "off", suggest: str(form, "suggest") === "on", sort: int(form, "sort", 0, 999, 0), active: form.get("active") !== "off",
   };
   if (!row.name) done(form, { message: "Digite o nome da categoria." });
   const { error } = id ? await supabase.from("food_categories").update(row).eq("id", id).eq("system_id", systemId)
@@ -193,6 +193,7 @@ export async function saveProduct(form: FormData) {
   const row = {
     category_id: str(form, "category_id"), name: str(form, "name").slice(0, 80), description: opt(form, "description", 400), price_cents: money(form, "price") ?? 0, promo_cents: money(form, "promo"),
     code: opt(form, "code", 30), by_weight: on(form, "by_weight"), featured: on(form, "featured"), available: form.get("available") !== "off", active: form.get("active") !== "off", sort: int(form, "sort", 0, 9999, 0),
+    ...(form.has("removables") ? { removables: [...new Map(str(form, "removables").split(/[,;\n]/).map((x) => x.trim().replace(/^sem /i, "").slice(0, 40)).filter(Boolean).map((x) => [x.toLowerCase(), x])).values()].slice(0, 30) } : {}),
     photo_url: /^https?:\/\//.test(photo) ? photo.slice(0, 500) : null,
   };
   if (!row.name || !row.category_id) done(form, { message: "Preencha o nome e a categoria." });
@@ -201,9 +202,10 @@ export async function saveProduct(form: FormData) {
     const { error } = await supabase.from("food_products").update(row).eq("id", id).eq("system_id", systemId);
     done(form, dup(error), "Produto salvo.");
   }
-  const { data, error } = await supabase.from("food_products").insert({ ...row, system_id: systemId }).select("id").single();
+  const combo = on(form, "is_combo");
+  const { data, error } = await supabase.from("food_products").insert({ ...row, is_combo: combo, system_id: systemId }).select("id").single();
   if (data) form.set("back", `${str(form, "list")}/${data.id}`);
-  done(form, dup(error), "Produto criado. Complete com foto, tamanhos e ficha técnica.");
+  done(form, dup(error), combo ? "Combo criado. Agora escolha o que vem nele." : "Produto criado. Complete com foto, o que dá para tirar, adicionais e ficha técnica.");
 }
 export async function deleteProduct(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
@@ -214,7 +216,7 @@ export async function deleteProduct(form: FormData) {
 export async function saveSize(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
   const id = str(form, "id"), product = str(form, "product_id");
-  const row = { name: str(form, "name").slice(0, 30), price_cents: money(form, "price") ?? 0, sort: int(form, "sort", 0, 99, 0) };
+  const row = { name: str(form, "name").slice(0, 30), price_cents: money(form, "price") ?? 0, sort: int(form, "sort", 0, 99, 0), max_flavors: int(form, "max_flavors", 1, 4, 0) || null };
   const { error } = id ? await supabase.from("food_sizes").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("food_sizes").insert({ ...row, system_id: systemId, product_id: product });
   done(form, error?.code === "23505" ? { message: "Esse tamanho já existe." } : error, "Tamanho salvo.");
 }
@@ -222,6 +224,31 @@ export async function deleteSize(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
   const { error } = await supabase.from("food_sizes").delete().eq("id", str(form, "id")).eq("system_id", systemId);
   done(form, error, "Tamanho apagado.");
+}
+/** Etapa do combo ("Escolha o lanche") e os produtos que entram nela. */
+export async function saveStep(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  const id = str(form, "id"), row = { name: str(form, "name").slice(0, 60), pick: int(form, "pick", 1, 10, 1), sort: int(form, "sort", 0, 99, 0) };
+  if (!row.name) done(form, { message: "Dê um nome para a etapa (ex.: Escolha o lanche)." });
+  const { error } = id ? await supabase.from("food_combo_steps").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("food_combo_steps").insert({ ...row, system_id: systemId, product_id: str(form, "product_id") });
+  done(form, error, id ? "Etapa salva." : "Etapa criada. Agora coloque os produtos dela.");
+}
+export async function deleteStep(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  const { error } = await supabase.from("food_combo_steps").delete().eq("id", str(form, "id")).eq("system_id", systemId);
+  done(form, error, "Etapa apagada.");
+}
+export async function addComboItem(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  const [product, size] = str(form, "item").split("|");
+  if (!product) done(form, { message: "Escolha o produto." });
+  const { error } = await supabase.from("food_combo_items").upsert({ system_id: systemId, step_id: str(form, "step_id"), product_id: product, size_id: size || null, extra_cents: money(form, "extra") ?? 0, sort: int(form, "sort", 0, 99, 0) }, { onConflict: "step_id,product_id" });
+  done(form, error, "Produto colocado no combo.");
+}
+export async function removeComboItem(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  const { error } = await supabase.from("food_combo_items").delete().eq("id", str(form, "id")).eq("system_id", systemId);
+  done(form, error, "Produto tirado do combo.");
 }
 /** Grupo de adicionais. Opções em texto, uma por linha: "Bacon = 5,00". Opções que já existem mantêm a ligação com o estoque. */
 export async function saveGroup(form: FormData) {
@@ -361,6 +388,52 @@ export async function saveJob(form: FormData) {
   done(form, error, "Função salva.");
 }
 
+/** Cadastra ou edita o entregador: cria a pessoa na equipe com a função Entregador e guarda como ele recebe. */
+export async function saveRider(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  let id = str(form, "id");
+  const name = str(form, "name").slice(0, 80), kind = pick([["fixo"], ["diarista"], ["parceiro"]], str(form, "kind"), "fixo"), fresh = !id;
+  if (!name) done(form, { message: "Digite o nome do entregador." });
+  if (fresh) {
+    const { data, error } = await supabase.from("professionals").insert({ system_id: systemId, name, active: true }).select("id").single();
+    if (error || !data) done(form, error);
+    id = data!.id;
+    const { error: e2 } = await supabase.from("food_staff").insert({ professional_id: id, system_id: systemId, job: "entregador" });
+    if (e2) done(form, e2);
+  } else {
+    const { error } = await supabase.from("professionals").update({ name, active: form.get("active") !== "off" }).eq("id", id).eq("system_id", systemId);
+    if (error) done(form, error);
+  }
+  const { error } = await supabase.from("food_riders").upsert({ professional_id: id, system_id: systemId, kind, phone: str(form, "phone").replace(/\D/g, "").slice(0, 13) || null, day_cents: money(form, "day") ?? 0, per_delivery_cents: money(form, "per_delivery") ?? 0, keeps_fee: on(form, "keeps_fee") }, { onConflict: "professional_id" });
+  if (!error && fresh && kind === "diarista") await supabase.from("food_rider_days").insert({ professional_id: id, system_id: systemId });
+  done(form, error, fresh ? "Entregador cadastrado. Já dá para escolher ele nas entregas." : "Entregador salvo.");
+}
+export async function riderDay(form: FormData) {
+  const { supabase, systemId } = await staff(form);
+  const id = str(form, "id"), t = supabase.from("food_rider_days");
+  const { error } = on(form, "on") ? await t.upsert({ professional_id: id, system_id: systemId }, { onConflict: "professional_id,day", ignoreDuplicates: true }) : await t.delete().eq("professional_id", id).eq("system_id", systemId).eq("day", todayBR());
+  done(form, error, on(form, "on") ? "Dia de trabalho marcado." : "Dia desmarcado.");
+}
+export async function payRider(form: FormData) {
+  const { supabase, systemId } = await staff(form);
+  const { error } = await supabase.rpc("food_pay_rider", { p_system: systemId, p_rider: str(form, "id"), p_amount: money(form, "amount") ?? 0, p_method: str(form, "method") });
+  done(form, error, "Pagamento do entregador lançado no caixa.");
+}
+/** Total do dia de um aplicativo. Lançar de novo o mesmo app no mesmo dia corrige o valor. */
+export async function saveAppSale(form: FormData) {
+  const { supabase, systemId } = await staff(form);
+  const row = { system_id: systemId, day: date(form, "day") ?? todayBR(), source: pick(APPS.map((k) => [k]), str(form, "source"), "outro"), orders: int(form, "orders", 0, 10000, 1), total_cents: money(form, "total") ?? 0 };
+  if (row.total_cents <= 0) done(form, { message: "Digite o valor vendido no aplicativo." });
+  if (row.day > todayBR()) done(form, { message: "O dia não pode ser no futuro." });
+  const { error } = await supabase.from("food_app_sales").upsert(row, { onConflict: "system_id,day,source" });
+  done(form, error, "Vendas do aplicativo lançadas.");
+}
+export async function deleteAppSale(form: FormData) {
+  const { supabase, systemId } = await staff(form);
+  const { error } = await supabase.from("food_app_sales").delete().eq("id", str(form, "id")).eq("system_id", systemId);
+  done(form, error, "Lançamento apagado.");
+}
+
 /* ---------- Caixa ---------- */
 
 export async function openRegister(form: FormData) {
@@ -425,7 +498,7 @@ export async function savePrint(form: FormData) {
 export async function saveMarketplace(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
   const provider = pick([["ifood"], ["99food"], ["keeta"], ["rappi"], ["outro"]], str(form, "provider"), "outro");
-  const { error } = await supabase.from("food_marketplaces").upsert({ system_id: systemId, provider, enabled: on(form, "enabled"), merchant_id: opt(form, "merchant_id", 80) }, { onConflict: "system_id,provider" });
+  const { error } = await supabase.from("food_marketplaces").upsert({ system_id: systemId, provider, enabled: on(form, "enabled"), merchant_id: opt(form, "merchant_id", 80), fee_pct: Math.min(60, Math.max(0, dec(form, "fee_pct") ?? 0)) }, { onConflict: "system_id,provider" });
   done(form, error, "Integração salva.");
 }
 

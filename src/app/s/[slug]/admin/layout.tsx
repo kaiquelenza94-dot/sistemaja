@@ -37,6 +37,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/cardapio`, label: "Cardápio", icon: "menubook", group: "Cadastros" },
     { href: `${a}/estoque`, label: "Estoque e ingredientes", icon: "box", group: "Cadastros" },
     { href: `${a}/equipe`, label: "Garçons e equipe", icon: "equipe", group: "Cadastros" },
+    { href: `${a}/canais`, label: "Vendas por canal", icon: "chart", group: "Vendas" },
     { href: `${a}/cupons`, label: "Cupons e fidelidade", icon: "gift", group: "Vendas" },
     { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Vendas" },
     { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Vendas" },

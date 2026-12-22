@@ -2,23 +2,24 @@ import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { System } from "@/lib/tenant";
 import { WEEKDAYS, brl } from "@/lib/format";
-import { groupsFor, nextOpening, type Address, type CartItem, type Menu } from "@/lib/restaurante";
+import { groupsFor, keepValid, newItem, nextOpening, removablesFor, type Address, type CartItem, type Menu } from "@/lib/restaurante";
 import { loadFoodSettings, loadMenu } from "@/lib/restaurante-dados";
 import { waLink } from "@/lib/whatsapp";
 import Logo from "@/components/Logo";
 import PromoStrip from "@/app/s/[slug]/(site)/PromoStrip";
 import SiteMenu from "./SiteMenu";
 
-type Past = { token: string; items: { product_id: string | null; size: string | null; qty: number; options: { id?: string }[]; flavors: { id?: string }[]; notes: string | null }[] | null };
+type Past = { token: string; items: { product_id: string | null; size: string | null; qty: number; options: { id?: string }[]; flavors: { id?: string }[]; removed: string[] | null; combo: unknown[] | null; notes: string | null }[] | null };
 /** Refaz o carrinho de um pedido antigo só com o que ainda existe no cardápio. */
 function rebuild(menu: Menu, past: Past | undefined): CartItem[] {
-  return (past?.items ?? []).flatMap((i) => {
-    const p = menu.products.find((x) => x.id === i.product_id && x.available && !x.byWeight);
+  return keepValid(menu, (past?.items ?? []).flatMap((i) => {
+    const p = menu.products.find((x) => x.id === i.product_id && x.available && !x.byWeight && !x.combo);
     if (!p) return [];
     const size = p.sizes.find((z) => z.name === i.size), ids = new Set(groupsFor(menu, p).flatMap((g) => g.options.map((o) => o.id))), on = new Set(menu.products.filter((x) => x.available).map((x) => x.id));
     if (p.sizes.length && !size) return [];
-    return [{ productId: p.id, sizeId: size?.id ?? null, qty: Number(i.qty), notes: i.notes ?? "", options: i.options.flatMap((o) => (o.id && ids.has(o.id) ? [o.id] : [])), flavors: i.flavors.flatMap((x) => (x.id && on.has(x.id) ? [x.id] : [])) }];
-  });
+    const flavors = i.flavors.flatMap((x) => (x.id && on.has(x.id) ? [x.id] : [])), can = new Set(removablesFor(menu, { productId: p.id, flavors }).map((x) => x.toLowerCase()));
+    return [newItem(p.id, { sizeId: size?.id ?? null, qty: Number(i.qty), notes: i.notes ?? "", options: i.options.flatMap((o) => (o.id && ids.has(o.id) ? [o.id] : [])), flavors, removed: (i.removed ?? []).filter((x) => can.has(x.toLowerCase())) })];
+  }));
 }
 
 /** Página inicial do cliente: cardápio digital com pedido para entrega, retirada ou mesa. */

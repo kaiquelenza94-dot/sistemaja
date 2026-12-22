@@ -6,7 +6,7 @@ import { foodAccess, one, tabTotals } from "@/lib/restaurante-dados";
 import { brl, dateTime } from "@/lib/format";
 import { svgDataUrl } from "@/lib/logo";
 import { pixCode } from "@/lib/pix";
-import { CHANNEL, ORDER_COLS, SOURCE, itemTitle, payName, qty, where, type Order, type OrderItem } from "@/lib/restaurante";
+import { CHANNEL, ORDER_COLS, SOURCE, itemLines, itemTitle, payName, qty, where, type Order, type OrderItem } from "@/lib/restaurante";
 import { systemUrl } from "@/lib/tenant";
 import PrintNow from "@/components/food/PrintNow";
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Imprimir" };
 /** Folhas de impressão, fora do painel: comanda do pedido, conta da mesa, QR codes das mesas e teste. */
 const Line = () => <div className="my-1.5 border-t border-dashed border-black" />;
 const Row = ({ l, v, b }: { l: string; v: string; b?: boolean }) => <div className={`flex justify-between ${b ? "text-[15px] font-bold" : ""}`}><span>{l}</span><span>{v}</span></div>;
-const Items = ({ items, prices }: { items: OrderItem[]; prices: boolean }) => <>{[...items].sort((a, b) => a.sort - b.sort).map((i) => <div key={i.id} className="mb-1"><div className="flex gap-2"><b className="text-[14px]">{qty(i.qty)}x</b><b className="flex-1 text-[14px]">{itemTitle(i)}</b>{prices && <span>{brl(i.total_cents)}</span>}</div>{i.options.map((o, k) => <p key={k} className="pl-6">+ {o.name}</p>)}{i.notes && <p className="pl-6 font-bold">** {i.notes}</p>}</div>)}</>;
+const Items = ({ items, prices }: { items: OrderItem[]; prices: boolean }) => <>{[...items].sort((a, b) => a.sort - b.sort).map((i) => <div key={i.id} className="mb-1"><div className="flex gap-2"><b className="text-[14px]">{qty(i.qty)}x</b><b className="flex-1 text-[14px]">{itemTitle(i)}</b>{prices && <span>{brl(i.total_cents)}</span>}</div>{itemLines(i).map((l, k) => <p key={k} className={`pl-6 ${l.startsWith("sem ") ? "font-bold uppercase" : ""}`}>{l}</p>)}{i.notes && <p className="pl-6 font-bold">** {i.notes}</p>}</div>)}</>;
 
 export default async function Imprimir({ params, searchParams }: PageProps<"/s/[slug]/imprimir">) {
   const { slug } = await params, sp = await searchParams;
@@ -38,7 +38,7 @@ export default async function Imprimir({ params, searchParams }: PageProps<"/s/[
     const id = one(sp.comanda);
     const [{ data: t }, { data: orders }, { data: pays }] = await Promise.all([
       supabase.from("food_tabs").select("number, name, people, service_pct, discount_cents, food_tables(name)").eq("system_id", s.id).eq("id", id).maybeSingle(),
-      supabase.from("food_orders").select("status, total_cents, food_order_items(id, name, size_name, flavors, options, qty, unit_cents, total_cents, notes, station, ready, sort)").eq("tab_id", id).order("created_at"),
+      supabase.from("food_orders").select("status, total_cents, food_order_items(id, name, size_name, flavors, options, removed, combo, qty, unit_cents, total_cents, notes, station, ready, sort)").eq("tab_id", id).order("created_at"),
       supabase.from("food_payments").select("amount_cents, refunded_at").eq("tab_id", id),
     ]);
     if (!t) notFound();
