@@ -119,7 +119,9 @@ export async function subscribePlan(_: SubState, form: FormData): Promise<SubSta
 
 export async function deleteSystem(form: FormData) {
   const { supabase } = await requireUser();
-  await supabase.from("systems").delete().eq("id", String(form.get("id")));
+  const { error } = await supabase.from("systems").delete().eq("id", String(form.get("id")));
+  // Clínica com prontuário não apaga: o banco protege os registros dos pacientes
+  if (error) redirect("/painel?erro=excluir");
   revalidatePath("/painel");
 }
 

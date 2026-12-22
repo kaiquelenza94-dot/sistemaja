@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
@@ -18,6 +19,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const base = await tenantBase(slug);
   const sp = await searchParams;
   if (isStudio(s.niche_slug)) redirect(`${base}/admin/alunos`);
+  if (isClinic(s.niche_slug)) redirect(`${base}/admin/pacientes`);
   if (isFood(s.niche_slug)) return <FoodCustomers slug={slug} sp={sp} />;
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const filtro = typeof sp.f === "string" ? sp.f : "";

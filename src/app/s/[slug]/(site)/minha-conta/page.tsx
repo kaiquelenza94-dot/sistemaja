@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
@@ -9,6 +10,7 @@ export default async function MinhaConta({ params, searchParams }: PageProps<"/s
   const base = await tenantBase(slug);
   const sp = await searchParams;
   const niche = (await getSystem(slug)).niche_slug;
+  if (isClinic(niche)) redirect(`${base}/consultas`);
   if (isFood(niche)) redirect(`${base}/meus-pedidos`);
   if (isStudio(niche)) redirect(sp.agendado ? `${base}/meus-agendamentos?agendado=1` : base || "/");
   if (typeof sp.plano === "string") redirect(`${base}/meu-plano?plano=${sp.plano}`);

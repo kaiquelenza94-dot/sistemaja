@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
@@ -36,6 +37,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  await clinicGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });

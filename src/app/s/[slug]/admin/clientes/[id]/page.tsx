@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, dateTime, todayBR } from "@/lib/format";
@@ -23,6 +24,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  if (isClinic(s.niche_slug)) redirect(`${base}/admin/pacientes`);
   if (isFood(s.niche_slug)) return <FoodCustomer slug={slug} id={id} sp={sp} />;
   const supabase = await createClient();
   if (isStudio(s.niche_slug)) {

@@ -1,3 +1,5 @@
+import { isClinic } from "@/lib/clinica";
+import ClinicTeam from "@/components/clinica/Team";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
@@ -10,6 +12,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Equipe({ params, searchParams }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
+  if (isClinic(s.niche_slug)) return <ClinicTeam slug={s.slug} sp={await searchParams} />;
   if (isFood(s.niche_slug)) return <FoodTeam slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();
   const base = await tenantBase((await params).slug);

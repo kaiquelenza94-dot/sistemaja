@@ -1,3 +1,4 @@
+import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { savePlan, deletePlan } from "@/lib/actions/admin";
@@ -10,6 +11,7 @@ const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 export default async function Planos({ params }: PageProps<"/s/[slug]/admin/planos">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  await clinicGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).eq("kind", "plano").order("sort").order("price_cents");

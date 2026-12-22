@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { isClinic } from "@/lib/clinica";
+import ClinicBook from "@/components/clinica/BookPage";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { isFood } from "@/lib/restaurante";
 import { createClient } from "@/lib/supabase/server";
@@ -9,6 +11,7 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  if (isClinic(s.niche_slug)) return <ClinicBook slug={slug} sp={sp} />;
   if (isFood(s.niche_slug)) redirect((await tenantBase(slug)) || "/");
   const base = await tenantBase(slug);
   const supabase = await createClient();

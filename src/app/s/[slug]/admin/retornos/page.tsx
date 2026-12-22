@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { isClinic } from "@/lib/clinica";
+import ClinicReturns from "@/components/clinica/Returns";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { loadReturns } from "@/lib/retornos";
@@ -7,9 +9,10 @@ import { waLink } from "@/lib/whatsapp";
 
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
-export default async function Retornos({ params }: PageProps<"/s/[slug]/admin/retornos">) {
+export default async function Retornos({ params, searchParams }: PageProps<"/s/[slug]/admin/retornos">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isClinic(s.niche_slug)) return <ClinicReturns slug={slug} sp={await searchParams} />;
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const rows = await loadReturns(supabase, s.id, 7);

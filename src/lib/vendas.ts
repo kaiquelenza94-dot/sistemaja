@@ -11,22 +11,25 @@ export const NICHE_FEATURES: Record<string, string[]> = {
     "Avaliação física com gráficos de evolução", "Funil de vendas e aula experimental pelo site", "Avisos prontos no WhatsApp para vencimento, atraso e aluno sumido", "Comissão dos professores, caixa e relatórios de inadimplência"],
   restaurante: ["Cardápio digital com fotos para lanche, pastel, pizza, açaí, doce ou marmita", "Pedido pelo link para entrega ou retirada, sem taxa de aplicativo", "Tem mesas? Comandas, pedido por QR code e o garçom no celular", "PDV, controle de caixa e impressão dos pedidos", "Painel da cozinha com tempo de cada pedido",
     "Entregas próprias com bairros, taxas e acerto do entregador", "Estoque de ingredientes, ficha técnica e lucro de cada produto", "Cupons, fidelidade, clientes e campanhas no WhatsApp", "Pix com QR code do valor certo e relatórios de vendas"],
+  clinica: ["Agenda médica por profissional, sala e unidade, com agendamento online", "Prontuário eletrônico com acesso só de quem atende e registro de cada abertura", "Receitas, pedidos de exame, atestados e anamnese prontos para imprimir", "Confirmação por link, lembretes prontos no WhatsApp e controle de retornos", "Odontograma para dentistas e teleconsulta para quem oferece",
+    "Contas a pagar e receber, convênios com guias e glosas, recibos e notas", "Acesso separado para quem atende, recepção e financeiro", "Área do paciente com consultas, documentos e exames", "Relatórios de atendimentos, faltas e tempo de espera"],
 };
 
 /** Tipos de negócio que o nicho atende, para quem compra se reconhecer. */
 const NICHE_FOR: Record<string, { lead: string; list: string[] }> = {
   salao: { lead: "Um sistema só, que serve para:", list: ["Salão de beleza", "Clínica de estética", "Manicure e pedicure", "Nail designer", "Sobrancelha e cílios", "Esmalteria"] },
   restaurante: { lead: "Serve para quem vende comida:", list: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"] },
+  clinica: { lead: "Um sistema só, que serve para:", list: ["Clínica médica", "Consultório", "Odontologia", "Psicologia", "Fisioterapia", "Nutrição", "Fonoaudiologia"] },
 };
 const key = (niche: string | null | undefined) => nicheKey(niche ?? "");
 export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.list ?? [];
 export const nicheForLead = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.lead ?? "";
 
 /** Emoji do nicho nos textos prontos e no app da equipe. */
-const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️" };
+const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️", clinica: "🩺" };
 export const nicheEmoji = (niche: string | null | undefined) => EMOJI[key(niche)] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */
-export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : `${name ?? "Meu negócio"} do Zé`;
+export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "clinica" ? "Clínica Vida Plena" : `${name ?? "Meu negócio"} do Zé`;
 
 export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[key(niche)] ?? BASE;

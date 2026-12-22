@@ -139,6 +139,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
         />
       )}
       {tips?.[0] && <div className="card brand-soft text-sm"><b>Dica do SistemaJá:</b> {tips[0].title}. <span className="text-slate-500">{tips[0].body}</span></div>}
+      {sp.erro === "excluir" && <div className="card border-red-200 bg-red-50 text-sm text-red-700">Esse sistema não pode ser apagado. Se for uma clínica com prontuários, a guarda deles é obrigatória: pause o site em vez de apagar.</div>}
       {sp.criado && (
         <div className="card border-green-200 bg-green-50 text-green-800">
           🎉 Seu sistema foi criado! Abra o painel dele para ajustar serviços, horários e preços, e depois divulgue o link.
