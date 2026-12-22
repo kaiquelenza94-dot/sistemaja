@@ -58,6 +58,10 @@ const GLYPHS: Record<string, Glyph[]> = {
     { body: '<path d="M6 18v12M12 13v22M36 13v22M42 18v12M12 24h24"/>' },
     { body: '<path d="M27 4L10 27h13l-2 17 17-24H25z"/>', fill: true },
   ],
+  restaurante: [
+    { body: '<path d="M14 5v12a5 5 0 0 0 10 0V5M19 5v38M35 43V27M35 27c-5 0-6-5-6-10 0-7 3-12 6-12z"/>' },
+    { body: '<path d="M6 13c11-7 25-7 36 0L24 43z"/><path d="M9.500 18.500c9-5 20-5 29 0"/><circle cx="20" cy="24" r="2.400"/><circle cx="28.500" cy="25" r="2.400"/><circle cx="24" cy="33" r="2.400"/>' },
+  ],
 };
 
 /** Paletas [cor principal escura, cor de destaque clara], escolhidas à mão por nicho. */
@@ -68,6 +72,7 @@ const PALETTES: Record<string, [string, string][]> = {
   petshop: [["#b8400c", "#ffd9b3"], ["#075985", "#bfe7fb"], ["#166534", "#c4f3d2"]],
   manicure: [["#a31458", "#fde0ee"], ["#5b21b6", "#ece4ff"], ["#8a3412", "#ffe7cf"]],
   personal: [["#14532d", "#bdf5cf"], ["#151922", "#ff8a2b"], ["#1e40af", "#c4dcff"]],
+  restaurante: [["#b91c1c", "#ffd9a8"], ["#1f1a17", "#f2a33a"], ["#14532d", "#f7e0a3"]],
 };
 
 function shade(hex: string, amt: number) {

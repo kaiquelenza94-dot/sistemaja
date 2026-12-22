@@ -2,6 +2,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import Logo from "@/components/Logo";
 
 /** Página de links (para a bio do Instagram e para mandar no WhatsApp). */
@@ -15,15 +16,15 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
     supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
   ]);
   const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
-  const studio = isStudio(s.niche_slug), cta = studio ? `${base}/experimental` : `${base}/agendar`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), cta = food ? base || "/" : studio ? `${base}/experimental` : `${base}/agendar`;
   const links: [string, string, boolean][] = [
-    [cta, studio ? "💪 Aula experimental" : "📅 Agendar horário", false],
+    [cta, food ? "🍽️ Ver cardápio e pedir" : studio ? "💪 Aula experimental" : "📅 Agendar horário", false],
     ...(studio ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),
     ...(plans ? [[`${base}/#planos`, studio ? "⭐ Planos" : "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
     ...(wa ? [[wa, "💬 Falar no WhatsApp", true] as [string, string, boolean]] : []),
     ...(s.instagram ? [[`https://instagram.com/${s.instagram}`, "📸 Instagram", true] as [string, string, boolean]] : []),
     ...(s.address ? [[`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`, "📍 Como chegar", true] as [string, string, boolean]] : []),
-    [`${base}/entrar`, studio ? "👤 App do aluno" : "👤 Minha área", false],
+    [`${base}/entrar`, food ? "🎁 Meus pedidos e selos" : studio ? "👤 App do aluno" : "👤 Minha área", false],
   ];
   return (
     <div className="mx-auto w-full max-w-md space-y-4 py-6 text-center">

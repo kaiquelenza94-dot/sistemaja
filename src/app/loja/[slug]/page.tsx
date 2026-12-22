@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
-import { featuresFor } from "@/lib/vendas";
+import { featuresFor, nicheFor } from "@/lib/vendas";
 import { waLink } from "@/lib/whatsapp";
 import Logo from "@/components/Logo";
 
@@ -39,7 +39,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
       <section className="vitrine-hero rounded-[2rem] px-6 py-14 sm:px-12">
         <p className="brand-text text-sm font-semibold uppercase tracking-widest">Sistemas de gestão com a sua cara</p>
         <h1 className="font-display text-gradient mt-3 max-w-3xl text-4xl font-bold leading-tight sm:text-6xl">{site.tagline || "O sistema certo para o seu negócio crescer."}</h1>
-        <p className="mt-5 max-w-2xl text-slate-300">Agenda online, site próprio para os seus clientes, caixa, comissões e relatórios. Você assina, recebe o acesso na hora e começa a usar no mesmo dia.</p>
+        <p className="mt-5 max-w-2xl text-slate-300">Sistema completo com site próprio para os seus clientes, caixa, equipe e relatórios. Você assina, recebe o acesso na hora e começa a usar no mesmo dia.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#sistemas" className="btn">Ver os sistemas</a>
           {wa && <a href={wa} target="_blank" className="btn-outline">Tirar dúvidas</a>}
@@ -57,6 +57,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
                   <div className="flex items-center gap-3"><Logo url={o.logo_url} svg={o.logo_svg} name={o.name} size={44} />
                     <div><b className="text-lg">{o.name}</b><p className="text-sm text-slate-500">{n?.icon} {n?.name}</p></div></div>
                   {o.tagline && <p className="text-sm text-slate-300">{o.tagline}</p>}
+                  {nicheFor(o.niche_slug).length > 0 && <p className="text-sm text-slate-500">Para {nicheFor(o.niche_slug).join(", ").toLowerCase()}.</p>}
                   <ul className="flex-1 space-y-2 text-sm text-slate-300">
                     {featuresFor(o.niche_slug).slice(0, 5).map((t) => <li key={t} className="flex gap-2"><span className="brand-text">✓</span>{t}</li>)}
                   </ul>

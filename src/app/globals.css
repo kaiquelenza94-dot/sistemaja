@@ -18,6 +18,8 @@ body {
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50;
   }
+  /* Conteúdo largo não empurra a coluna para fora da tela do celular */
+  .grid > * { min-width: 0; }
   .btn-danger {
     @apply inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50;
   }
@@ -75,6 +77,10 @@ body {
 .tema-escuro thead { background: #101830 !important; }
 .tema-escuro .bg-green-50 { background-color: #12301f; }
 .tema-escuro .text-green-800 { color: #86efac; }
+/* Vermelho e amarelo legíveis no fundo escuro; os selos (bg-*-100) continuam claros com texto escuro */
+.tema-escuro .btn-danger, .tema-escuro .text-red-500, .tema-escuro .text-red-600:not(.bg-red-100), .tema-escuro .bg-red-50.text-red-700 { color: #f87171; }
+.tema-escuro .bg-red-50, .tema-escuro .btn-danger:hover { background-color: #3b1620; }
+.tema-escuro .text-amber-600:not(.bg-amber-100) { color: #fbbf24; }
 .tema-escuro .border-green-200 { border-color: #1f5a37; }
 .tema-escuro .hover\:border-slate-400:hover { border-color: var(--brand-d); }
 
@@ -158,6 +164,9 @@ body {
   font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em;
   background: linear-gradient(120deg, #fff 35%, color-mix(in srgb, var(--brand-d) 85%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.tema-escuro .tema-claro svg text.fill-white { fill: #0f172a; }
+/* Emoji dentro de título em degradê: sem isto vira uma silhueta */
+.emo { background: none; color: #fff; }
 .tema-escuro a.card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .tema-escuro a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand-d) 55%, transparent); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--brand-d) 70%, transparent); }
 .tema-escuro .card .text-3xl.font-bold, .tema-escuro .card .text-2xl.font-bold { letter-spacing: -0.02em; }
@@ -168,6 +177,9 @@ body {
 .tema-escuro .tema-claro.fixed, .tema-escuro .tema-claro .shell-bg {
   background: radial-gradient(900px 420px at 88% -8%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 70%), #f4f6fb;
 }
+.tema-escuro .tema-claro .btn-danger, .tema-escuro .tema-claro .text-red-500, .tema-escuro .tema-claro .text-red-600:not(.bg-red-100), .tema-escuro .tema-claro .bg-red-50.text-red-700 { color: #dc2626; }
+.tema-escuro .tema-claro .bg-red-50, .tema-escuro .tema-claro .btn-danger:hover { background-color: #fef2f2; }
+.tema-escuro .tema-claro .text-amber-600:not(.bg-amber-100) { color: #b45309; }
 .tema-escuro .tema-claro .bg-slate-50 { background-color: transparent; }
 .tema-escuro .tema-claro .card, .tema-escuro .tema-claro .bg-white, .tema-escuro .tema-claro aside.bg-white {
   background-image: none; background-color: #fff; border-color: #e2e8f0; box-shadow: 0 1px 3px rgba(15,23,42,.06);

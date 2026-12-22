@@ -1,12 +1,13 @@
 "use client";
 import { useActionState } from "react";
 import { signupFromLink, type SignupState } from "@/lib/actions/venda";
+import MenuKind from "@/components/food/MenuKind";
 import CopyButton from "@/components/CopyButton";
 
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** Cadastro pelo link de venda: dados → pagamento (pendente) → usuário e senha na tela. */
-export default function SignupForm({ product, trialDays, label }: { product: string; trialDays: number; label: string }) {
+export default function SignupForm({ product, trialDays, label, food }: { product: string; trialDays: number; label: string; food?: boolean }) {
   const [state, act, pending] = useActionState<SignupState, FormData>(signupFromLink, {});
   const steps = ["Seus dados", "Pagamento", "Acesso liberado"];
   const step = state.done ? 3 : 1;
@@ -37,6 +38,7 @@ export default function SignupForm({ product, trialDays, label }: { product: str
             <div><label className="label">E-mail (vira seu usuário)</label><input name="email" type="email" required className="input" /></div>
             <div><label className="label">WhatsApp</label><input name="phone" required className="input" placeholder="(11) 99999-9999" /></div>
           </div>
+          {food && <MenuKind />}
           <div className="rounded-xl border border-dashed border-amber-500/50 p-3 text-xs text-amber-300">
             {trialDays ? `${trialDays} dias grátis, sem cartão agora. ` : ""}O pagamento online (Pix e cartão) entra em breve.
           </div>

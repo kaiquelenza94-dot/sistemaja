@@ -162,9 +162,9 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                       {a.client_confirmed_at && <input type="hidden" name="undo" value="1" />}
                       <button className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">{a.client_confirmed_at ? "Desfazer confirmação" : "Cliente confirmou ✓"}</button>
                     </form>
-                    <details className="relative">
-                      <summary className="cursor-pointer list-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">Remarcar</summary>
-                      <form action={adminReschedule} className="card absolute right-0 z-10 mt-2 w-72 space-y-2 p-3">
+                    <details className="open:w-full">
+                      <summary className="w-fit cursor-pointer list-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">Remarcar</summary>
+                      <form action={adminReschedule} className="card mt-2 max-w-sm space-y-2 p-3">
                         <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><input type="hidden" name="back" value={here} />
                         <div className="grid grid-cols-2 gap-2">
                           <input type="date" name="date" defaultValue={date} className="input py-1.5" required />

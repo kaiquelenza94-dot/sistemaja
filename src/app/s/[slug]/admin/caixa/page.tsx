@@ -1,4 +1,6 @@
 import { getSystem } from "@/lib/tenant";
+import { isFood } from "@/lib/restaurante";
+import CashScreen from "@/components/food/CashScreen";
 import { createClient } from "@/lib/supabase/server";
 import { brl, todayBR } from "@/lib/format";
 import { period } from "@/lib/period";
@@ -9,6 +11,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 export default async function Caixa({ params, searchParams }: PageProps<"/s/[slug]/admin/caixa">) {
   const s = await getSystem((await params).slug);
   const sp = await searchParams;
+  if (isFood(s.niche_slug)) return <CashScreen slug={s.slug} area="admin" sp={sp} />;
   const { de, ate, today } = period(sp, todayBR());
   const supabase = await createClient();
   const [{ data: entries }, { data: products }, { data: pros }] = await Promise.all([

@@ -1,9 +1,11 @@
+import { nicheEmoji } from "@/lib/vendas";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { tenantBase } from "@/lib/tenant";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import { checkoutAppointment, setAppointmentStatus, saveBlock } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
-import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { currentPro } from "@/lib/pro";
 
 const ST: Record<string, [string, string]> = {
@@ -17,6 +19,10 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   const base = await tenantBase(slug);
   const { s, supabase, pro } = await currentPro(slug);
   if (!pro) return null;
+  if (isFood(s.niche_slug)) {
+    const { data: st } = await supabase.from("food_staff").select("job").eq("professional_id", pro.id).maybeSingle();
+    redirect(`${base}/pro/${{ cozinha: "cozinha", caixa: "pdv", entregador: "entregas" }[st?.job as string] ?? "mesas"}`);
+  }
   const date = typeof sp.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.dia) ? sp.dia : todayBR();
   const start = new Date(`${date}T00:00:00-03:00`), end = new Date(start.getTime() + 86400000);
   const prev = new Date(start.getTime() - 43200000).toLocaleDateString("en-CA", { timeZone: TZ });
@@ -30,7 +36,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   return (
     <div className="space-y-5">
       <div className="hero-grad rounded-3xl border border-slate-200 p-6">
-        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.split(" ")[0]}! {isStudio(s.niche_slug) ? "💪" : "✂️"}</h2>
+        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.replace(/^Dra?\.?\s+/i, "").split(" ")[0]}! {nicheEmoji(s.niche_slug)}</h2>
         <p className="mt-1 text-slate-600">{list.length} {list.length === 1 ? "atendimento" : "atendimentos"} no dia · {done.length} feitos · {brl(billed)} faturados · comissão {brl(Math.round(billed * Number(pro.commission_pct) / 100))}</p>
       </div>
       <div className="card flex items-center justify-between py-3">

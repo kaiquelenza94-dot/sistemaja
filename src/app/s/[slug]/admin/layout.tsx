@@ -3,9 +3,11 @@ import { cookies } from "next/headers";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
+import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { hasHealthRecord } from "@/lib/estetica";
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/s/[slug]/admin">) {
@@ -22,8 +24,30 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
-  const studio = isStudio(s.niche_slug);
-  const items = studio ? [
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const { count: newOrders } = food ? await supabase.from("food_orders").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("status", "new") : { count: 0 };
+  const items = food ? [
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
+    { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
+    { href: `${a}/pedidos`, label: "Pedidos", icon: "bag", group: "Operação" },
+    { href: `${a}/pdv`, label: "PDV (vender)", icon: "receipt", group: "Operação" },
+    { href: `${a}/mesas`, label: "Mesas e comandas", icon: "table", group: "Operação" },
+    { href: `${a}/cozinha`, label: "Painel da cozinha", icon: "flame", group: "Operação" },
+    { href: `${a}/entregas`, label: "Entregas", icon: "bike", group: "Operação" },
+    { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
+    { href: `${a}/cardapio`, label: "Cardápio", icon: "menubook", group: "Cadastros" },
+    { href: `${a}/estoque`, label: "Estoque e ingredientes", icon: "box", group: "Cadastros" },
+    { href: `${a}/equipe`, label: "Garçons e equipe", icon: "equipe", group: "Cadastros" },
+    { href: `${a}/canais`, label: "Vendas por canal", icon: "chart", group: "Vendas" },
+    { href: `${a}/cupons`, label: "Cupons e fidelidade", icon: "gift", group: "Vendas" },
+    { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Vendas" },
+    { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Vendas" },
+    { href: `${a}/avisos`, label: "Avisos", icon: "bell", group: "Vendas" },
+    { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
+    { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
+    { href: `${a}/integracoes`, label: "Pagamentos e apps", icon: "card", group: "Sistema" },
+    { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
+  ] : studio ? [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
     { href: `${a}/aulas`, label: "Agenda de aulas", icon: "agenda", group: "Operação" },
@@ -77,19 +101,20 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
-      bottomNav={studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      bottomNav={food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      tip={{ title: studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
+      tip={{ title: food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
       search={studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
-      bell={{ href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
+      bell={food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
       userName={user.email?.split("@")[0] ?? "Admin"}
       userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : "Administrador"}
     >
       {user.user_metadata?.must_change_password && (
         <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>
       )}
+      {food && <OrderAlert systemId={s.id} root={a} />}
       {children}
     </AdminShell>
   );

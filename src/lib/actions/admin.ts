@@ -213,10 +213,14 @@ export async function checkoutAppointment(form: FormData) {
   await supabase.from("appointments").update({ status: "done", paid_cents: paid, payment_method: m }).eq("id", id).eq("system_id", systemId);
   if (paid > 0 && m !== "plano") {
     const who = (a.profiles as unknown as { full_name: string | null } | null)?.full_name || a.walk_in_name || "Cliente";
-    await supabase.from("cash_entries").upsert({
+    const entry = {
       system_id: systemId, kind: "in", amount_cents: paid, method: m, description: `${svc?.name ?? "Atendimento"} · ${who}`,
       appointment_id: id, professional_id: a.professional_id, created_by: user.id,
-    }, { onConflict: "appointment_id" });
+    };
+    // O índice único do atendimento é parcial, então não dá para usar upsert: insere e, se já existir, atualiza.
+    const { error } = await supabase.from("cash_entries").insert(entry);
+    if (error?.code === "23505") await supabase.from("cash_entries").update(entry).eq("appointment_id", id).eq("system_id", systemId);
+    else if (error) throw new Error("Não foi possível lançar o valor no caixa.");
   }
   refresh();
 }

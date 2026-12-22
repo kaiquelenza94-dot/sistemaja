@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createOnePayment, AsaasError } from "@/lib/asaas";
+import { date, dec, done, friendly, int, opt, str } from "@/lib/form";
 import { parseMoney } from "@/lib/format";
-import { DEFAULT_SETTINGS, MEASURES, SOURCES, STAGES, isDate, lateAmount } from "@/lib/estudio";
+import { DEFAULT_SETTINGS, MEASURES, SOURCES, STAGES, lateAmount } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 
 /** Só confere o acesso; as regras das tabelas (RLS) e das funções do banco também protegem. */
@@ -18,25 +19,6 @@ async function staff(form: FormData, ownerOnly = false) {
   if (role !== "admin" && (ownerOnly || role !== "staff")) throw new Error("Sem permissão");
   return { supabase, user, systemId };
 }
-const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const opt = (f: FormData, k: string, max = 200) => str(f, k).slice(0, max) || null;
-const date = (f: FormData, k: string) => (isDate(str(f, k)) ? str(f, k) : null);
-const dec = (f: FormData, k: string) => { const n = Number(str(f, k).replace(",", ".")); return str(f, k) && Number.isFinite(n) ? n : null; };
-const int = (f: FormData, k: string, min: number, max: number, def: number) => { const n = Math.trunc(Number(str(f, k))); return str(f, k) && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def; };
-
-/** Volta para a tela com a mensagem de sucesso ou de erro. */
-function done(form: FormData, error?: { message: string } | null, ok?: string): never {
-  revalidatePath("/s/[slug]", "layout");
-  const b = str(form, "back");
-  const to = b.startsWith("/") && !b.startsWith("//") ? b : "/";
-  const u = new URL(to, "http://x");
-  u.searchParams.delete("ok"); u.searchParams.delete("erro");
-  if (error) u.searchParams.set("erro", friendly(error.message)); else if (ok) u.searchParams.set("ok", ok);
-  redirect(u.pathname + u.search);
-}
-/** Mensagens das nossas funções já vêm em português; erros internos do banco viram um texto simples. */
-const friendly = (m: string) => (/violates|syntax|column|relation|invalid input|permission denied|JWT|schema/i.test(m) ? "Não foi possível salvar. Confira os dados e tente de novo." : m.slice(0, 160));
-
 /* ---------- Alunos ---------- */
 
 export async function saveStudent(form: FormData) {

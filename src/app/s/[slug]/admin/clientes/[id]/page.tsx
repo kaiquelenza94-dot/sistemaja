@@ -5,9 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { brl, dateTime, todayBR } from "@/lib/format";
 import { saveClientNotes } from "@/lib/actions/admin";
 import { saveAnamnesis, saveProcedure, deleteProcedure, deletePhoto, sellSessions, consumeSession } from "@/lib/actions/estetica";
-import { anamnesisTemplate, alerts } from "@/lib/estetica";
+import { hasHealthRecord, anamnesisTemplate, alerts } from "@/lib/estetica";
 import { waLink, PAY_METHODS } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import { FoodCustomer } from "@/components/food/FoodCustomers";
 import ConfirmButton from "@/components/ConfirmButton";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -20,6 +22,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  if (isFood(s.niche_slug)) return <FoodCustomer slug={slug} id={id} sp={sp} />;
   const supabase = await createClient();
   if (isStudio(s.niche_slug)) {
     const { data: st } = await supabase.from("students").select("id").eq("system_id", s.id).eq("user_id", id).maybeSingle();
@@ -50,15 +53,16 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const answers = (anam?.answers ?? {}) as Record<string, string>;
   const warn = alerts(qs, answers);
   const here = `${base}/admin/clientes/${id}`;
-  const tab = typeof sp.aba === "string" ? sp.aba : "resumo";
-  const openSessions = (sessions ?? []).filter((x) => x.used < x.total);
+    const openSessions = (sessions ?? []).filter((x) => x.used < x.total);
 
   const signed = photos?.length
     ? (await supabase.storage.from("fotos-clientes").createSignedUrls(photos.map((f) => f.path), 3600)).data ?? []
     : [];
   const urlOf = (path: string) => signed.find((x) => x.path === path)?.signedUrl ?? undefined;
 
-  const TABS: [string, string][] = [["resumo", "Resumo"], ["anamnese", "Anamnese"], ["procedimentos", "Procedimentos"], ["fotos", "Antes e depois"], ["sessoes", "Sessões"]];
+  const health = hasHealthRecord(s.niche_slug);
+  const TABS: [string, string][] = [["resumo", "Resumo"], ...(health ? [["anamnese", "Anamnese"], ["procedimentos", "Procedimentos"], ["fotos", "Antes e depois"]] as [string, string][] : []), ["sessoes", health ? "Sessões" : "Pacotes"]];
+  const tab = TABS.find(([k]) => k === sp.aba)?.[0] ?? "resumo";
   const hid = (<><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="client_id" value={id} /></>);
 
   return (
@@ -95,7 +99,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <form action={saveClientNotes} className="card space-y-2">
             <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="user_id" value={id} />
             <h2 className="font-bold">Anotações internas</h2>
-            <p className="text-xs text-slate-400">Só a equipe vê. Ex.: preferências, fórmula da coloração, tipo de corte.</p>
+            <p className="text-xs text-slate-400">Só a equipe vê. Ex.: preferências, cuidados e o que foi combinado.</p>
             <textarea name="notes" defaultValue={m.notes ?? ""} rows={4} className="input" />
             <button className="btn">Salvar anotações</button>
           </form>

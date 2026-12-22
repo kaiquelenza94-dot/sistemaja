@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { saveSystemSocial } from "@/lib/actions/divulgacao";
 import { svgDataUrl } from "@/lib/logo";
 import { isStudio } from "@/lib/estudio";
+import { nicheEmoji } from "@/lib/vendas";
+import { isFood } from "@/lib/restaurante";
 import CopyButton from "@/components/CopyButton";
 
 /** Tudo que o estabelecimento precisa para divulgar: site, página de links, QR code e textos prontos. */
@@ -13,24 +15,30 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), cta = `${site}/${studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), cta = food ? site : `${site}/${studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
-  const textos = studio ? [
+  const textos = food ? [
+    ["Bio do Instagram", `🍽️ ${s.tagline || s.name}\n🛵 Peça direto com a gente, sem app\nCardápio e pedido 👇\n${links}`],
+    ["Status do WhatsApp", `Já estamos aceitando pedidos! Veja o cardápio com fotos e peça em 1 minuto: ${cta}`],
+    ["Resposta automática do WhatsApp", `Oi! Obrigado por chamar a ${s.name} 😊 Para agilizar, faça o pedido pelo nosso cardápio: ${cta}`],
+    ["Para quem pede pelo aplicativo", `Peça direto com a ${s.name} e junte selos que viram desconto. O cardápio é o mesmo e o pedido vem direto para a nossa cozinha: ${cta}`],
+    ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Peça aqui: ${cta}`]] : []),
+  ] : studio ? [
     ["Bio do Instagram", `💪 ${s.tagline || s.name}\n📲 Treino, aulas e evolução no app\nAula experimental 👇\n${links}`],
     ["Status do WhatsApp", `Vagas abertas na ${s.name}! Peça a sua aula experimental em 1 minuto: ${cta}`],
     ["Para ex-alunos", `Oi! A ${s.name} está de cara nova: agora você tem treino, avaliação física e reserva de aulas no celular. Que tal voltar com uma aula por nossa conta? ${cta}`],
     ["Para os alunos indicarem", `Treino na ${s.name} e estou gostando muito! Marca uma aula experimental e vem comigo: ${cta}`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Comece por aqui: ${cta}`]] : []),
   ] : [
-    ["Bio do Instagram", `✂️ ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
+    ["Bio do Instagram", `${nicheEmoji(s.niche_slug)} ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
     ["Status do WhatsApp", `Agenda aberta na ${s.name}! Escolha o seu horário em 1 minuto: ${site}/agendar`],
-    ["Para clientes antigas", `Oi! Agora a ${s.name} tem agendamento online: você escolhe o dia, o horário e o profissional, e recebe a confirmação no WhatsApp. ${site}/agendar`],
+    ["Para quem já é cliente", `Oi! Agora a ${s.name} tem agendamento online: você escolhe o dia, o horário e o profissional, e recebe a confirmação no WhatsApp. ${site}/agendar`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Agende: ${site}/agendar`]] : []),
   ];
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        {[["Seu site", site, studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+        {[["Seu site", site, food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
           <div key={t} className="card space-y-2">
             <h2 className="font-bold">{t}</h2>
             <p className="text-sm text-slate-500">{d}</p>
@@ -44,10 +52,10 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
       </div>
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="card space-y-2 text-center">
-          <h2 className="font-bold">QR code para o balcão</h2>
+          <h2 className="font-bold">{food ? "QR code do cardápio" : "QR code para o balcão"}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={svgDataUrl(qr)} alt={studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
-          <p className="text-xs text-slate-500">{studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no espelho ou no caixa. Leva direto para o agendamento."}</p>
+          <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
+          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
           <a href={svgDataUrl(qr)} download={`qrcode-${s.slug}.svg`} className="btn-outline px-3 py-1.5 text-xs">Baixar QR code</a>
         </div>
         <div className="card space-y-3">

@@ -18,7 +18,7 @@ export default async function Pacotes({ params }: PageProps<"/s/[slug]/admin/pac
     <form action={savePackage} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />
       {p && <input type="hidden" name="id" value={p.id} />}
-      <div><label className="label">Nome do pacote</label><input name="name" defaultValue={p?.name} required placeholder="Ex.: Pacote 4 cortes" className="input" /></div>
+      <div><label className="label">Nome do pacote</label><input name="name" defaultValue={p?.name} required placeholder="Ex.: Pacote 4 atendimentos" className="input" /></div>
       <div>
         <label className="label">Para quem?</label>
         <select name="client_id" defaultValue={p?.client_id ?? ""} className="input">

@@ -40,7 +40,7 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
 
       <div className="card p-0">
         <div className="flex items-center justify-between p-5 pb-3"><h3 className="font-bold">Assinantes da plataforma</h3><Link href="/admin/assinantes/novo" className="btn px-3 py-1.5 text-xs">+ Cadastrar assinante</Link></div>
-        <div className="-mb-40 overflow-x-auto pb-40">
+        <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Nome</th><th className="p-3">E-mail</th><th className="p-3">Plano</th><th className="p-3">Status</th><th className="p-3">Expira em</th><th className="p-3">Sistemas</th><th className="p-3">Clientes</th><th className="p-3">Vende/mês</th><th className="p-3">Ações</th></tr></thead>
             <tbody>
@@ -62,7 +62,7 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
                       <div className="flex flex-wrap items-center gap-2">
                         <details className="relative inline-block">
                           <summary className="btn-outline cursor-pointer list-none px-3 py-1.5 text-xs">Editar</summary>
-                          <div className="card absolute right-0 z-20 mt-2 w-72 space-y-3">
+                          <div className="card mt-2 w-72 space-y-3">
                             <form action={setSubscriberPlan} className="space-y-2">
                               <input type="hidden" name="id" value={s.id} />
                               <label className="label">Plano</label>

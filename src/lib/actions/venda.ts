@@ -1,5 +1,6 @@
 "use server";
 
+import { isMenuKind } from "@/lib/restaurante";
 import { randomBytes, randomInt } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -125,13 +126,15 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
   }
 
   const slug = await uniqueSystemSlug(admin, business);
-  const { error: sErr } = await admin.rpc("create_client_system", {
+  const { data: sid, error: sErr } = await admin.rpc("create_client_system", {
     p_product: product.id, p_user: created.user.id, p_name: business, p_slug: slug, p_phone: phone,
   });
   if (sErr) {
     await admin.auth.admin.deleteUser(created.user.id);
     return { error: sErr.message.includes("LIMITE_CLIENTES") ? "As vagas deste sistema estão esgotadas no momento. Avise quem te mandou o link." : "Não consegui montar o sistema. Tente de novo." };
   }
+  const kind = form.get("menu_kind");
+  if (isMenuKind(kind) && kind !== "lanches") await admin.rpc("food_sample_menu", { p_system: sid, p_kind: kind }); // se falhar, fica o cardápio padrão
   // Pagamento: o gateway (Asaas, Stripe ou Mercado Pago) e o split ainda vão ser escolhidos.
   // Com teste grátis o cliente entra direto; sem teste o sistema fica "aguardando pagamento".
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;

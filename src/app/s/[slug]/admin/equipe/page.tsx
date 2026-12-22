@@ -2,12 +2,15 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodTeam from "@/components/food/FoodTeam";
 import { saveClassPay } from "@/lib/actions/estudio";
 import { WEEKDAYS, todayBR, TZ, time } from "@/lib/format";
 import ConfirmButton from "@/components/ConfirmButton";
 
-export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equipe">) {
+export default async function Equipe({ params, searchParams }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
+  if (isFood(s.niche_slug)) return <FoodTeam slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();
   const base = await tenantBase((await params).slug);
   const [{ data: pros }, { data: hours }, { data: blocks }, { data: members }] = await Promise.all([
@@ -104,11 +107,11 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
         {WEEKDAYS.map((d, wd) => {
           const h = byDay.get(wd);
           return (
-            <div key={wd} className="flex items-center gap-3 text-sm">
-              <label className="flex w-28 items-center gap-2"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
-              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-32" />
+            <div key={wd} className="flex items-center gap-2 text-sm sm:gap-3">
+              <label className="flex w-20 shrink-0 sm:w-28 items-center gap-2"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
+              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-28 min-w-0" />
               <span>às</span>
-              <input type="time" name={`closes_${wd}`} defaultValue={h?.closes.slice(0, 5) ?? "18:00"} className="input w-32" />
+              <input type="time" name={`closes_${wd}`} defaultValue={h?.closes.slice(0, 5) ?? "18:00"} className="input w-28 min-w-0" />
             </div>
           );
         })}

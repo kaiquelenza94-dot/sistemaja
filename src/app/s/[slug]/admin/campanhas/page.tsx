@@ -7,6 +7,7 @@ import { AUDIENCES, audienceLabel, fillMessage } from "@/lib/estetica";
 import { loadReturns } from "@/lib/retornos";
 import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { allRows, loadStudents } from "@/lib/estudio-dados";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -23,6 +24,12 @@ const MODELOS_ESTUDIO = [
   { title: "Volte a treinar", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não aparece na {salao} 💪 Volte esta semana e ganhe {desconto} de desconto. Cupom: {cupom}." },
   { title: "Indique um amigo", audience: "todos", discount_pct: 20, coupon: "AMIGO", message: "{nome}, traga um amigo para a {salao}! Quando ele se matricular, você ganha {desconto} de desconto na mensalidade. Cupom: {cupom}." },
 ];
+const MODELOS_FOOD = [
+  { title: "Volta pra gente", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não pede na {salao} 😋 Separamos {desconto} de desconto para hoje. É só usar o cupom {cupom} no nosso cardápio:" },
+  { title: "Terça em dobro", audience: "todos", discount_pct: 20, coupon: "TERCA20", message: "{nome}, terça é dia de {salao}! Hoje tem {desconto} de desconto com o cupom {cupom}. Peça direto por aqui:" },
+  { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 A {salao} te dá {desconto} de desconto para comemorar. Cupom {cupom}:" },
+];
+const FOOD_PUBLICO: [string, string][] = [["todos", "Todos os clientes"], ["sumidos", "Sem pedir há 30+ dias"], ["aniversariantes", "Aniversariantes do mês"]];
 const ESTUDIO_PUBLICO: [string, string][] = [["todos", "Todos os alunos"], ["aniversariantes", "Aniversariantes do mês"], ["sumidos", "Sem treinar há 15+ dias"]];
 
 export default async function Campanhas({ params, searchParams }: PageProps<"/s/[slug]/admin/campanhas">) {
@@ -34,7 +41,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
   const camps = (data ?? []) as Camp[];
   const sel = camps.find((c) => c.id === sp.c);
-  const studio = isStudio(s.niche_slug), modelos = studio ? MODELOS_ESTUDIO : MODELOS, publicos = studio ? ESTUDIO_PUBLICO : AUDIENCES;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), modelos = food ? MODELOS_FOOD : studio ? MODELOS_ESTUDIO : MODELOS, publicos = food ? FOOD_PUBLICO : studio ? ESTUDIO_PUBLICO : AUDIENCES;
   const publico = (k: string) => publicos.find(([x]) => x === k)?.[1] ?? audienceLabel(k);
   const modelo = typeof sp.modelo === "string" ? modelos[Number(sp.modelo)] : undefined;
   const today = todayBR();
@@ -47,6 +54,10 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
       sel.audience === "sumidos" ? allRows<{ student_id: string }>((x, y) => supabase.from("checkins").select("student_id").eq("system_id", s.id).eq("allowed", true).gte("at", cut).order("id").range(x, y)) : []]);
     const seen = new Set(recent.map((r) => r.student_id));
     audience = students.filter((x) => (sel.audience === "aniversariantes" ? x.birthday?.slice(5, 7) === today.slice(5, 7) : sel.audience === "sumidos" ? !seen.has(x.id) && x.created_at < cut : true));
+  } else if (sel && food) {
+    const cut = new Date(new Date(`${today}T00:00:00-03:00`).getTime() - 30 * 86400000).toISOString();
+    const all = await allRows<{ id: string; name: string; phone: string | null; birthday: string | null; last_order_at: string | null }>((x, y) => supabase.from("food_customers").select("id, name, phone, birthday, last_order_at").eq("system_id", s.id).order("name").order("id").range(x, y));
+    audience = all.filter((x) => (sel.audience === "aniversariantes" ? x.birthday?.slice(5, 7) === today.slice(5, 7) : sel.audience === "sumidos" ? !!x.last_order_at && x.last_order_at < cut : true));
   } else if (sel) {
     const { data: members } = await supabase.from("system_members").select("user_id, profiles(full_name, phone, birthday)").eq("system_id", s.id).eq("role", "client").limit(2000);
     const all = (members ?? []).map((m) => {
@@ -86,7 +97,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
         <div><label className="label">Início</label><input type="date" name="starts_on" defaultValue={c?.starts_on ?? today} className="input" /></div>
         <div><label className="label">Fim</label><input type="date" name="ends_on" defaultValue={c?.ends_on ?? ""} className="input" /></div>
       </div>
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_on_site" defaultChecked={c?.show_on_site} /> Mostrar como promoção no site</label>
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="show_on_site" defaultChecked={c?.show_on_site} /> Mostrar como promoção no site{food && ". O cupom já vale no cardápio"}</label>
       <div className="flex items-center justify-end gap-2">
         <select name="active" defaultValue={c?.active === false ? "off" : "on"} className="input w-36"><option value="on">Ativa</option><option value="off">Pausada</option></select>
         <button className="btn">{c?.id ? "Salvar" : "Criar campanha"}</button>

@@ -5,6 +5,8 @@ import { brl, dateTime } from "@/lib/format";
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { HistoryRow, LoyaltyCard, UpcomingRow } from "@/components/MemberBits";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodHome from "@/components/food/FoodHome";
 import { currentStudent } from "@/lib/aluno";
 import NoStudent from "@/components/estudio/NoStudent";
 import StudentHome from "@/components/estudio/StudentHome";
@@ -13,12 +15,13 @@ import TrialForm from "@/components/estudio/TrialForm";
 import Vitrine, { ServicesSection, PlansSection } from "./Vitrine";
 import PromoStrip from "./PromoStrip";
 
-export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
+export default async function TenantHome({ params, searchParams }: PageProps<"/s/[slug]">) {
   const { slug } = await params;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();
+  if (isFood(s.niche_slug)) { const { repetir } = await searchParams; return <FoodHome supabase={supabase} s={s} base={base} user={user} repeat={typeof repetir === "string" ? repetir : undefined} />; }
   const [{ data: services }, { data: plans }] = await Promise.all([
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
@@ -56,7 +59,7 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
       {m ? (
         <>
           <section className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7">
-            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Olá, {first}! 👋</h2>
+            <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">Olá, {first}! <span className="emo">👋</span></h2>
             <p className="mt-2 max-w-md text-slate-600">
               {next ? `Seu próximo horário: ${next.services?.name}, ${dateTime(next.starts_at)}.` : "Você não tem horários marcados. Que tal agendar o próximo?"}
             </p>

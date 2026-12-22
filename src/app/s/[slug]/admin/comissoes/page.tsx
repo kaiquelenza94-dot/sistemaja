@@ -1,7 +1,9 @@
-import { getSystem } from "@/lib/tenant";
+import { redirect } from "next/navigation";
+import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { loadTeacherPay } from "@/lib/estudio-dados";
 import { period } from "@/lib/period";
 
@@ -9,6 +11,7 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
   const s = await getSystem((await params).slug);
   const sp = await searchParams;
   const { de, ate, startIso, endIso, today } = period(sp);
+  if (isFood(s.niche_slug)) redirect(`${await tenantBase(s.slug)}/admin/equipe`);
   const supabase = await createClient();
   const [{ data: pros }, { data: appts }, { data: sales }] = await Promise.all([
     supabase.from("professionals").select("*").eq("system_id", s.id).order("name"),

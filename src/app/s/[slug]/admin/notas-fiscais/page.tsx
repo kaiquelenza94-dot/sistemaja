@@ -43,6 +43,7 @@ export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admi
           <div><label className="label">Código do serviço (LC 116)</label>
             <select name="service_code" defaultValue={fiscal?.service_code ?? ""} className="input">
               <option value="">—</option>
+              <option value="05.08">05.08 · Banho e tosa, cuidados com animais</option>
               <option value="06.01">06.01 · Barbearia, cabeleireiros, manicure, pedicure</option>
               <option value="06.02">06.02 · Esteticistas, tratamento de pele, depilação</option>
               <option value="06.04">06.04 · Ginástica, dança, esportes, natação, artes marciais</option>

@@ -41,6 +41,11 @@ const ICONS: Record<string, string> = {
   ruler: "M3 17L17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2",
   funnel: "M3 4h18l-7 9v6l-4 2v-8z",
   play: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 8l6 4-6 4z",
+  bag: "M6 7h12l1.5 14h-15zM9 10V6a3 3 0 0 1 6 0v4",
+  table: "M3 9h18M5 9l-1 11M19 9l1 11M7 14h10M12 9v5",
+  flame: "M12 22a7 7 0 0 0 7-7c0-5-4-6-4-11-3 1-5 4-5 7-1-1-1.500-2-1.500-3C6.500 10 5 12.500 5 15a7 7 0 0 0 7 7zM12 22a3 3 0 0 0 3-3c0-2-3-4-3-4s-3 2-3 4a3 3 0 0 0 3 3z",
+  bike: "M5.500 20a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM18.500 20a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5.500 16.500L9 9h6l3.500 7.500M9 9l4 7.500h5.500M14 5h2.500L15 9",
+  menubook: "M4 4h6a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h6z",
   box: "M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
 };
 
@@ -53,20 +58,22 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, titles, children,
 }: {
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
   userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean;
   /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim. */
   bottomNav?: { href: string; label: string; icon: string }[];
+  /** Título das páginas que não estão no menu: começo do endereço e nome. */
+  titles?: Record<string, string>;
   children: React.ReactNode;
 }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const clean = (s: string) => (s.length > 1 ? s.replace(/\/$/, "") : s) || "/";
   const isActive = (i: ShellItem) => (i.exact ? clean(path) === clean(i.href || "/") : path.startsWith(i.href));
-  const current = items.find(isActive);
+  const current = items.find(isActive), title = current?.label ?? Object.entries(titles ?? {}).find(([k]) => path.startsWith(k))?.[1] ?? "Painel";
   const groups = Array.from(new Set(items.map((i) => i.group)));
 
   const nav = (
@@ -151,7 +158,7 @@ export default function AdminShell({
                 <input name="q" placeholder={search.placeholder} className="w-full rounded-full border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-sm outline-none focus:border-slate-400" />
               </form>
             )}
-            <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{current?.label ?? "Painel"}</h1>
+            <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{title}</h1>
           </div>
           <div className="flex items-center gap-2">
           {themeToggle && <ThemeToggle light={!!light} />}
@@ -165,7 +172,7 @@ export default function AdminShell({
         </header>
         <main className={`flex-1 overflow-y-auto px-4 sm:px-8 ${bottomNav ? "pb-28" : "pb-8"}`}>
           <div className="mx-auto max-w-6xl">
-            <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{current?.label ?? "Painel"}</h1>{children}</div>
+            <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{title}</h1>{children}</div>
         </main>
         {bottomNav && (
           <nav aria-label="Atalhos" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">

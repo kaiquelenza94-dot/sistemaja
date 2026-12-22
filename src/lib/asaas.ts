@@ -92,7 +92,7 @@ export async function createSubaccount(body: {
 /** Cobrança única (pacote pago antecipado): o cliente paga por Pix, boleto ou cartão. */
 export async function createOnePayment(opts: {
   apiKey?: string; customerId?: string | null;
-  customer: { name: string; email: string; cpfCnpj: string; mobilePhone?: string | null };
+  customer: { name: string; email?: string; cpfCnpj: string; mobilePhone?: string | null };
   valueCents: number; description: string; externalReference: string;
 }) {
   let customerId = opts.customerId;
