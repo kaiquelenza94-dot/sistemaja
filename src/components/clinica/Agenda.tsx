@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ClinicCtx } from "@/lib/clinica-dados";
 import { asAppts, clinicSettings, dayRange, loadPlaces, loadStaff } from "@/lib/clinica-dados";
 import { APPT_COLS, apptState, fillClinic, visitLabel, type Appt } from "@/lib/clinica";
-import { flow, checkout } from "@/lib/actions/clinica";
+import { flow, checkout, undoCheckout } from "@/lib/actions/clinica";
 import { addDays, firstName, isDate } from "@/lib/estudio";
 import { one } from "@/lib/estudio-admin";
 import { TZ, brl, time, todayBR } from "@/lib/format";
@@ -85,6 +85,7 @@ export default async function Agenda({ c, sp }: { c: ClinicCtx; sp: Record<strin
               {front && open && past && <Step x={x} step="faltou" text="Faltou" />}
               {front && open && <Step x={x} step="cancelou" text="Cancelar" ask={`Cancelar a consulta de ${firstName(name)}?`} />}
               {front && !open && x.paid_cents === null && <Step x={x} step="reabrir" text="Reabrir" />}
+              {c.can(["financeiro"]) && x.paid_cents !== null && <form action={undoCheckout}><Hidden v={{ system_id: s.id, id: x.id, back: here }} /><ConfirmButton message={`Estornar o recebimento de ${firstName(name)}? Sai do caixa e o recibo é cancelado.`} className={small}>Estornar</ConfirmButton></form>}
               {take && x.paid_cents === null && (open || x.status === "done") && <details className="open:w-full"><summary className="btn-outline w-fit cursor-pointer list-none px-3 py-1.5 text-xs">Receber</summary>
                 <form action={checkout} className="mt-3 grid gap-3 rounded-2xl border border-slate-200 p-4 sm:grid-cols-4"><Hidden v={{ system_id: s.id, id: x.id, back: here, print: `${base}/imprimir/clinica` }} />
                   <label><span className="label">{x.insurer_id ? "Paciente paga (R$)" : "Valor (R$)"}</span><input name="amount" defaultValue={x.insurer_id ? "0,00" : ((x.services?.price_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input" /></label>

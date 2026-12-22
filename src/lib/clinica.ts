@@ -64,7 +64,7 @@ export function fillClinic(text: string, v: { name: string; clinic: string; star
 export type Vitals = { pressao?: string; fc?: string; temp?: string; sat?: string; peso?: string; altura?: string };
 export const VITALS: [keyof Vitals, string, string][] = [["pressao", "Pressão", "12x8"], ["fc", "Batimentos (bpm)", "72"], ["temp", "Temperatura (°C)", "36,5"], ["sat", "Saturação (%)", "98"], ["peso", "Peso (kg)", "70,5"], ["altura", "Altura (cm)", "170"]];
 export function imc(v: Vitals) {
-  const p = Number((v.peso ?? "").replace(",", ".")), h = Number((v.altura ?? "").replace(",", ".")) / 100;
+  const p = Number((v.peso ?? "").replace(",", ".")), a = Number((v.altura ?? "").replace(",", ".")), h = a < 3 ? a : a / 100;
   return p > 0 && h > 0.3 ? (p / (h * h)).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) : null;
 }
 export const RECORD_FIELDS = [

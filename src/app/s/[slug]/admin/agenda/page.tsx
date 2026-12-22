@@ -23,7 +23,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
-  if (isClinic(s.niche_slug)) return <ClinicAgenda c={await clinicAccess(slug, ["medico", "recepcao"])} sp={sp} />;
+  if (isClinic(s.niche_slug)) return <ClinicAgenda c={await clinicAccess(slug, ["medico", "recepcao", "financeiro"])} sp={sp} />;
   const base = await tenantBase(slug);
   const date = typeof sp.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.dia) ? sp.dia : todayBR();
   const erro = typeof sp.erro === "string" ? ERR[sp.erro] : undefined;
