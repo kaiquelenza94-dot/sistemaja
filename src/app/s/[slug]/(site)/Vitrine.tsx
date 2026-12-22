@@ -6,7 +6,7 @@ const display = { className: "font-display" };
 
 type Sys = { name: string; tagline: string | null; logo_url: string | null; logo_svg: string | null; whatsapp: string | null; address: string | null };
 type Service = { id: string; name: string; duration_min: number; price_cents: number; description?: string | null };
-type Plan = { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; included_visits: number | null; kind?: string | null };
+type Plan = { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; included_visits: number | null; kind?: string | null; duration_months?: number; weekly_limit?: number | null };
 type Hour = { weekday: number; opens: string; closes: string };
 type Review = { rating: number; review: string; first_name: string; service: string | null };
 type Stats = { done_count: number; avg_rating: number | null; rating_count: number; clients: number } | null;
@@ -23,10 +23,11 @@ function openNow(hours: Hour[], now: Date) {
   return later ? `Abre hoje às ${later.opens.slice(0, 5)}` : "Fechado agora · agende online 24h";
 }
 
-export function ServicesSection({ services, base }: { services: Service[]; base: string }) {
+export function ServicesSection({ services, base, studio }: { services: Service[]; base: string; studio?: boolean }) {
+  if (studio && !services.length) return null;
   return (
     <section id="servicos" className="space-y-5">
-      <SectionTitle kicker="Serviços" title="Escolha o seu" sub="Preços claros, duração certa e agendamento em poucos toques." />
+      {studio ? <SectionTitle kicker="Individual" title="Atendimento só para você" sub="Horários individuais com professor, marcados online." /> : <SectionTitle kicker="Serviços" title="Escolha o seu" sub="Preços claros, duração certa e agendamento em poucos toques." />}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {services.map((sv) => (
           <Link key={sv.id} href={`${base}/agendar?servico=${sv.id}`} className="card vitrine-card group flex items-center gap-4 p-4">
@@ -46,12 +47,12 @@ export function ServicesSection({ services, base }: { services: Service[]; base:
   );
 }
 
-export function PlansSection({ plans, base }: { plans: Plan[]; base: string }) {
+export function PlansSection({ plans, base, studio }: { plans: Plan[]; base: string; studio?: boolean }) {
   if (!plans.length) return null;
   const popular = plans.length > 1 ? [...plans].sort((a, b) => b.price_cents - a.price_cents)[plans.length > 2 ? 1 : 0].id : null;
   return (
     <section id="planos" className="space-y-5">
-      <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />
+      {studio ? <SectionTitle kicker="Planos" title="Escolha o seu ritmo" sub="Treino, aulas e acompanhamento no aplicativo inclusos." /> : <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <div key={p.id} className={`card vitrine-card relative flex flex-col p-6 ${p.id === popular ? "vitrine-pop" : ""}`}>
@@ -61,10 +62,11 @@ export function PlansSection({ plans, base }: { plans: Plan[]; base: string }) {
             <p className="mt-4 text-4xl font-extrabold tracking-tight text-slate-900">{brl(p.price_cents).replace(",00", "")}<span className="text-sm font-medium text-slate-500">{p.kind === "pacote" ? " à vista" : "/mês"}</span></p>
             <div className="vitrine-line my-5" />
             <ul className="flex-1 space-y-2 text-sm text-slate-600">
-              <li className="flex gap-2"><Check />{p.included_visits ? `${p.included_visits} atendimentos${p.kind === "pacote" ? " no pacote" : " por mês"}` : "Atendimentos ilimitados"}</li>
-              {(p.benefits as string[]).map((b) => <li key={b} className="flex gap-2"><Check />{b}</li>)}
+              {studio && <li className="flex gap-2"><Check />{p.duration_months === 1 ? "Mensal, sem fidelidade" : `Contrato de ${p.duration_months} meses`}</li>}
+              <li className="flex gap-2"><Check />{studio ? (p.weekly_limit ? `${p.weekly_limit} ${p.weekly_limit === 1 ? "aula" : "aulas"} por semana` : "Aulas à vontade") : p.included_visits ? `${p.included_visits} atendimentos${p.kind === "pacote" ? " no pacote" : " por mês"}` : "Atendimentos ilimitados"}</li>
+              {(p.benefits as string[]).filter((b) => !studio || !/^(\d+ aulas? por semana|aulas à vontade)$/i.test(b)).map((b) => <li key={b} className="flex gap-2"><Check />{b}</li>)}
             </ul>
-            <Link href={`${base}/meu-plano?plano=${p.id}`} className={`${p.id === popular ? "btn" : "btn-outline"} mt-6 w-full`}>Assinar agora</Link>
+            <Link href={studio ? `${base}/experimental?plano=${encodeURIComponent(p.name)}` : `${base}/meu-plano?plano=${p.id}`} className={`${p.id === popular ? "btn" : "btn-outline"} mt-6 w-full`}>{studio ? "Quero este plano" : "Assinar agora"}</Link>
           </div>
         ))}
       </div>
@@ -72,14 +74,21 @@ export function PlansSection({ plans, base }: { plans: Plan[]; base: string }) {
   );
 }
 
-export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now }: {
+export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio }: {
   s: Sys; base: string; services: Service[]; plans: Plan[]; pros: { id: string; name: string }[]; hours: Hour[]; reviews: Review[]; stats: Stats; now: Date;
+  /** Nicho estúdio: grade de aulas e pedido de aula experimental no lugar do agendamento. */
+  studio?: { schedule: React.ReactNode; trial: React.ReactNode };
 }) {
   const wa = s.whatsapp?.replace(/\D/g, "");
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
-  const status = openNow(hours, now);
+  const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
+  const cta = studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
   const minPrice = services.filter((x) => x.price_cents > 0).reduce((m, x) => Math.min(m, x.price_cents), Infinity);
-  const nums: [string, string][] = [
+  const minPlan = plans.length ? brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "") : "—";
+  const nums: [string, string][] = studio ? [
+    ["App", "treino e evolução no celular"], [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : "reserva de aulas online"],
+    [`${Math.max(pros.length, 1)}`, pros.length === 1 ? "professor" : "professores"], [minPlan, "planos a partir de"],
+  ] : [
     [stats && stats.done_count > 0 ? `${stats.done_count}+` : `${services.length}`, stats && stats.done_count > 0 ? "atendimentos realizados" : "serviços disponíveis"],
     [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : "agendamento online"],
     [`${Math.max(pros.length, 1)}`, pros.length === 1 ? "profissional" : "profissionais"],
@@ -97,21 +106,21 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
               <span className={`h-2 w-2 rounded-full ${status.startsWith("Aberto") ? "bg-emerald-400" : "bg-amber-400"}`} /> {status}
             </span>
             <h1 className={`${display.className} text-gradient mt-5 text-4xl font-bold leading-[1.05] sm:text-6xl`}>{s.name}</h1>
-            <p className="mt-4 max-w-lg text-lg text-slate-300">{s.tagline || "Agende seu horário online em poucos segundos."}</p>
+            <p className="mt-4 max-w-lg text-lg text-slate-300">{s.tagline || (studio ? "Treino certo, resultado de verdade." : "Agende seu horário online em poucos segundos.")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href={`${base}/agendar`} className="btn px-6 py-3 text-base">Agendar horário</Link>
-              {plans.length > 0 ? <a href="#planos" className="btn-outline px-6 py-3 text-base">Conhecer o clube</a>
+              <Link href={cta.href} className="btn px-6 py-3 text-base">{cta.label}</Link>
+              {plans.length > 0 ? <a href="#planos" className="btn-outline px-6 py-3 text-base">{studio ? "Ver planos" : "Conhecer o clube"}</a>
                 : wa && <a href={`https://wa.me/55${wa}`} target="_blank" className="btn-outline px-6 py-3 text-base">WhatsApp</a>}
             </div>
-            <p className="mt-6 text-sm text-slate-400">Já é cliente? <Link href={`${base}/entrar`} className="font-semibold brand-text hover:underline">Entre na sua conta</Link></p>
+            <p className="mt-6 text-sm text-slate-400">Já é {studio ? "aluno" : "cliente"}? <Link href={`${base}/entrar`} className="font-semibold brand-text hover:underline">Entre na sua conta</Link></p>
           </div>
           <div className="vitrine-in relative mx-auto hidden w-full max-w-xs sm:block" style={{ animationDelay: ".15s" }}>
             <div className="vitrine-ring mx-auto w-fit overflow-hidden rounded-[2.2rem]">
               <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={190} />
             </div>
-            <div className="vitrine-chip absolute -left-12 -top-4 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl">⚡ Agende em 30 segundos</div>
+            <div className="vitrine-chip absolute -left-12 -top-4 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl">{studio ? "📲 Seu treino no celular" : "⚡ Agende em 30 segundos"}</div>
             {rating ? <div className="vitrine-chip absolute -bottom-6 -right-10 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl"><b className="text-amber-300">★ {rating.toFixed(1)}</b> de {stats!.rating_count} clientes</div>
-              : plans.length > 0 && <div className="vitrine-chip absolute -bottom-6 -right-10 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl">👑 Clube a partir de {brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "")}</div>}
+              : plans.length > 0 && <div className="vitrine-chip absolute -bottom-6 -right-10 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl">👑 {studio ? "Planos" : "Clube"} a partir de {minPlan}</div>}
           </div>
         </div>
         <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
@@ -124,10 +133,12 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
         </div>
       </section>
 
-      <ServicesSection services={services} base={base} />
+      {studio ? (
+        <section id="aulas" className="space-y-5"><SectionTitle kicker="Aulas" title="A semana no estúdio" sub="Horários, professores e vagas em tempo real." />{studio.schedule}</section>
+      ) : <ServicesSection services={services} base={base} />}
 
       <section className="grid gap-4 md:grid-cols-3">
-        {[["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]].map(([n, t, d]) => (
+        {(studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
           <div key={n} className="card p-6">
             <p className={`${display.className} text-4xl font-bold brand-text`}>{n}</p>
             <p className="mt-3 font-bold text-slate-900">{t}</p>
@@ -136,7 +147,8 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
         ))}
       </section>
 
-      <PlansSection plans={plans} base={base} />
+      <PlansSection plans={plans} base={base} studio={!!studio} />
+      {studio && <ServicesSection services={services} base={base} studio />}
 
       {pros.length > 0 && (
         <section className="space-y-5">
@@ -155,7 +167,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
 
       {reviews.length > 0 && (
         <section className="space-y-5">
-          <SectionTitle kicker="Avaliações" title="O que dizem nossos clientes" />
+          <SectionTitle kicker="Avaliações" title={studio ? "O que dizem nossos alunos" : "O que dizem nossos clientes"} />
           <div className="grid gap-4 md:grid-cols-3">
             {reviews.slice(0, 6).map((r, i) => (
               <figure key={i} className="card p-6">
@@ -191,13 +203,13 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
       </section>
 
       <section className="vitrine-hero rounded-[2rem] px-6 py-12 text-center">
-        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>Seu próximo horário está a um toque</h2>
-        <p className="mx-auto mt-3 max-w-md text-slate-300">Escolha o serviço, o profissional e o horário. Simples assim.</p>
-        <Link href={`${base}/agendar`} className="btn mt-7 px-8 py-3 text-base">Agendar agora</Link>
+        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>{studio ? "Sua primeira aula começa aqui" : "Seu próximo horário está a um toque"}</h2>
+        <p className="mx-auto mt-3 max-w-md text-slate-300">{studio ? "Deixe seu contato e combinamos o melhor dia para você." : "Escolha o serviço, o profissional e o horário. Simples assim."}</p>
+        {studio ? <div className="mx-auto mt-7 max-w-xl">{studio.trial}</div> : <Link href={`${base}/agendar`} className="btn mt-7 px-8 py-3 text-base">Agendar agora</Link>}
       </section>
 
       <div className="fixed inset-x-4 bottom-4 z-30 sm:hidden">
-        <Link href={`${base}/agendar`} className="btn w-full py-3.5 text-base shadow-2xl">Agendar horário</Link>
+        <Link href={cta.href} className="btn w-full py-3.5 text-base shadow-2xl">{cta.label}</Link>
       </div>
     </div>
   );

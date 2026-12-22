@@ -1,4 +1,6 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
+import { isStudio } from "@/lib/estudio";
+
 export type Tutorial = { id: string; title: string; desc: string; min: number; steps: string[]; niches?: string[] };
 
 export const TUTORIAIS_SISTEMA: Tutorial[] = [
@@ -56,6 +58,38 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda dele, fecha atendimentos e acompanha a comissão."] },
   { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1, niches: ["salao", "estetica", "manicure"], 
     steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais do negócio.", "Gere a nota a partir de um atendimento fechado.", "A emissão automática liga quando o emissor de notas for conectado."] },
+  { id: "est-plano", title: "Criar os planos do estúdio", desc: "Valor por mês, duração do contrato e aulas por semana.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Planos.", "Digite o nome, o preço por mês e a duração do contrato em meses.", "Se tiver limite, informe quantas aulas por semana. Vazio é à vontade.", "Clique em Criar plano. Ele já aparece no site."] },
+  { id: "est-aluno", title: "Cadastrar e matricular um aluno", desc: "Do cadastro às mensalidades geradas, em um minuto.", min: 1, niches: ["personal"],
+    steps: ["Entre em Alunos e abra + Novo aluno.", "Preencha nome, WhatsApp e objetivo e clique em Cadastrar aluno.", "Escolha o plano, o começo e o dia do vencimento.", "Clique em Matricular: as mensalidades são criadas sozinhas."] },
+  { id: "est-mensalidade", title: "Receber e cobrar mensalidades", desc: "Quem pagou, quem está atrasado e a cobrança no WhatsApp.", min: 1, niches: ["personal"],
+    steps: ["Entre em Mensalidades.", "Os cards mostram previsto, recebido, atrasado e a inadimplência.", "Em Atrasadas, use o botão verde para cobrar com a mensagem pronta.", "Clique em Receber e confirme: o valor já vem com multa e juros e entra no Caixa."] },
+  { id: "est-renovacao", title: "Renovar e cancelar contratos", desc: "Contratos acabando, renovação automática e cancelamento.", min: 1, niches: ["personal"],
+    steps: ["Entre em Matrículas e renovação.", "Em Para renovar ficam os contratos que acabam em 30 dias.", "Chame no WhatsApp ou clique em Renovar.", "Na ficha do aluno você liga a renovação automática ou cancela a matrícula."] },
+  { id: "est-grade", title: "Montar a grade de aulas", desc: "Aulas da semana, professor, vagas e local.", min: 1, niches: ["personal"],
+    steps: ["Entre em Grade de aulas.", "Digite o nome da aula, o horário e as vagas.", "Marque os dias da semana e escolha o professor.", "Clique em Criar aula. Os alunos já podem reservar pelo aplicativo."] },
+  { id: "est-chamada", title: "Agenda de aulas e presença", desc: "Vagas, reservas, chamada e aula cancelada.", min: 1, niches: ["personal"],
+    steps: ["Toque em Agenda no menu de baixo.", "Veja as aulas do dia e quantas vagas foram usadas.", "Coloque um aluno na aula ou marque Presente e Faltou.", "Se não houver aula, use Cancelar só neste dia e avise os alunos."] },
+  { id: "est-checkin", title: "Check-in por QR code", desc: "QR do aluno, QR da parede ou pelo nome.", min: 1, niches: ["personal"],
+    steps: ["Entre em Check-in.", "Leia o QR code do aluno com a câmera ou procure pelo nome.", "O sistema diz na hora se o acesso está liberado.", "Em Acesso e catraca, baixe o QR code da parede para o aluno fazer sozinho."] },
+  { id: "est-treino", title: "Montar o treino do aluno", desc: "Exercícios, séries, carga, descanso e vídeo.", min: 1, niches: ["personal"],
+    steps: ["Na ficha do aluno, abra a aba Treinos.", "Dê um nome ao treino e adicione os exercícios.", "Preencha séries, repetições, carga e descanso.", "Clique em Salvar treino. O aluno vê no celular na hora."] },
+  { id: "est-avaliacao", title: "Avaliação física e evolução", desc: "Peso, gordura, medidas e gráficos.", min: 1, niches: ["personal"],
+    steps: ["Na ficha do aluno, abra Avaliação física.", "Preencha peso, gordura, massa muscular e medidas.", "Clique em Salvar avaliação.", "Os gráficos mostram a evolução, para você e para o aluno."] },
+  { id: "est-notificacoes", title: "Recados prontos no WhatsApp", desc: "Vencimento, atraso, contrato, aula, aluno sumido e aniversário.", min: 1, niches: ["personal"],
+    steps: ["Entre em Notificações.", "O sistema mostra quem precisa de um recado hoje.", "Clique em Enviar: a mensagem já vai escrita.", "Marque Já avisei para tirar da lista."] },
+  { id: "est-funil", title: "Funil de vendas", desc: "Do primeiro contato até a matrícula.", min: 1, niches: ["personal"],
+    steps: ["Entre em Funil de vendas.", "Cadastre quem chamou ou espere o pedido de aula experimental do site.", "Mova pelas etapas e chame no WhatsApp com a mensagem da etapa.", "Clique em Matricular: o contato vira aluno."] },
+  { id: "est-comissao", title: "Comissão dos professores", desc: "Porcentagem das mensalidades e valor por aula dada.", min: 1, niches: ["personal"],
+    steps: ["Em Professores e horários, defina a porcentagem de cada professor.", "Se quiser, coloque também um valor por aula dada.", "No cadastro do aluno, escolha o professor responsável.", "Em Comissões você vê quanto pagar a cada um no período."] },
+  { id: "est-app-aluno", title: "O aplicativo do aluno", desc: "Treino, aulas, evolução, mensalidades e QR code.", min: 1, niches: ["personal"],
+    steps: ["Na ficha do aluno, clique em Enviar convite.", "Ele cria a conta e já vê o treino dele.", "Reserva aulas, conclui o treino e acompanha a evolução.", "O QR code de entrada fica em Check-in."] },
+  { id: "est-app-professor", title: "O aplicativo do professor", desc: "Aulas, alunos, treinos e ganhos no celular.", min: 1, niches: ["personal"],
+    steps: ["Em Professores e horários, ligue a conta do professor em Salvar acesso.", "Ele vê as próprias aulas e faz a chamada.", "Monta treinos e registra avaliações dos alunos.", "Em Meus ganhos acompanha a comissão."] },
+  { id: "est-relatorios", title: "Relatórios do estúdio", desc: "Recebido, lucro, inadimplência, entradas e saídas de alunos.", min: 1, niches: ["personal"],
+    steps: ["Entre em Relatórios e escolha o período.", "Veja recebido, despesas, lucro e inadimplência.", "Confira matrículas novas e cancelamentos.", "Mais abaixo: valor por plano, origem dos alunos e motivos de saída."] },
+  { id: "est-divulgar", title: "Divulgar a aula experimental", desc: "Site, link da bio, QR code e textos prontos.", min: 1, niches: ["personal"],
+    steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links.", "Baixe o QR code da aula experimental e cole na recepção.", "Use os textos prontos: quem preenche cai no funil."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
@@ -84,8 +118,11 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
 ];
 
 const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
+/** Estúdio e personal: ordem própria. Só entram os vídeos gerais que valem para ele (as telas são iguais). */
+const ORDEM_ESTUDIO = ["configuracoes", "profissional", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "servico", "produto", "despesas", "campanha", "avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
-export const tutoriaisDoNicho = (niche: string) => ordenar(TUTORIAIS_SISTEMA.filter((t) => !t.niches || t.niches.includes(niche)), ORDEM_SISTEMA);
+export const tutoriaisDoNicho = (niche: string) => isStudio(niche) ? ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO)
+  : ordenar(TUTORIAIS_SISTEMA.filter((t) => !t.niches || t.niches.includes(niche)), ORDEM_SISTEMA);
 export const tutoriaisAssinante = () => ordenar(TUTORIAIS_ASSINANTE, ORDEM_ASSINANTE);

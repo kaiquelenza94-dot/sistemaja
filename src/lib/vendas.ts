@@ -7,7 +7,8 @@ export const NICHE_FEATURES: Record<string, string[]> = {
   estetica: [...BASE, "Ficha de anamnese com alertas e fotos de antes e depois", "Sessões contratadas com baixa a cada atendimento", "Controle de retorno e campanhas promocionais"],
   manicure: [...BASE, "Ficha da cliente com alertas (diabetes, alergias)", "Pacotes quinzenais e controle de retorno", "Campanhas e programa de fidelidade"],
   petshop: [...BASE, "Planos mensais de banho e tosa", "Lembrete de retorno e fidelidade"],
-  personal: [...BASE, "Mensalidade dos alunos e planos de treino", "Controle de sessões e retorno"],
+  personal: ["Alunos, matrículas e mensalidades com cobrança e renovação", "Aplicativo do aluno com treino, evolução, aulas e QR code de entrada", "Agenda de aulas com vagas, reserva online e chamada",
+    "Avaliação física com gráficos de evolução", "Funil de vendas e aula experimental pelo site", "Avisos prontos no WhatsApp para vencimento, atraso e aluno sumido", "Comissão dos professores, caixa e relatórios de inadimplência"],
 };
 
 export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[niche ?? ""] ?? BASE;

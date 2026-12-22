@@ -9,6 +9,6 @@ export async function currentPro(slug: string) {
   const base = await tenantBase(slug);
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/pro`)}`);
-  const { data: pro } = await supabase.from("professionals").select("id,name,commission_pct").eq("system_id", s.id).eq("user_id", user.id).eq("active", true).maybeSingle();
+  const { data: pro } = await supabase.from("professionals").select("*").eq("system_id", s.id).eq("user_id", user.id).eq("active", true).maybeSingle();
   return { s, supabase, pro };
 }

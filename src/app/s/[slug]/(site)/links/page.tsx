@@ -1,6 +1,7 @@
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
+import { isStudio } from "@/lib/estudio";
 import Logo from "@/components/Logo";
 
 /** Página de links (para a bio do Instagram e para mandar no WhatsApp). */
@@ -14,13 +15,15 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
     supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
   ]);
   const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
+  const studio = isStudio(s.niche_slug), cta = studio ? `${base}/experimental` : `${base}/agendar`;
   const links: [string, string, boolean][] = [
-    [`${base}/agendar`, "📅 Agendar horário", false],
-    ...(plans ? [[`${base}/#planos`, "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
+    [cta, studio ? "💪 Aula experimental" : "📅 Agendar horário", false],
+    ...(studio ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),
+    ...(plans ? [[`${base}/#planos`, studio ? "⭐ Planos" : "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
     ...(wa ? [[wa, "💬 Falar no WhatsApp", true] as [string, string, boolean]] : []),
     ...(s.instagram ? [[`https://instagram.com/${s.instagram}`, "📸 Instagram", true] as [string, string, boolean]] : []),
     ...(s.address ? [[`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`, "📍 Como chegar", true] as [string, string, boolean]] : []),
-    [`${base}/entrar`, "👤 Minha área", false],
+    [`${base}/entrar`, studio ? "👤 App do aluno" : "👤 Minha área", false],
   ];
   return (
     <div className="mx-auto w-full max-w-md space-y-4 py-6 text-center">
@@ -28,7 +31,7 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
       <h1 className="font-display text-3xl font-bold">{s.name}</h1>
       {s.tagline && <p className="text-slate-500">{s.tagline}</p>}
       {promos?.map((p) => (
-        <a key={p.id} href={`${base}/agendar`} className="card block border-2 py-3 text-sm" style={{ borderColor: "var(--brand)" }}>
+        <a key={p.id} href={cta} className="card block border-2 py-3 text-sm" style={{ borderColor: "var(--brand)" }}>
           🎁 <b>{p.title}</b>{p.discount_pct ? ` · ${p.discount_pct}% off` : ""}{p.coupon ? ` · cupom ${p.coupon}` : ""}
         </a>
       ))}

@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import PaymentsForm from "./PaymentsForm";
 import { createClient } from "@/lib/supabase/server";
 import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
+import { isStudio } from "@/lib/estudio";
 import { anamnesisTemplate } from "@/lib/estetica";
 
 export default async function Config({ params }: PageProps<"/s/[slug]/admin/configuracoes">) {
@@ -11,6 +12,7 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
   const supabase = await createClient();
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
+  const studio = isStudio(s.niche_slug);
   const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
@@ -31,14 +33,16 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
           <div><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" /></div>
         </div>
+        {studio ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
         <h2 className="mt-2 font-bold sm:col-span-2">Programa de fidelidade</h2>
         <div><label className="label">Atendimentos para ganhar a recompensa</label><input type="number" name="loyalty_every" min={3} max={30} defaultValue={s.loyalty_every} className="input" /></div>
         <div><label className="label">Recompensa</label><input name="loyalty_reward" defaultValue={s.loyalty_reward} className="input" /></div>
+        </>}
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
 
       <div className="card">
-        <h2 className="font-bold">Receber pagamentos dos clientes</h2>
+        <h2 className="font-bold">Receber pagamentos dos {studio ? "alunos" : "clientes"}</h2>
         {s.payments_enabled ? (
           <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. As mensalidades caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
         ) : (
@@ -48,13 +52,13 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
           </>
         )}
       </div>
-      <form action={saveAnamnesisQuestions} className="card space-y-2">
+      {!studio && <form action={saveAnamnesisQuestions} className="card space-y-2">
         <input type="hidden" name="system_id" value={s.id} />
         <h2 className="font-bold">Ficha de anamnese</h2>
         <p className="text-sm text-slate-500">A ficha já vem com {padrao.length} perguntas do seu ramo. Adicione perguntas suas, uma por linha.</p>
         <textarea name="questions" rows={4} defaultValue={extras.join("\n")} className="input" placeholder={"Ex.: Já fez peeling químico?\nComo conheceu o salão?"} />
         <button className="btn">Salvar perguntas</button>
-      </form>
+      </form>}
     </div>
   );
 }

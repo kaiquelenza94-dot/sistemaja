@@ -1,6 +1,8 @@
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
+import { isStudio } from "@/lib/estudio";
+import { saveClassPay } from "@/lib/actions/estudio";
 import { WEEKDAYS, todayBR, TZ, time } from "@/lib/format";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -37,6 +39,12 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
               <span className="text-sm text-slate-500">%</span>
               <button className="btn-outline">Comissão</button>
             </form>
+            {isStudio(s.niche_slug) && <form action={saveClassPay} className="flex items-center gap-1">
+              <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={`${base}/admin/equipe`} />
+              <span className="text-sm text-slate-500">R$</span>
+              <input name="class_pay" defaultValue={((p.class_pay_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input w-24" aria-label="Valor por aula dada" />
+              <button className="btn-outline">Por aula</button>
+            </form>}
             <form action={deleteProfessional}>
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
               <ConfirmButton message={`Remover ${p.name}?`}>Remover</ConfirmButton>
