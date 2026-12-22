@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
+import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 import { isStudio } from "@/lib/estudio";
@@ -113,6 +114,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       {user.user_metadata?.must_change_password && (
         <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>
       )}
+      {food && <OrderAlert systemId={s.id} root={a} />}
       {children}
     </AdminShell>
   );

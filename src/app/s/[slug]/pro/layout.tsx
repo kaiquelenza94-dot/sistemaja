@@ -4,6 +4,7 @@ import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import { isStudio } from "@/lib/estudio";
 import { isFood, jobLabel } from "@/lib/restaurante";
+import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
@@ -58,6 +59,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       userName={pro.name}
       userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>}
     >
+      {food && ["garcom", "caixa"].includes(st?.job ?? "garcom") && <OrderAlert systemId={s.id} root={p} />}
       {children}
     </AdminShell>
   );

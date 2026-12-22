@@ -472,6 +472,11 @@ export async function saveHoursFood(form: FormData) {
   const { error } = await supabase.from("food_settings").update({ hours }).eq("system_id", systemId);
   done(form, error, "Horários salvos.");
 }
+export async function savePage(form: FormData) {
+  const { supabase, systemId } = await staff(form, true), cover = str(form, "cover_url");
+  const { error } = await supabase.from("food_settings").update({ cover_url: /^https?:\/\//.test(cover) ? cover.slice(0, 500) : null, about: opt(form, "about", 400) }).eq("system_id", systemId);
+  done(form, error, "Página salva. Seus clientes já veem assim.");
+}
 export async function togglePause(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
   const { error } = await supabase.from("food_settings").update({ paused: on(form, "paused") }).eq("system_id", systemId);

@@ -7,6 +7,7 @@ import { brl, time } from "@/lib/format";
 import { itemLines, itemTitle, payName, qty } from "@/lib/restaurante";
 import { loadFoodSettings } from "@/lib/restaurante-dados";
 import { waLink } from "@/lib/whatsapp";
+import TrackAlert from "@/components/food/TrackAlert";
 import LiveBar from "@/components/food/LiveBar";
 import PayOrder from "@/components/food/PayOrder";
 import PixBox from "@/components/food/PixBox";
@@ -30,7 +31,8 @@ export default async function Pedido({ params }: PageProps<"/s/[slug]/pedido/[to
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <section className="vitrine-hero rounded-3xl p-7 text-center"><p className="text-sm text-slate-300">Pedido #{o.number}{o.name ? ` de ${o.name}` : ""}</p><h1 className="font-display text-gradient mt-1 text-3xl font-bold">{words} {icon && <span className="emo">{icon}</span>}</h1><p className="mt-2 text-sm text-slate-300">{sub}</p></section>
-      {live && <LiveBar ids={[]} seconds={8} sound={false} />}
+      {live && <LiveBar ids={[]} seconds={8} sound={false} notifyPref="avisos-meu-pedido" notifyLabel="Me avise quando mudar" />}
+      <TrackAlert status={o.status} title={`${s.name}: ${title}`} body={sub} />
       {o.status !== "canceled" && <ol className="card space-y-3">{steps.map(([l, t], i) => <li key={l} className="flex items-center gap-3 text-sm"><span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${t ? "brand-grad text-white" : "bg-slate-100 text-slate-500"}`}>{t ? "✓" : i + 1}</span><span className={`flex-1 ${t ? "font-semibold" : "text-slate-500"}`}>{l}</span>{t && <span className="text-slate-500">{time(t)}</span>}</li>)}</ol>}
       {o.status !== "canceled" && !o.paid && live && (o.method === "pix" ? <PixBox cfg={cfg} store={s.name} cents={o.total} txid={`PEDIDO${o.number}`} /> : o.method === "online" ? <PayOrder token={token} hasLink={!!o.payment_url} /> : null)}
       <div className="card space-y-2 text-sm"><h2 className="font-bold">Resumo</h2>{(o.items ?? []).map((i, k) => <div key={k} className="flex justify-between gap-3 border-t border-slate-100 pt-2"><span>{qty(i.qty)}× {itemTitle({ name: i.name, size_name: i.size, flavors: i.flavors })}{itemLines(i).map((l, j) => <span key={j} className="block text-xs text-slate-500">{l}</span>)}{i.notes && <span className="block text-xs text-slate-500">{i.notes}</span>}</span><span>{brl(i.total)}</span></div>)}

@@ -13,7 +13,7 @@ import ChannelBars from "./ChannelBars";
 import { Act, StatusBadge } from "./bits";
 
 type O = { created_at: string; total_cents: number; channel: string; source: string; status: string };
-/** Painel inicial do nicho Comida e delivery. */
+/** Painel inicial do nicho Delivery próprio. */
 export default async function FoodDashboard({ supabase, system: s, base, first }: { supabase: SupabaseClient; system: { id: string; name: string; slug: string }; base: string; first: string }) {
   const a = `${base}/admin`, today = todayBR(), days = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29)), day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
   const [orders, { data: live }, cfg, { data: open }, { data: items }, { data: ings }, { count: tabs }, { data: extra }, { data: fees }] = await Promise.all([

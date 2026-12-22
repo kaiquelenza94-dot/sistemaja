@@ -33,7 +33,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <div><label className="label">Cor principal</label><input type="color" name="primary_color" defaultValue={s.primary_color} className="h-11 w-20 rounded-lg border border-slate-300" /></div>
         <div className="flex items-center gap-3">
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
-          <div><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="text-sm" /></div>
+          <div className="min-w-0"><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="w-full text-sm" /></div>
         </div>
         {studio || food ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
         <h2 className="mt-2 font-bold sm:col-span-2">Programa de fidelidade</h2>

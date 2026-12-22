@@ -1,4 +1,4 @@
--- Comida e delivery (nicho "restaurante": serve para lanchonete, pastelaria, pizzaria, açaí, doceria, doce caseiro): cardápio digital, mesas e comandas, pedidos por QR code,
+-- Delivery próprio (nicho "restaurante": serve para lanchonete, pastelaria, pizzaria, açaí, doceria, doce caseiro): cardápio digital, mesas e comandas, pedidos por QR code,
 -- PDV, caixa, cozinha, entregas, garçons, estoque com ficha técnica, clientes, cupons, fidelidade e marketplaces.
 -- Preços, descontos e estoque são sempre calculados aqui no banco: o que vem do celular do cliente é só a escolha dele.
 -- Dinheiro em centavos. O dono (admin) cadastra; a equipe (staff) opera conforme a função em food_staff.
@@ -32,7 +32,9 @@ create table if not exists public.food_settings (
   loyalty_min_cents integer not null default 2000 check (loyalty_min_cents >= 0),
   loyalty_reward_cents integer not null default 3000 check (loyalty_reward_cents > 0),
   print_width smallint not null default 80 check (print_width in (58,80)),
-  auto_print boolean not null default false
+  auto_print boolean not null default false,
+  cover_url text check (length(cover_url) <= 500),    -- foto de capa da página
+  about text check (length(about) <= 400)             -- apresentação da casa
 );
 alter table public.food_settings enable row level security;
 create policy "food regras: público" on public.food_settings for select using (true);
@@ -1322,7 +1324,7 @@ end $$;
 
 -- ===== 15) O nicho e o começo já montado =====
 insert into public.niches (slug, name, engine, icon, description, sort, suggested_price_cents, defaults) values
-('restaurante', 'Comida e delivery', 'pedidos', '🍔', 'Para restaurante, lanchonete, pastelaria, pizzaria, açaí, doceria e quem faz doce em casa. Cardápio digital, pedidos, mesas, PDV, cozinha, entregas e estoque.', 7, 9990,
+('restaurante', 'Delivery próprio', 'pedidos', '🍔', 'Delivery próprio, sem taxa de aplicativo, para restaurante, lanchonete, pastelaria, pizzaria, açaí, doceria e quem faz doce em casa. Cardápio digital, pedidos, mesas, PDV, cozinha, entregas e estoque.', 7, 9990,
  '{"color":"#dc2626","tagline":"Peça online, sem taxa de aplicativo.","first_pro":"Garçom 1","pro_label":"Garçom","services":[],"plans":[]}')
 on conflict (slug) do nothing;
 

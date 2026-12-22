@@ -116,6 +116,10 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["No Cardápio, em Novo produto, marque que é um combo e coloque o preço.", "Crie uma etapa para cada parte, como Escolha o lanche e Escolha a bebida.", "Coloque os produtos de cada etapa. Uma opção mais cara pode ter um valor a mais.", "No site, o cliente monta o combo e ainda pode tirar ingredientes."] },
   { id: "rest-config", title: "Horários, entrega e regras da casa", desc: "Quando a loja abre, pedido mínimo e taxa de serviço.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Configurações.", "Marque os dias e os horários e clique em Salvar horários.", "Ligue entrega, retirada e pedido por QR code.", "Ajuste pedido mínimo, entrega grátis e taxa de serviço e salve."] },
+  { id: "rest-pagina", title: "Deixar a página com a cara da casa", desc: "Foto de capa, logo, cor e apresentação do restaurante.", min: 1, niches: ["restaurante"],
+    steps: ["Entre em Configurações.", "Em Marca e contato, coloque nome, frase, logo e cor.", "Em Sua página, envie a foto de capa e escreva a apresentação.", "Clique em Salvar página e em Ver minha página."] },
+  { id: "rest-notificacoes", title: "Receber aviso de pedido novo", desc: "Som e aviso no aparelho, em qualquer tela do painel.", min: 1, niches: ["restaurante"],
+    steps: ["Entre em Pedidos e clique em Ligar som.", "Clique em Ativar avisos e permita no navegador.", "Deixe o painel aberto, mesmo em outra aba: o pedido novo aparece na hora.", "O cliente também pode tocar em Me avise quando mudar na página do pedido."] },
   { id: "rest-mesas", title: "Mesas e QR codes", desc: "Crie as mesas e imprima o QR code de cada uma.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Mesas e comandas e clique em Editar mesas.", "Escolha quantas mesas quer criar e clique em Criar.", "Clique em QR codes das mesas.", "Imprima, recorte e cole um em cada mesa."] },
   { id: "rest-comanda", title: "Abrir mesa, lançar e fechar a conta", desc: "A comanda digital do começo ao fim, com conta dividida.", min: 1, niches: ["restaurante"],
@@ -164,7 +168,7 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, comida...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -190,8 +194,8 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
 const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
 /** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
 const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
-/** Comida e delivery: só vídeos gravados no próprio sistema de comida. */
-const ORDEM_FOOD = ["rest-config", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
+/** Delivery próprio: só vídeos gravados no próprio sistema de comida. */
+const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-notificacoes", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 

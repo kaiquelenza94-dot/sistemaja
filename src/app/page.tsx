@@ -87,7 +87,7 @@ export default async function Home() {
 
       <section className="mx-auto max-w-6xl px-6 pb-20">
         <div className="grid gap-4 md:grid-cols-3">
-          {[["01", "Escolha o nicho", "Barbearia, salão, estética e manicure (um sistema só), pet, estúdio e personal ou comida e delivery (lanchonete, pizzaria, açaí, doceria)."], ["02", "Personalize", "Nome, logo e cores. Sem ideias? A IA sugere para você."], ["03", "Venda", "Divulgue o link e cobre a mensalidade dos seus clientes todo mês."]].map(([n, t, d]) => (
+          {[["01", "Escolha o nicho", "Barbearia, salão, estética e manicure (um sistema só), pet, estúdio e personal ou delivery próprio (lanchonete, pizzaria, açaí, doceria)."], ["02", "Personalize", "Nome, logo e cores. Sem ideias? A IA sugere para você."], ["03", "Venda", "Divulgue o link e cobre a mensalidade dos seus clientes todo mês."]].map(([n, t, d]) => (
             <div key={n} className="card p-6">
               <p className="font-display text-4xl font-bold brand-text">{n}</p>
               <h3 className="mt-3 font-bold text-slate-900">{t}</h3>
