@@ -24,7 +24,7 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
     <div className="space-y-6">
       <div className="card space-y-3">
         <h2 className="font-bold">Equipe</h2>
-        <p className="text-sm text-slate-500">Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos.</p>
+        <p className="text-sm text-slate-500">{isStudio(s.niche_slug) ? "Cada professor tem os próprios alunos, aulas e horários individuais." : "Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos."}</p>
         {pros?.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-2">
             <form action={saveProfessional} className="flex flex-1 gap-2">
@@ -53,15 +53,15 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
         ))}
         <form action={saveProfessional} className="flex gap-2 border-t border-slate-100 pt-3">
           <input type="hidden" name="system_id" value={s.id} />
-          <input name="name" placeholder="Nome do novo profissional" className="input" required />
+          <input name="name" placeholder={isStudio(s.niche_slug) ? "Nome do novo professor" : "Nome do novo profissional"} className="input" required />
           <button className="btn shrink-0">Adicionar</button>
         </form>
       </div>
 
       <div className="card space-y-3">
-        <h2 className="font-bold">App do profissional</h2>
+        <h2 className="font-bold">App do {isStudio(s.niche_slug) ? "professor" : "profissional"}</h2>
         <p className="text-sm text-slate-500">
-          Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão.
+          {isStudio(s.niche_slug) ? "Cada professor pode ter o próprio acesso pelo celular: vê as aulas e os alunos dele, monta treinos e acompanha os ganhos." : "Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão."}{" "}
           Peça para ele criar uma conta no seu site e depois escolha a conta dele aqui. O endereço do app é <b className="brand-text">{base || ""}/pro</b>.
         </p>
         {pros?.filter((p) => p.active).map((p) => (

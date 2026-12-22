@@ -58,6 +58,20 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda dele, fecha atendimentos e acompanha a comissão."] },
   { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1, niches: ["salao", "estetica", "manicure"], 
     steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais do negócio.", "Gere a nota a partir de um atendimento fechado.", "A emissão automática liga quando o emissor de notas for conectado."] },
+  { id: "est-config", title: "Configurar o seu estúdio", desc: "Nome, frase, WhatsApp, endereço, cor e logo.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Configurações.", "Preencha nome, frase de destaque, WhatsApp e endereço.", "Escolha a cor principal e troque a logo.", "Clique em Salvar. O site e o app do aluno mudam na hora."] },
+  { id: "est-professor", title: "Cadastrar um professor", desc: "Adicione a equipe e dê acesso ao app do professor.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Professores e horários.", "Digite o nome e clique em Adicionar.", "Defina a comissão e o valor por aula.", "Em App do professor, escolha a conta e clique em Salvar acesso."] },
+  { id: "est-servico", title: "Avaliação e treino individual", desc: "Atendimentos com hora marcada: nome, duração e preço.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Serviços avulsos.", "Digite o nome, os minutos e o preço.", "Se quiser, informe o retorno em dias (ex.: 90 na avaliação física).", "Clique em Adicionar. O aluno já pode marcar pelo app."] },
+  { id: "est-produto", title: "Vender água, whey e acessórios", desc: "Cadastre o produto, controle o estoque e venda na recepção.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Produtos e estoque.", "Preencha nome, preço, custo, estoque e mínimo.", "Clique em Adicionar.", "Para vender, abra o Caixa, escolha o produto e clique em Registrar venda."] },
+  { id: "est-despesas", title: "Lançar despesas do estúdio", desc: "Aluguel, manutenção e contas: veja o lucro de verdade.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Caixa.", "Escolha Saída (despesa).", "Digite o valor, a forma de pagamento e a descrição.", "Clique em Lançar. O relatório já desconta do lucro."] },
+  { id: "est-campanha", title: "Campanha para trazer alunos de volta", desc: "Alunos sumidos, aniversariantes ou indicação, com cupom.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Campanhas.", "Escolha um modelo pronto, como Volte a treinar.", "Ajuste o desconto, o cupom e a mensagem e clique em Criar campanha.", "Clique em Enviar e chame cada aluno no WhatsApp."] },
+  { id: "est-avisos", title: "Publicar avisos para os alunos", desc: "Feriados, aulas especiais e novidades no app do aluno.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Mural de avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece no início do app do aluno."] },
   { id: "est-plano", title: "Criar os planos do estúdio", desc: "Valor por mês, duração do contrato e aulas por semana.", min: 1, niches: ["personal"],
     steps: ["Abra o menu e entre em Planos.", "Digite o nome, o preço por mês e a duração do contrato em meses.", "Se tiver limite, informe quantas aulas por semana. Vazio é à vontade.", "Clique em Criar plano. Ele já aparece no site."] },
   { id: "est-aluno", title: "Cadastrar e matricular um aluno", desc: "Do cadastro às mensalidades geradas, em um minuto.", min: 1, niches: ["personal"],
@@ -118,8 +132,8 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
 ];
 
 const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
-/** Estúdio e personal: ordem própria. Só entram os vídeos gerais que valem para ele (as telas são iguais). */
-const ORDEM_ESTUDIO = ["configuracoes", "profissional", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "servico", "produto", "despesas", "campanha", "avisos"];
+/** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
+const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 

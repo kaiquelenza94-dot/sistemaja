@@ -71,7 +71,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   }
 
   const form = (c?: Partial<Camp>) => (
-    <form action={saveCampaign} className="grid gap-3 sm:grid-cols-2">
+    <form key={c?.id ?? `novo-${c?.title ?? ""}`} action={saveCampaign} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />
       {c?.id && <input type="hidden" name="id" value={c.id} />}
       <input type="hidden" name="back" value={`${base}/admin/campanhas${c?.id ? `?c=${c.id}` : ""}`} />
