@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { saveProduct, type ProdState } from "@/lib/actions/venda";
+import { nicheFor, nicheForLead } from "@/lib/vendas";
 import ThemePicker from "@/components/ThemePicker";
 
 type Niche = { slug: string; name: string; suggested_price_cents: number | null };
@@ -22,6 +23,7 @@ export default function ProductForm({ niches, product, suggested }: { niches?: N
           <select name="niche" className="input" value={niche} onChange={(e) => setNiche(e.target.value)}>
             {niches.map((n) => <option key={n.slug} value={n.slug}>{n.name}</option>)}
           </select>
+          {nicheFor(niche).length > 0 && <p className="mt-1 text-xs text-slate-400">{nicheForLead(niche)} {nicheFor(niche).join(", ").toLowerCase()}.</p>}
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2">

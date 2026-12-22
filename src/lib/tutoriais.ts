@@ -1,4 +1,5 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
+import { nicheKey } from "@/lib/estetica";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 
@@ -21,9 +22,9 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Produtos e estoque.", "Preencha nome, preço de venda, custo, estoque e mínimo e clique em Adicionar.", "Para vender, vá em Caixa, escolha o produto e clique em Registrar venda.", "O estoque baixa sozinho e avisa quando estiver acabando."] },
   { id: "divulgar", title: "Divulgar o seu site", desc: "Link do site, página de links para o Instagram, QR code e textos prontos.", min: 1,
     steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links (coloque na bio do Instagram).", "Baixe o QR code e cole no balcão ou na recepção.", "Use os textos prontos no status do WhatsApp e para clientes antigos."] },
-  { id: "anamnese", title: "Preencher a ficha de anamnese", desc: "Alergias, química recente e cuidados, com alerta na agenda.", min: 1, niches: ["salao", "estetica", "manicure"],
-    steps: ["Em Clientes, toque no nome da cliente.", "Abra a aba Anamnese e responda as perguntas.", "Peça para a cliente digitar o nome na assinatura.", "Clique em Salvar ficha. Os alertas aparecem no topo da ficha."] },
-  { id: "sessoes", title: "Vender um pacote de sessões", desc: "Ex.: 10 sessões de drenagem, com baixa a cada atendimento.", min: 1, niches: ["salao", "estetica", "manicure"],
+  { id: "anamnese", title: "Preencher a ficha de anamnese", desc: "Alergias, química recente e cuidados, com alerta na agenda.", min: 1, niches: ["salao"],
+    steps: ["Em Clientes, toque no nome da cliente.", "Abra a aba Anamnese e responda as perguntas gerais e as da área: cabelo, pele ou unhas.", "Peça para a cliente digitar o nome na assinatura.", "Clique em Salvar ficha. Os alertas aparecem no topo da ficha."] },
+  { id: "sessoes", title: "Vender um pacote de sessões", desc: "Ex.: 10 sessões de drenagem, com baixa a cada atendimento.", min: 1, niches: ["salao"],
     steps: ["Na ficha da cliente, abra a aba Sessões.", "Digite o nome do pacote, a quantidade e o preço e clique em Vender.", "A cada atendimento, clique em Usar 1 sessão.", "Em Sessões contratadas você vê quem está acabando."] },
   { id: "campanha", title: "Criar uma campanha", desc: "Aniversariantes, clientes sumidos ou retorno vencendo, com cupom.", min: 1,
     steps: ["Entre em Campanhas e escolha um modelo pronto.", "Ajuste a mensagem, o desconto e o cupom e clique em Criar campanha.", "Clique em Enviar e use o botão de WhatsApp de cada cliente.", "Marque Mostrar no site para a promoção aparecer para todo mundo."] },
@@ -45,9 +46,9 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Planos de clientes.", "Dê um nome, o preço mensal e quantos atendimentos por mês.", "Escreva os benefícios, um por linha.", "Clique em Criar plano. Para cobrar online, ative os pagamentos em Configurações."] },
   { id: "fidelidade", title: "Programa de fidelidade", desc: "A cada X atendimentos o cliente ganha uma recompensa.", min: 1,
     steps: ["Entre em Configurações.", "Em Programa de fidelidade, escolha quantos atendimentos valem a recompensa.", "Escreva a recompensa e salve.", "O cliente acompanha o cartão fidelidade na área dele."] },
-  { id: "procedimentos", title: "Registrar procedimentos", desc: "Fórmula, produtos e técnica usados em cada atendimento.", min: 1, niches: ["salao", "estetica", "manicure"], 
+  { id: "procedimentos", title: "Registrar procedimentos", desc: "Fórmula, produtos e técnica usados em cada atendimento.", min: 1, niches: ["salao"], 
     steps: ["Na ficha da cliente, abra a aba Procedimentos.", "Escreva o procedimento, a data e o profissional.", "Detalhe produtos, fórmula e reação.", "Clique em Salvar. Fica no histórico para a próxima vez."] },
-  { id: "fotos", title: "Fotos de antes e depois", desc: "Guarde as fotos de cada cliente com segurança.", min: 1, niches: ["salao", "estetica", "manicure"], 
+  { id: "fotos", title: "Fotos de antes e depois", desc: "Guarde as fotos de cada cliente com segurança.", min: 1, niches: ["salao"], 
     steps: ["Na ficha da cliente, abra a aba Antes e depois.", "Escolha se é foto de antes ou de depois.", "Envie a foto do celular ou do computador.", "As fotos ficam guardadas só para a sua equipe."] },
   { id: "retornos", title: "Chamar clientes para o retorno", desc: "Quem já deveria ter voltado aparece aqui.", min: 1,
     steps: ["No serviço, informe em quantos dias o cliente deve voltar.", "Entre em Retornos: veja os atrasados e os que vencem em 7 dias.", "Chame no WhatsApp com a mensagem pronta.", "Marque como contatado para não chamar duas vezes."] },
@@ -167,7 +168,7 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão, estética...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -201,14 +202,13 @@ const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(
 /** Exemplos de cada nicho no lugar dos textos gerais (os vídeos já mostram o sistema do próprio nicho). */
 const TEXTOS: Record<string, Record<string, Partial<Tutorial>>> = {
   barbearia: { pacotes: { desc: "Ex.: 4 cortes pagos antes, com desconto." } },
-  salao: { pacotes: { desc: "Ex.: 4 escovas pagas antes, com desconto." }, sessoes: { desc: "Ex.: cronograma capilar com 10 sessões e baixa a cada visita." } },
-  estetica: { pacotes: { desc: "Ex.: 4 drenagens pagas antes, com desconto." }, sessoes: { desc: "Ex.: 10 sessões de drenagem, com baixa a cada visita." }, procedimentos: { desc: "Técnica, produtos e reação da pele em cada atendimento." } },
-  manicure: { pacotes: { desc: "Ex.: 4 mãos pagas antes, com desconto." }, sessoes: { desc: "Ex.: 6 manutenções de gel, com baixa a cada visita." }, procedimentos: { desc: "Formato, cor e material usados em cada atendimento." }, anamnese: { desc: "Alergias, diabetes e cuidados, com alerta na ficha." } },
+  salao: { pacotes: { desc: "Ex.: 4 escovas ou 4 mãos pagas antes, com desconto." }, sessoes: { desc: "Ex.: 10 sessões de cronograma capilar ou drenagem, com baixa a cada visita." }, procedimentos: { desc: "Fórmula, técnica, cor e produtos usados em cada atendimento." } },
   petshop: { pacotes: { desc: "Ex.: 4 banhos pagos antes, com desconto." }, cliente: { title: "Cadastrar tutor e chamar no WhatsApp" } },
 };
 
 /** Cada nicho só mostra vídeos gravados no próprio sistema: os da barbearia usam o id puro e os outros levam o nicho na frente (ex.: salao-servico). */
-export const tutoriaisDoNicho = (niche: string): Tutorial[] => {
+export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
+  const niche = nicheKey(slug);
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
   return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)

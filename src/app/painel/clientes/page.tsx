@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { loadSubscriber, clientStatus, isPaying, CLIENT_STATUS } from "@/lib/assinante";
+import { nicheKey } from "@/lib/estetica";
 import { brl } from "@/lib/format";
 import ClientsTable from "@/components/painel/ClientsTable";
 
@@ -7,15 +8,15 @@ import ClientsTable from "@/components/painel/ClientsTable";
 export default async function ClientesPage({ searchParams }: PageProps<"/painel/clientes">) {
   const sp = await searchParams;
   const { products, clients } = await loadSubscriber();
-  const nicho = typeof sp.nicho === "string" ? sp.nicho : "";
+  const nicho = typeof sp.nicho === "string" ? nicheKey(sp.nicho) : "";
   const sistema = typeof sp.sistema === "string" ? sp.sistema : "";
   const status = typeof sp.status === "string" ? sp.status : "";
   const q = typeof sp.q === "string" ? sp.q.toLowerCase() : "";
 
-  const niches = [...new Map(products.map((p) => [p.niche_slug, p.niches?.name ?? p.niche_slug])).entries()];
+  const niches = [...new Map(products.map((p) => [nicheKey(p.niche_slug), p.niches?.name ?? p.niche_slug])).entries()];
   const inScope = clients.filter((c) => {
     const p = products.find((x) => x.id === c.offer_id);
-    return (!nicho || p?.niche_slug === nicho) && (!sistema || c.offer_id === sistema);
+    return (!nicho || (p && nicheKey(p.niche_slug)) === nicho) && (!sistema || c.offer_id === sistema);
   });
   const shown = inScope.filter((c) => (!status || clientStatus(c) === status) && (!q || c.name.toLowerCase().includes(q)));
   const link = (p: Record<string, string>) => {
@@ -33,13 +34,13 @@ export default async function ClientesPage({ searchParams }: PageProps<"/painel/
           <Link href="/painel/clientes" className={chip(!nicho && !sistema)}>Todos · {clients.length}</Link>
           {niches.map(([slug, name]) => (
             <Link key={slug} href={`/painel/clientes?nicho=${slug}`} className={chip(nicho === slug)}>
-              {name} · {clients.filter((c) => products.find((p) => p.id === c.offer_id)?.niche_slug === slug).length}
+              {name} · {clients.filter((c) => products.some((p) => p.id === c.offer_id && nicheKey(p.niche_slug) === slug)).length}
             </Link>
           ))}
         </div>
         {products.length > 1 && (
           <div className="flex flex-wrap gap-2">
-            {products.filter((p) => !nicho || p.niche_slug === nicho).map((p) => (
+            {products.filter((p) => !nicho || nicheKey(p.niche_slug) === nicho).map((p) => (
               <Link key={p.id} href={`/painel/clientes?sistema=${p.id}`} className={chip(sistema === p.id)}>{p.name}</Link>
             ))}
           </div>

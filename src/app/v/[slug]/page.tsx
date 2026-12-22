@@ -4,7 +4,7 @@ import { brl } from "@/lib/format";
 import Logo from "@/components/Logo";
 import { isFood } from "@/lib/restaurante";
 import SignupForm from "./SignupForm";
-import { exampleName, featuresFor, nicheFor } from "@/lib/vendas";
+import { exampleName, featuresFor, nicheFor, nicheForLead } from "@/lib/vendas";
 
 
 /** Página de venda que o assinante manda pelo link (ex.: /v/barberpro). */
@@ -23,7 +23,7 @@ export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
           <h1 className="font-display text-gradient mt-6 text-4xl font-bold leading-tight sm:text-5xl">{p.tagline || `O sistema completo do seu negócio de ${niche?.name?.toLowerCase() ?? "atendimento"}.`}</h1>
           <p className="mt-4 text-slate-300">{p.trial_days ? `${p.trial_days} dias grátis. ` : ""}Depois, {brl(p.price_cents)} por mês. Cancele quando quiser.</p>
           {paraQuem.length > 0 && (
-            <div className="mt-6"><p className="text-sm font-semibold text-slate-200">Serve para quem vende comida:</p>
+            <div className="mt-6"><p className="text-sm font-semibold text-slate-200">{nicheForLead(p.niche_slug)}</p>
               <ul className="mt-2 flex flex-wrap gap-2">{paraQuem.map((t) => <li key={t} className="rounded-full border border-white/15 px-3 py-1 text-xs text-slate-300">{t}</li>)}</ul></div>
           )}
           <ul className="mt-6 space-y-3 text-slate-300">

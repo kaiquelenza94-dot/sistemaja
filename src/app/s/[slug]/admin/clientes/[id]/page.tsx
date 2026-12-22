@@ -5,12 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import { brl, dateTime, todayBR } from "@/lib/format";
 import { saveClientNotes } from "@/lib/actions/admin";
 import { saveAnamnesis, saveProcedure, deleteProcedure, deletePhoto, sellSessions, consumeSession } from "@/lib/actions/estetica";
-import { hasHealthRecord, anamnesisTemplate, alerts } from "@/lib/estetica";
+import { hasHealthRecord, anamnesisTemplate, anamnesisSections, alerts } from "@/lib/estetica";
 import { waLink, PAY_METHODS } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { FoodCustomer } from "@/components/food/FoodCustomers";
 import ConfirmButton from "@/components/ConfirmButton";
+import AnamnesisField from "@/components/estetica/AnamnesisField";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
@@ -52,6 +53,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const qs = anamnesisTemplate(s.niche_slug, sys?.anamnesis_questions);
   const answers = (anam?.answers ?? {}) as Record<string, string>;
   const warn = alerts(qs, answers);
+  const ficha = anamnesisSections(s.niche_slug, qs, answers);
   const here = `${base}/admin/clientes/${id}`;
     const openSessions = (sessions ?? []).filter((x) => x.used < x.total);
 
@@ -123,22 +125,12 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
             <h2 className="font-bold">Ficha de anamnese</h2>
             <span className="text-xs text-slate-400">{anam?.updated_at ? `Atualizada em ${new Date(anam.updated_at).toLocaleDateString("pt-BR")}` : "Ainda não preenchida"}</span>
           </div>
-          {qs.map((q) => (
-            <div key={q.key} className="space-y-1 border-t border-slate-100 pt-3">
-              <label className="label">{q.label}</label>
-              {q.type === "sim_nao" && (
-                <div className="flex flex-wrap items-center gap-3">
-                  {["nao", "sim"].map((v) => (
-                    <label key={v} className="flex items-center gap-1 text-sm"><input type="radio" name={`q_${q.key}`} value={v} defaultChecked={answers[q.key] === v} /> {v === "sim" ? "Sim" : "Não"}</label>
-                  ))}
-                  {q.hint && <input name={`q_${q.key}_det`} defaultValue={answers[`${q.key}_det`] ?? ""} placeholder={q.hint} className="input flex-1 py-1.5" />}
-                </div>
-              )}
-              {q.type === "opcoes" && (
-                <select name={`q_${q.key}`} defaultValue={answers[q.key] ?? ""} className="input"><option value="">—</option>{q.options!.map((o) => <option key={o}>{o}</option>)}</select>
-              )}
-              {q.type === "texto" && <textarea name={`q_${q.key}`} defaultValue={answers[q.key] ?? ""} rows={2} className="input" />}
-            </div>
+          {ficha.gerais.map((q) => <AnamnesisField key={q.key} q={q} answers={answers} />)}
+          {ficha.areas.map((g) => (
+            <details key={g.name} open={g.open} className="rounded-xl border border-slate-200 p-4">
+              <summary className="cursor-pointer font-semibold">{g.name} <span className="text-xs font-normal text-slate-400">· {g.qs.length} perguntas</span></summary>
+              <div className="mt-3 space-y-4">{g.qs.map((q) => <AnamnesisField key={q.key} q={q} answers={answers} />)}</div>
+            </details>
           ))}
           <div className="grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
             <div><label className="label">Assinatura (nome completo do cliente)</label><input name="signed_name" defaultValue={anam?.signed_name ?? ""} className="input" placeholder="Declaro que as informações são verdadeiras" /></div>
@@ -153,7 +145,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <form action={saveProcedure} className="card grid gap-3 sm:grid-cols-2">
             {hid}
             <h2 className="font-bold sm:col-span-2">Registrar procedimento</h2>
-            <div><label className="label">Procedimento</label><input name="title" required className="input" placeholder="Ex.: Coloração 7.1 + matizador" list="servs" />
+            <div><label className="label">Procedimento</label><input name="title" required className="input" placeholder="Ex.: Coloração 7.1, limpeza de pele ou gel" list="servs" />
               <datalist id="servs">{services?.map((v) => <option key={v.id} value={v.name} />)}</datalist></div>
             <div className="grid grid-cols-2 gap-2">
               <div><label className="label">Data</label><input type="date" name="performed_on" defaultValue={todayBR()} className="input" /></div>

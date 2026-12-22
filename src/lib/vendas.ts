@@ -1,11 +1,11 @@
+import { nicheKey } from "@/lib/estetica";
+
 /** Textos de venda por nicho: usados na página de venda e no site do assinante. */
 const BASE = ["Agenda online por profissional, com confirmação pelo WhatsApp", "Caixa, comissões e relatórios de faturamento", "Site com o nome e a logo do negócio para os clientes agendarem"];
 
 export const NICHE_FEATURES: Record<string, string[]> = {
   barbearia: [...BASE, "Clube de assinatura, pacotes e fidelidade", "Fila de espera, estoque e venda de produtos"],
-  salao: [...BASE, "Ficha de anamnese e histórico de procedimentos (fórmulas, química)", "Pacotes, sessões contratadas e controle de retorno", "Campanhas para aniversariantes e clientes sumidos"],
-  estetica: [...BASE, "Ficha de anamnese com alertas e fotos de antes e depois", "Sessões contratadas com baixa a cada atendimento", "Controle de retorno e campanhas promocionais"],
-  manicure: [...BASE, "Ficha da cliente com alertas (diabetes, alergias)", "Pacotes quinzenais e controle de retorno", "Campanhas e programa de fidelidade"],
+  salao: [...BASE, "Ficha de anamnese com alertas para cabelo, pele e unhas", "Histórico de procedimentos e fotos de antes e depois", "Pacotes, sessões contratadas e controle de retorno", "Campanhas para aniversariantes e clientes sumidos"],
   petshop: [...BASE, "Planos mensais de banho e tosa", "Lembrete de retorno e fidelidade"],
   personal: ["Alunos, matrículas e mensalidades com cobrança e renovação", "Aplicativo do aluno com treino, evolução, aulas e QR code de entrada", "Agenda de aulas com vagas, reserva online e chamada",
     "Avaliação física com gráficos de evolução", "Funil de vendas e aula experimental pelo site", "Avisos prontos no WhatsApp para vencimento, atraso e aluno sumido", "Comissão dos professores, caixa e relatórios de inadimplência"],
@@ -14,16 +14,19 @@ export const NICHE_FEATURES: Record<string, string[]> = {
 };
 
 /** Tipos de negócio que o nicho atende, para quem compra se reconhecer. */
-const NICHE_FOR: Record<string, string[]> = {
-  restaurante: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"],
+const NICHE_FOR: Record<string, { lead: string; list: string[] }> = {
+  salao: { lead: "Um sistema só, que serve para:", list: ["Salão de beleza", "Clínica de estética", "Manicure e pedicure", "Nail designer", "Sobrancelha e cílios", "Esmalteria"] },
+  restaurante: { lead: "Serve para quem vende comida:", list: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"] },
 };
-export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[niche ?? ""] ?? [];
+const key = (niche: string | null | undefined) => nicheKey(niche ?? "");
+export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.list ?? [];
+export const nicheForLead = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.lead ?? "";
 
 /** Emoji do nicho nos textos prontos e no app da equipe. */
-const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", estetica: "✨", manicure: "💅", petshop: "🐶", personal: "💪", restaurante: "🍽️" };
-export const nicheEmoji = (niche: string | null | undefined) => EMOJI[niche ?? ""] ?? "👋";
+const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️" };
+export const nicheEmoji = (niche: string | null | undefined) => EMOJI[key(niche)] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */
-export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : `${name ?? "Meu negócio"} do Zé`;
+export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : `${name ?? "Meu negócio"} do Zé`;
 
-export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[niche ?? ""] ?? BASE;
+export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[key(niche)] ?? BASE;

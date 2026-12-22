@@ -1,6 +1,6 @@
 /** Ficha de anamnese, retornos e campanhas: modelos prontos por nicho do motor "agenda". */
 
-export type Question = { key: string; label: string; type: "sim_nao" | "texto" | "opcoes"; options?: string[]; hint?: string };
+export type Question = { key: string; label: string; type: "sim_nao" | "texto" | "opcoes"; options?: string[]; hint?: string; group?: string };
 
 const comuns: Question[] = [
   { key: "alergias", label: "Tem alguma alergia (produtos, medicamentos, cosméticos)?", type: "sim_nao", hint: "Quais?" },
@@ -8,38 +8,53 @@ const comuns: Question[] = [
   { key: "gestante", label: "Está gestante ou amamentando?", type: "sim_nao" },
 ];
 
-const POR_NICHO: Record<string, Question[]> = {
-  estetica: [
-    ...comuns,
-    { key: "pele", label: "Tipo de pele", type: "opcoes", options: ["Normal", "Seca", "Oleosa", "Mista", "Sensível"] },
-    { key: "doencas_pele", label: "Tem dermatite, rosácea, psoríase, acne ou outra condição de pele?", type: "sim_nao", hint: "Qual?" },
-    { key: "acidos", label: "Usa ácidos ou isotretinoína (Roacutan) nos últimos 6 meses?", type: "sim_nao" },
-    { key: "cronicas", label: "Diabetes, hipertensão, problemas circulatórios ou de tireoide?", type: "sim_nao", hint: "Qual?" },
-    { key: "implantes", label: "Marcapasso, implante metálico ou prótese?", type: "sim_nao" },
-    { key: "cirurgias", label: "Fez cirurgia ou procedimento estético recente?", type: "sim_nao", hint: "Qual e quando?" },
-    { key: "sol", label: "Exposição ao sol frequente / usa protetor?", type: "texto" },
-    { key: "objetivo", label: "O que deseja melhorar?", type: "texto" },
-  ],
-  salao: [
-    ...comuns,
-    { key: "quimica", label: "Fez química recente (progressiva, coloração, descoloração, henna)?", type: "sim_nao", hint: "Qual e quando?" },
-    { key: "couro", label: "Tem sensibilidade, feridas ou descamação no couro cabeludo?", type: "sim_nao" },
-    { key: "queda", label: "Está com queda de cabelo?", type: "sim_nao" },
-    { key: "cabelo", label: "Tipo de cabelo", type: "opcoes", options: ["Liso", "Ondulado", "Cacheado", "Crespo"] },
-    { key: "teste_mecha", label: "Autoriza teste de mecha antes da química?", type: "sim_nao" },
-    { key: "objetivo", label: "Resultado que deseja", type: "texto" },
-  ],
-  manicure: [
-    ...comuns,
-    { key: "diabetes", label: "Tem diabetes ou problema de circulação?", type: "sim_nao" },
-    { key: "micose", label: "Tem micose ou unha encravada?", type: "sim_nao" },
-    { key: "anticoagulante", label: "Usa anticoagulante?", type: "sim_nao" },
-    { key: "alongamento", label: "Já usou alongamento (gel, fibra, acrílico)?", type: "sim_nao" },
-  ],
-};
+/**
+ * Salão, estética e manicure são UM sistema só, com o valor "salao". Sistemas criados antes da união continuam
+ * gravados como "estetica" ou "manicure" e precisam funcionar igual: compare sempre com nicheKey(), nunca com o valor puro.
+ */
+const UNIFICADOS: Record<string, string> = { estetica: "salao", manicure: "salao" };
+export const nicheKey = (niche: string) => UNIFICADOS[niche] ?? niche;
+export const isBeauty = (niche: string) => nicheKey(niche) === "salao";
+
+const CABELO = "Cabelo", PELE = "Pele e corpo", UNHAS = "Unhas";
+
+/** Uma ficha só para as três áreas. As chaves são as mesmas das fichas antigas, para nenhuma resposta salva sumir. */
+const BELEZA: Question[] = [
+  ...comuns,
+  { key: "objetivo", label: "O que deseja melhorar ou que resultado espera?", type: "texto" },
+  { key: "quimica", group: CABELO, label: "Fez química recente (progressiva, coloração, descoloração, henna)?", type: "sim_nao", hint: "Qual e quando?" },
+  { key: "couro", group: CABELO, label: "Tem sensibilidade, feridas ou descamação no couro cabeludo?", type: "sim_nao" },
+  { key: "queda", group: CABELO, label: "Está com queda de cabelo?", type: "sim_nao" },
+  { key: "cabelo", group: CABELO, label: "Tipo de cabelo", type: "opcoes", options: ["Liso", "Ondulado", "Cacheado", "Crespo"] },
+  { key: "teste_mecha", group: CABELO, label: "Autoriza teste de mecha antes da química?", type: "sim_nao" },
+  { key: "pele", group: PELE, label: "Tipo de pele", type: "opcoes", options: ["Normal", "Seca", "Oleosa", "Mista", "Sensível"] },
+  { key: "doencas_pele", group: PELE, label: "Tem dermatite, rosácea, psoríase, acne ou outra condição de pele?", type: "sim_nao", hint: "Qual?" },
+  { key: "acidos", group: PELE, label: "Usa ácidos ou isotretinoína (Roacutan) nos últimos 6 meses?", type: "sim_nao" },
+  { key: "cronicas", group: PELE, label: "Diabetes, hipertensão, problemas circulatórios ou de tireoide?", type: "sim_nao", hint: "Qual?" },
+  { key: "implantes", group: PELE, label: "Marcapasso, implante metálico ou prótese?", type: "sim_nao" },
+  { key: "cirurgias", group: PELE, label: "Fez cirurgia ou procedimento estético recente?", type: "sim_nao", hint: "Qual e quando?" },
+  { key: "sol", group: PELE, label: "Exposição ao sol frequente / usa protetor?", type: "texto" },
+  { key: "diabetes", group: UNHAS, label: "Tem diabetes ou problema de circulação?", type: "sim_nao" },
+  { key: "micose", group: UNHAS, label: "Tem micose ou unha encravada?", type: "sim_nao" },
+  { key: "anticoagulante", group: UNHAS, label: "Usa anticoagulante?", type: "sim_nao" },
+  { key: "alongamento", group: UNHAS, label: "Já usou alongamento (gel, fibra, acrílico)?", type: "sim_nao" },
+];
+
+/** Separa a ficha em perguntas gerais e áreas. A área abre sozinha se já tem resposta ou se é o ramo do sistema antigo. */
+export function anamnesisSections(niche: string, qs: Question[], answers: Record<string, string>) {
+  const ramo = niche === "estetica" ? PELE : niche === "manicure" ? UNHAS : null;
+  const groups = [...new Set(qs.flatMap((q) => (q.group ? [q.group] : [])))];
+  return {
+    gerais: qs.filter((q) => !q.group),
+    areas: groups.map((name) => {
+      const list = qs.filter((q) => q.group === name);
+      return { name, qs: list, open: name === ramo || list.some((q) => !!answers[q.key]) };
+    }),
+  };
+}
 
 export function anamnesisTemplate(niche: string, extra: unknown): Question[] {
-  const base = POR_NICHO[niche] ?? [...comuns, { key: "sensibilidade", label: "Tem pele sensível ou alguma restrição?", type: "sim_nao" as const }];
+  const base = isBeauty(niche) ? BELEZA : [...comuns, { key: "sensibilidade", label: "Tem pele sensível ou alguma restrição?", type: "sim_nao" as const }];
   const extras = Array.isArray(extra)
     ? extra.filter((q): q is string => typeof q === "string" && q.trim() !== "").map((label, i) => ({ key: `extra_${i}`, label, type: "texto" as const }))
     : [];
@@ -47,7 +62,7 @@ export function anamnesisTemplate(niche: string, extra: unknown): Question[] {
 }
 
 /** Nichos onde a ficha de anamnese e as fotos aparecem no menu. */
-export const hasHealthRecord = (niche: string) => ["estetica", "salao", "manicure"].includes(niche);
+export const hasHealthRecord = isBeauty;
 
 /** Respostas que merecem alerta na ficha (sim em pergunta de risco). */
 export function alerts(qs: Question[], answers: Record<string, string>) {
