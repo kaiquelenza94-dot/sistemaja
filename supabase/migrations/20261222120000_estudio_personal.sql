@@ -481,7 +481,8 @@ create table if not exists public.workouts (
 create index if not exists workouts_idx on public.workouts (system_id, student_id);
 alter table public.workouts enable row level security;
 create policy "treinos: equipe" on public.workouts for all to authenticated
-  using (public.is_system_admin(system_id)) with check (public.is_system_admin(system_id));
+  using (public.is_system_admin(system_id)) with check (public.is_system_admin(system_id)
+    and (student_id is null or exists (select 1 from public.students s where s.id = student_id and s.system_id = workouts.system_id)));
 create policy "treinos: próprio aluno" on public.workouts for select to authenticated using (student_id is not null and public.is_my_student(student_id));
 
 create table if not exists public.workout_exercises (
