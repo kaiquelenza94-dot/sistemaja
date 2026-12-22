@@ -98,7 +98,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <form action={saveClientNotes} className="card space-y-2">
             <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="user_id" value={id} />
             <h2 className="font-bold">Anotações internas</h2>
-            <p className="text-xs text-slate-400">Só a equipe vê. Ex.: preferências, fórmula da coloração, tipo de corte.</p>
+            <p className="text-xs text-slate-400">Só a equipe vê. Ex.: preferências, cuidados e o que foi combinado.</p>
             <textarea name="notes" defaultValue={m.notes ?? ""} rows={4} className="input" />
             <button className="btn">Salvar anotações</button>
           </form>

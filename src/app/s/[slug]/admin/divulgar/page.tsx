@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { saveSystemSocial } from "@/lib/actions/divulgacao";
 import { svgDataUrl } from "@/lib/logo";
 import { isStudio } from "@/lib/estudio";
+import { nicheEmoji } from "@/lib/vendas";
 import { isFood } from "@/lib/restaurante";
 import CopyButton from "@/components/CopyButton";
 
@@ -29,9 +30,9 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
     ["Para os alunos indicarem", `Treino na ${s.name} e estou gostando muito! Marca uma aula experimental e vem comigo: ${cta}`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Comece por aqui: ${cta}`]] : []),
   ] : [
-    ["Bio do Instagram", `✂️ ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
+    ["Bio do Instagram", `${nicheEmoji(s.niche_slug)} ${s.tagline || s.name}\n📅 Agende online 👇\n${links}`],
     ["Status do WhatsApp", `Agenda aberta na ${s.name}! Escolha o seu horário em 1 minuto: ${site}/agendar`],
-    ["Para clientes antigas", `Oi! Agora a ${s.name} tem agendamento online: você escolhe o dia, o horário e o profissional, e recebe a confirmação no WhatsApp. ${site}/agendar`],
+    ["Para quem já é cliente", `Oi! Agora a ${s.name} tem agendamento online: você escolhe o dia, o horário e o profissional, e recebe a confirmação no WhatsApp. ${site}/agendar`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Agende: ${site}/agendar`]] : []),
   ];
   return (
@@ -54,7 +55,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
           <h2 className="font-bold">{food ? "QR code do cardápio" : "QR code para o balcão"}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
-          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no espelho ou no caixa. Leva direto para o agendamento."}</p>
+          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
           <a href={svgDataUrl(qr)} download={`qrcode-${s.slug}.svg`} className="btn-outline px-3 py-1.5 text-xs">Baixar QR code</a>
         </div>
         <div className="card space-y-3">
