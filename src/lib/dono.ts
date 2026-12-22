@@ -7,7 +7,7 @@ export type Sub = {
   id: string; user_id: string; plan_id: string; status: string; blocked: boolean; created_at: string;
   trial_ends_at: string | null; expires_at: string | null; extra_clients: number;
   platform_plans: { name: string; price_cents: number; max_systems: number; max_clients: number } | null;
-  profiles: { full_name: string | null; phone: string | null } | null;
+  profiles: { full_name: string | null; phone: string | null; uf: string | null; city: string | null } | null;
 };
 
 /** Dados do painel do dono: assinantes, e-mails, produtos e clientes de cada um. */
@@ -15,7 +15,7 @@ export async function loadOwner() {
   const { supabase } = await getUser();
   const [{ data: plans }, { data: subs }, { data: products }, { data: clientSys }, { data: own }] = await Promise.all([
     supabase.from("platform_plans").select("*").order("sort"),
-    supabase.from("platform_subscriptions").select("*, platform_plans(name,price_cents,max_systems,max_clients), profiles(full_name,phone)").order("created_at", { ascending: false }),
+    supabase.from("platform_subscriptions").select("*, platform_plans(name,price_cents,max_systems,max_clients), profiles(full_name,phone,uf,city)").order("created_at", { ascending: false }),
     supabase.from("offers").select("id,owner_id,name,niche_slug,price_cents,created_at, niches(name)"),
     supabase.from("systems").select("id,owner_id,offer_id,client_status,client_expires_at,client_price_cents").not("offer_id", "is", null),
     supabase.from("systems").select("id,owner_id").is("offer_id", null),

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/server";
 import { generateBrand, type BrandIdea } from "@/lib/ai";
 import { slugify } from "@/lib/format";
+import { readPlace } from "@/lib/lugar";
 import { sanitizeSvg } from "@/lib/logo";
 import { createMonthlySubscription, cancelSubscription, AsaasError } from "@/lib/asaas";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -128,4 +129,11 @@ export async function toggleSystemActive(form: FormData) {
   const { supabase, user } = await requireUser();
   await supabase.from("systems").update({ active: form.get("active") === "1" }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
   revalidatePath("/painel");
+}
+
+/** O assinante informa a própria cidade e o próprio estado. */
+export async function saveMyPlace(form: FormData) {
+  const { supabase, user } = await requireUser();
+  await supabase.from("profiles").update(readPlace(form)).eq("id", user.id);
+  revalidatePath("/painel", "layout");
 }

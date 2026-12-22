@@ -9,7 +9,7 @@ export type Product = {
 };
 export type ClientSystem = {
   id: string; name: string; slug: string; offer_id: string; client_status: string; client_expires_at: string | null;
-  client_price_cents: number | null; whatsapp: string | null; created_at: string;
+  client_price_cents: number | null; whatsapp: string | null; uf: string | null; city: string | null; created_at: string;
   system_members: { user_id: string; role: string; profiles: { full_name: string | null } | null }[];
 };
 
@@ -34,7 +34,7 @@ export async function loadSubscriber() {
   const { supabase, user } = await getUser();
   const [{ data: products }, { data: clients }, { data: lim }, { data: settings }] = await Promise.all([
     supabase.from("offers").select("*, niches(name,icon,suggested_price_cents)").eq("owner_id", user!.id).order("created_at"),
-    supabase.from("systems").select("id,name,slug,offer_id,client_status,client_expires_at,client_price_cents,whatsapp,created_at, system_members(user_id,role,profiles(full_name))")
+    supabase.from("systems").select("id,name,slug,offer_id,client_status,client_expires_at,client_price_cents,whatsapp,uf,city,created_at, system_members(user_id,role,profiles(full_name))")
       .eq("owner_id", user!.id).not("offer_id", "is", null).order("created_at", { ascending: false }),
     supabase.rpc("my_limits"),
     supabase.from("platform_settings").select("*").maybeSingle(),

@@ -2,6 +2,7 @@ import { getSystem, systemUrl } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
 import PaymentsForm from "./PaymentsForm";
+import PlaceFields from "@/components/PlaceFields";
 import { createClient } from "@/lib/supabase/server";
 import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
 import { isStudio } from "@/lib/estudio";
@@ -30,6 +31,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <div><label className="label">Frase de destaque</label><input name="tagline" defaultValue={s.tagline ?? ""} className="input" /></div>
         <div><label className="label">WhatsApp</label><input name="whatsapp" defaultValue={s.whatsapp ?? ""} placeholder="(11) 99999-9999" className="input" /></div>
         <div><label className="label">Endereço</label><input name="address" defaultValue={s.address ?? ""} className="input" /></div>
+        <PlaceFields key={`${s.uf}${s.city}`} uf={s.uf} city={s.city} className="grid gap-3 sm:col-span-2 sm:grid-cols-2" />
         <div><label className="label">Cor principal</label><input type="color" name="primary_color" defaultValue={s.primary_color} className="h-11 w-20 rounded-lg border border-slate-300" /></div>
         <div className="flex items-center gap-3">
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />

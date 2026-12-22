@@ -26,7 +26,7 @@ export async function loadMember(slug: string, path: string) {
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}${path}`)}`);
   await supabase.rpc("join_system", { p_system: s.id });
   const [{ data: profile }, { data: appts }, { data: subs }, { data: notices }] = await Promise.all([
-    supabase.from("profiles").select("full_name,phone,birthday").eq("id", user.id).maybeSingle(),
+    supabase.from("profiles").select("full_name,phone,birthday,uf,city").eq("id", user.id).maybeSingle(),
     supabase.from("appointments").select("id,starts_at,status,service_id,rating,review,services(name,price_cents),professionals(name)")
       .eq("system_id", s.id).eq("client_id", user.id).order("starts_at", { ascending: false }).limit(200),
     supabase.from("client_subscriptions").select("id,status,payment_url,created_at,client_plans(name,price_cents,included_visits,benefits)")

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { slugify } from "@/lib/format";
+import { updateSystem } from "@/lib/supabase/system";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const opt = (f: FormData, k: string) => str(f, k) || null;
@@ -41,11 +42,8 @@ export async function saveSubscriberSite(_: SiteState, form: FormData): Promise<
 
 /** Redes do estabelecimento (aparecem no site e na página de links). */
 export async function saveSystemSocial(form: FormData) {
-  const { supabase, user } = await getUser();
+  const { user } = await getUser();
   if (!user) redirect("/entrar");
-  const systemId = str(form, "system_id");
-  const { data: ok } = await supabase.rpc("is_system_admin", { sid: systemId });
-  if (!ok) throw new Error("Sem permissão");
-  await supabase.from("systems").update({ whatsapp: opt(form, "whatsapp"), instagram: insta(opt(form, "instagram")), tagline: opt(form, "tagline") }).eq("id", systemId);
+  await updateSystem(str(form, "system_id"), { whatsapp: opt(form, "whatsapp"), instagram: insta(opt(form, "instagram")), tagline: opt(form, "tagline") });
   revalidatePath("/s/[slug]", "layout");
 }

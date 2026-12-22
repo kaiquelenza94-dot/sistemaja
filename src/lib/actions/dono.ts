@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readPlace } from "@/lib/lugar";
 
 async function requireOwner() {
   const { supabase, user } = await getUser();
@@ -29,5 +30,12 @@ export async function setSubscriberPlan(form: FormData) {
   const plan = String(form.get("plan_id") ?? "");
   if (!plan) return;
   await db.from("platform_subscriptions").update({ plan_id: plan, updated_at: new Date().toISOString() }).eq("id", id);
+  revalidatePath("/admin");
+}
+
+/** Cidade e estado de um assinante, para o mapa do painel. */
+export async function setSubscriberPlace(form: FormData) {
+  const db = await requireOwner();
+  await db.from("profiles").update(readPlace(form)).eq("id", String(form.get("user_id") ?? ""));
   revalidatePath("/admin");
 }

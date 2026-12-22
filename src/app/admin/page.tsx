@@ -2,9 +2,11 @@ import Link from "next/link";
 import { brl } from "@/lib/format";
 import { loadOwner } from "@/lib/dono";
 import { daysLeft, isExpired } from "@/lib/metrics";
-import { setSubscriberBlocked, setSubscriberPlan } from "@/lib/actions/dono";
+import { setSubscriberBlocked, setSubscriberPlace, setSubscriberPlan } from "@/lib/actions/dono";
 import { extendSubscriber, setExtraClients } from "@/lib/actions/venda";
 import { StatusCards } from "@/components/Analytics";
+import BrazilMap, { type PlaceTotals } from "@/components/BrazilMap";
+import PlaceFields from "@/components/PlaceFields";
 import ExtendMenu from "@/components/ExtendMenu";
 import ResetLinkButton from "@/components/ResetLinkButton";
 
@@ -17,7 +19,10 @@ const STATUS: Record<string, [string, string]> = {
 
 export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) {
   const sp = await searchParams;
-  const { plans, rows, recs, products, clientSys } = await loadOwner();
+  const { supabase, plans, rows, recs, products, clientSys } = await loadOwner();
+  const { data: map } = await supabase.rpc("owner_map");
+  const geo = map as PlaceTotals | null;
+  const finals = geo?.finals ?? 0, num = (n: number) => n.toLocaleString("pt-BR");
   const active = rows.filter((r) => r.status === "active" && !r.blocked);
   const mrr = active.reduce((t, r) => t + (r.platform_plans?.price_cents ?? 0), 0);
   const gmv = rows.reduce((t, r) => t + r.revenue, 0);
@@ -29,14 +34,16 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
     <div className="space-y-6">
       <div className="hero-grad rounded-3xl border border-slate-200 p-7">
         <h2 className="text-3xl font-bold">Sua plataforma hoje</h2>
-        <p className="mt-2 max-w-xl text-slate-400">{active.length} assinantes pagando e {products.length} sistemas à venda. Seus assinantes atendem {totalClients} clientes, que pagam {brl(gmv)} por mês a eles. Sua receita recorrente é {brl(mrr)} por mês.</p>
+        <p className="mt-2 max-w-xl text-slate-400">{active.length} assinantes pagando e {products.length} sistemas à venda. Seus assinantes atendem {num(totalClients)} {totalClients === 1 ? "negócio, que paga" : "negócios, que pagam"} {brl(gmv)} por mês a eles e {totalClients === 1 ? "atende" : "atendem"} {num(finals)} {finals === 1 ? "cliente final" : "clientes finais"}. Sua receita recorrente é {brl(mrr)} por mês.</p>
       </div>
       <StatusCards list={recs} totalLabel="Total de assinantes" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {[["Sua receita mensal", brl(mrr)], ["Sistemas criados", String(products.length)], ["Clientes dos assinantes", String(totalClients)], ["Movimentam por mês", brl(gmv)]].map(([l, v]) => (
-          <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-2xl font-bold">{v}</p></div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {[["Sua receita mensal", brl(mrr), "assinaturas ativas"], ["Sistemas criados", num(products.length), "à venda pelos assinantes"], ["Clientes dos assinantes", num(totalClients), "negócios que usam os sistemas"], ["Clientes finais", num(finals), "clientes desses negócios"], ["Movimentam por mês", brl(gmv), "pago pelos negócios"]].map(([l, v, h]) => (
+          <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="text-2xl font-bold">{v}</p><p className="text-xs text-slate-400">{h}</p></div>
         ))}
       </div>
+
+      {geo && <BrazilMap data={geo} kinds={[["s", "Assinantes"], ["b", "Negócios"], ["c", "Clientes finais"]]} title="Onde estão seus clientes" hint="Assinantes, os negócios que eles atendem e os clientes desses negócios." />}
 
       <div className="card p-0">
         <div className="flex items-center justify-between p-5 pb-3"><h3 className="font-bold">Assinantes da plataforma</h3><Link href="/admin/assinantes/novo" className="btn px-3 py-1.5 text-xs">+ Cadastrar assinante</Link></div>
@@ -50,13 +57,13 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
                 const st: [string, string] = s.blocked ? ["Bloqueado", "bg-red-100 text-red-700"] : exp ? ["Expirado", "bg-red-100 text-red-700"] : d !== null && d <= 7 ? [`Expira em ${d} ${d === 1 ? "dia" : "dias"}`, "bg-amber-100 text-amber-700"] : STATUS[s.status] ?? [s.status, ""];
                 return (
                   <tr key={s.id} className="border-t border-slate-100">
-                    <td className="p-3"><Link href={`/admin?ver=${s.id}`} className="font-semibold hover:underline">{s.profiles?.full_name || "—"}</Link><div className="text-xs text-slate-500">{s.profiles?.phone}</div></td>
+                    <td className="p-3"><Link href={`/admin?ver=${s.id}`} className="font-semibold hover:underline">{s.profiles?.full_name || "—"}</Link><div className="text-xs text-slate-500">{s.profiles?.phone}</div>{s.profiles?.uf && <div className="text-xs text-slate-500">{s.profiles.city ? `${s.profiles.city}, ` : ""}{s.profiles.uf}</div>}</td>
                     <td className="p-3 text-slate-500">{s.email}</td>
                     <td className="p-3">{s.platform_plans?.name}</td>
                     <td className="p-3"><span className={`badge ${st[1]}`}>{st[0]}</span></td>
                     <td className="p-3">{s.expires ? new Date(s.expires).toLocaleDateString("pt-BR") : "Sem data"}</td>
                     <td className="p-3">{s.systems}/{s.platform_plans?.max_systems}</td>
-                    <td className="p-3">{s.clients}/{(s.platform_plans?.max_clients ?? 0) + s.extra_clients}</td>
+                    <td className="p-3">{s.clients}/{(s.platform_plans?.max_clients ?? 0) + s.extra_clients}<div className="whitespace-nowrap text-xs text-slate-500">{num(geo?.owners[s.user_id] ?? 0)} finais</div></td>
                     <td className="p-3 font-semibold">{brl(s.revenue)}</td>
                     <td className="p-3">
                       <div className="flex flex-wrap items-center gap-2">
@@ -74,6 +81,11 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
                               <label className="label">Clientes extras liberados</label>
                               <input name="extra" type="number" step="100" min="0" defaultValue={s.extra_clients} className="input" />
                               <button className="btn-outline w-full">Salvar extras</button>
+                            </form>
+                            <form action={setSubscriberPlace} className="space-y-2">
+                              <input type="hidden" name="user_id" value={s.user_id} />
+                              <PlaceFields uf={s.profiles?.uf} city={s.profiles?.city} className="space-y-2" />
+                              <button className="btn-outline w-full">Salvar localização</button>
                             </form>
                             <form action={setSubscriberBlocked}>
                               <input type="hidden" name="id" value={s.id} /><input type="hidden" name="blocked" value={s.blocked ? "0" : "1"} />
@@ -107,7 +119,7 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
           </div>
         );
       })()}
-      <p className="text-xs text-slate-400">{clientSys.length} clientes finais cadastrados no total (incluindo cancelados).</p>
+      <p className="text-xs text-slate-400">{clientSys.length} negócios cadastrados no total (incluindo cancelados e expirados).</p>
     </div>
   );
 }
