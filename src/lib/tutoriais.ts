@@ -20,7 +20,7 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
   { id: "produto", title: "Cadastrar e vender um produto", desc: "Controle o estoque e venda produtos no balcão.", min: 1,
     steps: ["Entre em Produtos e estoque.", "Preencha nome, preço de venda, custo, estoque e mínimo e clique em Adicionar.", "Para vender, vá em Caixa, escolha o produto e clique em Registrar venda.", "O estoque baixa sozinho e avisa quando estiver acabando."] },
   { id: "divulgar", title: "Divulgar o seu site", desc: "Link do site, página de links para o Instagram, QR code e textos prontos.", min: 1,
-    steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links (coloque na bio do Instagram).", "Baixe o QR code e cole no balcão ou no espelho.", "Use os textos prontos no status do WhatsApp e para clientes antigos."] },
+    steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links (coloque na bio do Instagram).", "Baixe o QR code e cole no balcão ou na recepção.", "Use os textos prontos no status do WhatsApp e para clientes antigos."] },
   { id: "anamnese", title: "Preencher a ficha de anamnese", desc: "Alergias, química recente e cuidados, com alerta na agenda.", min: 1, niches: ["salao", "estetica", "manicure"],
     steps: ["Em Clientes, toque no nome da cliente.", "Abra a aba Anamnese e responda as perguntas.", "Peça para a cliente digitar o nome na assinatura.", "Clique em Salvar ficha. Os alertas aparecem no topo da ficha."] },
   { id: "sessoes", title: "Vender um pacote de sessões", desc: "Ex.: 10 sessões de drenagem, com baixa a cada atendimento.", min: 1, niches: ["salao", "estetica", "manicure"],
@@ -39,12 +39,12 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Fila de espera.", "Abra Colocar alguém na fila e preencha nome, WhatsApp e o período.", "Quando alguém cancelar, chame a próxima pessoa no WhatsApp.", "Marque como atendido quando ela agendar."] },
   { id: "despesas", title: "Lançar despesas no caixa", desc: "Aluguel, produtos, contas: veja o lucro de verdade.", min: 1,
     steps: ["Entre em Caixa.", "Em Lançar entrada ou saída, escolha Saída.", "Digite o valor, a forma de pagamento e a descrição.", "Clique em Lançar. O relatório já desconta do lucro."] },
-  { id: "pacotes", title: "Criar pacotes com desconto", desc: "Ex.: 4 cortes pagos antes, com desconto.", min: 1,
+  { id: "pacotes", title: "Criar pacotes com desconto", desc: "O cliente paga antes e ganha desconto.", min: 1,
     steps: ["Entre em Pacotes.", "Dê um nome e escolha os serviços incluídos.", "Informe a quantidade de atendimentos e o desconto.", "Clique em Criar pacote. Ele aparece no site para o cliente comprar."] },
   { id: "planos", title: "Clube de assinatura", desc: "Planos mensais: o cliente paga todo mês e vem quando quiser.", min: 1,
     steps: ["Entre em Planos de clientes.", "Dê um nome, o preço mensal e quantos atendimentos por mês.", "Escreva os benefícios, um por linha.", "Clique em Criar plano. Para cobrar online, ative os pagamentos em Configurações."] },
   { id: "fidelidade", title: "Programa de fidelidade", desc: "A cada X atendimentos o cliente ganha uma recompensa.", min: 1,
-    steps: ["Entre em Configurações.", "Em Programa de fidelidade, escolha quantos atendimentos valem a recompensa.", "Escreva a recompensa (ex.: um corte grátis) e salve.", "O cliente acompanha o cartão fidelidade na área dele."] },
+    steps: ["Entre em Configurações.", "Em Programa de fidelidade, escolha quantos atendimentos valem a recompensa.", "Escreva a recompensa e salve.", "O cliente acompanha o cartão fidelidade na área dele."] },
   { id: "procedimentos", title: "Registrar procedimentos", desc: "Fórmula, produtos e técnica usados em cada atendimento.", min: 1, niches: ["salao", "estetica", "manicure"], 
     steps: ["Na ficha da cliente, abra a aba Procedimentos.", "Escreva o procedimento, a data e o profissional.", "Detalhe produtos, fórmula e reação.", "Clique em Salvar. Fica no histórico para a próxima vez."] },
   { id: "fotos", title: "Fotos de antes e depois", desc: "Guarde as fotos de cada cliente com segurança.", min: 1, niches: ["salao", "estetica", "manicure"], 
@@ -57,8 +57,22 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Relatórios.", "Escolha o período ou use Este mês e Este ano.", "Veja faturamento, despesas, lucro, ticket médio e faltas.", "Mais abaixo: serviços mais feitos, produtos vendidos e melhores clientes."] },
   { id: "app-profissional", title: "App do profissional", desc: "Cada profissional vê a própria agenda e a comissão no celular.", min: 1,
     steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda dele, fecha atendimentos e acompanha a comissão."] },
-  { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1, niches: ["salao", "estetica", "manicure"], 
+  { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1,
     steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais do negócio.", "Gere a nota a partir de um atendimento fechado.", "A emissão automática liga quando o emissor de notas for conectado."] },
+  { id: "est-config", title: "Configurar o seu estúdio", desc: "Nome, frase, WhatsApp, endereço, cor e logo.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Configurações.", "Preencha nome, frase de destaque, WhatsApp e endereço.", "Escolha a cor principal e troque a logo.", "Clique em Salvar. O site e o app do aluno mudam na hora."] },
+  { id: "est-professor", title: "Cadastrar um professor", desc: "Adicione a equipe e dê acesso ao app do professor.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Professores e horários.", "Digite o nome e clique em Adicionar.", "Defina a comissão e o valor por aula.", "Em App do professor, escolha a conta e clique em Salvar acesso."] },
+  { id: "est-servico", title: "Avaliação e treino individual", desc: "Atendimentos com hora marcada: nome, duração e preço.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Serviços avulsos.", "Digite o nome, os minutos e o preço.", "Se quiser, informe o retorno em dias (ex.: 90 na avaliação física).", "Clique em Adicionar. O aluno já pode marcar pelo app."] },
+  { id: "est-produto", title: "Vender água, whey e acessórios", desc: "Cadastre o produto, controle o estoque e venda na recepção.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Produtos e estoque.", "Preencha nome, preço, custo, estoque e mínimo.", "Clique em Adicionar.", "Para vender, abra o Caixa, escolha o produto e clique em Registrar venda."] },
+  { id: "est-despesas", title: "Lançar despesas do estúdio", desc: "Aluguel, manutenção e contas: veja o lucro de verdade.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Caixa.", "Escolha Saída (despesa).", "Digite o valor, a forma de pagamento e a descrição.", "Clique em Lançar. O relatório já desconta do lucro."] },
+  { id: "est-campanha", title: "Campanha para trazer alunos de volta", desc: "Alunos sumidos, aniversariantes ou indicação, com cupom.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Campanhas.", "Escolha um modelo pronto, como Volte a treinar.", "Ajuste o desconto, o cupom e a mensagem e clique em Criar campanha.", "Clique em Enviar e chame cada aluno no WhatsApp."] },
+  { id: "est-avisos", title: "Publicar avisos para os alunos", desc: "Feriados, aulas especiais e novidades no app do aluno.", min: 1, niches: ["personal"],
+    steps: ["Abra o menu e entre em Mural de avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece no início do app do aluno."] },
   { id: "est-plano", title: "Criar os planos do estúdio", desc: "Valor por mês, duração do contrato e aulas por semana.", min: 1, niches: ["personal"],
     steps: ["Abra o menu e entre em Planos.", "Digite o nome, o preço por mês e a duração do contrato em meses.", "Se tiver limite, informe quantas aulas por semana. Vazio é à vontade.", "Clique em Criar plano. Ele já aparece no site."] },
   { id: "est-aluno", title: "Cadastrar e matricular um aluno", desc: "Do cadastro às mensalidades geradas, em um minuto.", min: 1, niches: ["personal"],
@@ -133,6 +147,10 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Relatórios e escolha o período.", "Veja faturamento, custo dos ingredientes e lucro.", "Confira os produtos mais vendidos e o lucro de cada um.", "Veja os canais, os dias e os horários de movimento."] },
   { id: "rest-divulgar", title: "Divulgar o cardápio", desc: "Link, QR code e textos prontos.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Divulgar.", "Copie o link do cardápio e o da página de links.", "Baixe o QR code para sacola, panfleto e vitrine.", "Use os textos prontos no WhatsApp e no Instagram."] },
+  { id: "rest-campanha", title: "Criar uma campanha", desc: "Chame de volta quem sumiu, com mensagem e cupom prontos.", min: 1, niches: ["restaurante"],
+    steps: ["Entre em Campanhas e escolha um modelo pronto.", "Ajuste a mensagem, o desconto e o cupom.", "Clique em Criar campanha e depois em Enviar.", "Use o botão de WhatsApp de cada cliente."] },
+  { id: "rest-avisos", title: "Publicar avisos para os clientes", desc: "Feriado, horário especial e novidades no cardápio.", min: 1, niches: ["restaurante"],
+    steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece no site para quem abrir o cardápio."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
@@ -161,13 +179,27 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
 ];
 
 const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
-/** Estúdio e personal: ordem própria. Só entram os vídeos gerais que valem para ele (as telas são iguais). */
-const ORDEM_ESTUDIO = ["configuracoes", "profissional", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "servico", "produto", "despesas", "campanha", "avisos"];
-/** Restaurante: telas próprias; dos gerais só entram campanha e avisos. */
-const ORDEM_FOOD = ["rest-config", "rest-cardapio", "rest-pizza", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "campanha", "avisos"];
+/** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
+const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
+/** Comida e delivery: só vídeos gravados no próprio sistema de comida. */
+const ORDEM_FOOD = ["rest-config", "rest-cardapio", "rest-pizza", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
-export const tutoriaisDoNicho = (niche: string) => isFood(niche) ? ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD) : isStudio(niche) ? ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO)
-  : ordenar(TUTORIAIS_SISTEMA.filter((t) => !t.niches || t.niches.includes(niche)), ORDEM_SISTEMA);
+/** Exemplos de cada nicho no lugar dos textos gerais (os vídeos já mostram o sistema do próprio nicho). */
+const TEXTOS: Record<string, Record<string, Partial<Tutorial>>> = {
+  barbearia: { pacotes: { desc: "Ex.: 4 cortes pagos antes, com desconto." } },
+  salao: { pacotes: { desc: "Ex.: 4 escovas pagas antes, com desconto." }, sessoes: { desc: "Ex.: cronograma capilar com 10 sessões e baixa a cada visita." } },
+  estetica: { pacotes: { desc: "Ex.: 4 drenagens pagas antes, com desconto." }, sessoes: { desc: "Ex.: 10 sessões de drenagem, com baixa a cada visita." }, procedimentos: { desc: "Técnica, produtos e reação da pele em cada atendimento." } },
+  manicure: { pacotes: { desc: "Ex.: 4 mãos pagas antes, com desconto." }, sessoes: { desc: "Ex.: 6 manutenções de gel, com baixa a cada visita." }, procedimentos: { desc: "Formato, cor e material usados em cada atendimento." }, anamnese: { desc: "Alergias, diabetes e cuidados, com alerta na ficha." } },
+  petshop: { pacotes: { desc: "Ex.: 4 banhos pagos antes, com desconto." }, cliente: { title: "Cadastrar tutor e chamar no WhatsApp" } },
+};
+
+/** Cada nicho só mostra vídeos gravados no próprio sistema: os da barbearia usam o id puro e os outros levam o nicho na frente (ex.: salao-servico). */
+export const tutoriaisDoNicho = (niche: string): Tutorial[] => {
+  if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
+  if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
+  return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)
+    .map((t) => ({ ...t, ...TEXTOS[niche]?.[t.id], id: niche === "barbearia" ? t.id : `${niche}-${t.id}` }));
+};
 export const tutoriaisAssinante = () => ordenar(TUTORIAIS_ASSINANTE, ORDEM_ASSINANTE);

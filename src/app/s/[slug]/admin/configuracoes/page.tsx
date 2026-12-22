@@ -49,7 +49,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
           <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. As mensalidades caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber as mensalidades dos seus clientes. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
+            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber as mensalidades dos seus {studio ? "alunos" : "clientes"}. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
             <PaymentsForm systemId={s.id} />
           </>
         )}

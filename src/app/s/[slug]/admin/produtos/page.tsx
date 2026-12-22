@@ -2,6 +2,7 @@ import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProduct, deleteProduct } from "@/lib/actions/admin";
 import ConfirmButton from "@/components/ConfirmButton";
+import { isStudio } from "@/lib/estudio";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
@@ -19,7 +20,7 @@ export default async function Produtos({ params }: PageProps<"/s/[slug]/admin/pr
       )}
       <div className="card space-y-3">
         <h2 className="font-bold">Produtos e estoque</h2>
-        <p className="text-sm text-slate-500">Pomadas, shampoos, bebidas… Venda pelo Caixa e o estoque baixa sozinho.</p>
+        <p className="text-sm text-slate-500">{isStudio(s.niche_slug) ? "Água, whey, camiseta, luva…" : "Pomadas, shampoos, bebidas…"} Venda pelo Caixa e o estoque baixa sozinho.</p>
         <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_1fr_1fr_auto_auto] gap-2 text-xs font-medium text-slate-500 md:grid">
           <span>Nome</span><span>Preço</span><span>Custo</span><span>Estoque</span><span>Mínimo</span><span>Status</span><span /><span />
         </div>
