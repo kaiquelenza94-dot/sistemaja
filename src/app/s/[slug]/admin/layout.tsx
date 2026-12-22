@@ -1,3 +1,6 @@
+import { isRealty, realtyJobLabel } from "@/lib/imobiliaria";
+import { SALES, realtyRole } from "@/lib/imobiliaria-dados";
+import { realtyMenu } from "@/lib/imobiliaria-menu";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { isClinic, jobLabel } from "@/lib/clinica";
@@ -24,7 +27,9 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   if (!ok) redirect(base || "/");
   const { data: role } = await supabase.rpc("system_role", { sid: s.id });
   const clinic = isClinic(s.niche_slug), who = clinic ? await clinicRole(supabase, s.id, user.id) : null;
-  if (role === "staff" && !clinic) redirect(`${base}/pro`);
+  const agent = isRealty(s.niche_slug) ? await realtyRole(supabase, s.id, user.id) : null;
+  if (role === "staff" && !clinic && !agent) redirect(`${base}/pro`);
+  if (agent && !agent.owner && !agent.staff) redirect(base || "/");
   if (who && !who.owner && !who.staff) redirect(base || "/");
   const d0 = new Date(`${todayBR()}T00:00:00-03:00`);
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
@@ -33,7 +38,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
   const { count: newOrders } = food ? await supabase.from("food_orders").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("status", "new") : { count: 0 };
   const { data: due } = who?.can(["medico", "recepcao"]) ? await supabase.rpc("clinic_messages", { p_system: s.id }) : { data: null };
-  const items = who ? clinicMenu(a, who) : food ? [
+  const { data: realtyDue } = agent ? await supabase.rpc("realty_queue", { p_system: s.id }) : { data: null };
+  const items = agent ? realtyMenu(a, agent) : who ? clinicMenu(a, who) : food ? [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
     { href: `${a}/pedidos`, label: "Pedidos", icon: "bag", group: "Operação" },
@@ -108,15 +114,16 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
-      bottomNav={who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      titles={agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : undefined}
+      bottomNav={agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      tip={{ title: clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
+      tip={{ title: agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
       search={clinic ? { action: `${a}/pacientes`, placeholder: "Buscar pacientes..." } : studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
-      bell={clinic ? { href: who?.can(["medico", "recepcao"]) ? `${a}/mensagens` : `${a}/contas`, count: (due as unknown[] | null)?.length ?? 0 } : food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
-      userName={who?.staff && who.me ? who.me.name : user.email?.split("@")[0] ?? "Admin"}
-      userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : who?.staff ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">{jobLabel(who.job!)} · Sair</button></form> : "Administrador"}
+      bell={agent ? { href: `${a}/mensagens`, count: (realtyDue as unknown[] | null)?.length ?? 0 } : clinic ? { href: who?.can(["medico", "recepcao"]) ? `${a}/mensagens` : `${a}/contas`, count: (due as unknown[] | null)?.length ?? 0 } : food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
+      userName={who?.staff && who.me ? who.me.name : agent?.staff && agent.me ? agent.me.name : user.email?.split("@")[0] ?? "Admin"}
+      userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : who?.staff || agent?.staff ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">{agent ? realtyJobLabel(agent.job!) : jobLabel(who!.job!)} · Sair</button></form> : "Administrador"}
     >
       {user.user_metadata?.must_change_password && (
         <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>

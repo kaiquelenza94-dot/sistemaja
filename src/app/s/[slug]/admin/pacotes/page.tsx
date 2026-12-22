@@ -1,3 +1,4 @@
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
@@ -10,6 +11,7 @@ const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 export default async function Pacotes({ params }: PageProps<"/s/[slug]/admin/pacotes">) {
   const s = await getSystem((await params).slug);
   await clinicGate(s);
+  await realtyGate(s);
   const supabase = await createClient();
   const [{ data: services }, { data: packs }, { data: members }] = await Promise.all([
     supabase.from("services").select("id,name,price_cents").eq("system_id", s.id).eq("active", true).order("name"),

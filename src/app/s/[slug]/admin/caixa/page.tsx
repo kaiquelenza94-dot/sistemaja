@@ -1,3 +1,5 @@
+import { isRealty } from "@/lib/imobiliaria";
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { isClinic } from "@/lib/clinica";
 import { getSystem } from "@/lib/tenant";
@@ -13,6 +15,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 export default async function Caixa({ params, searchParams }: PageProps<"/s/[slug]/admin/caixa">) {
   const s = await getSystem((await params).slug);
   await clinicGate(s, ["financeiro", "recepcao"]);
+  await realtyGate(s, ["gerente", "financeiro"]);
   const sp = await searchParams;
   if (isFood(s.niche_slug)) return <CashScreen slug={s.slug} area="admin" sp={sp} />;
   const { de, ate, today } = period(sp, todayBR());
@@ -64,7 +67,7 @@ export default async function Caixa({ params, searchParams }: PageProps<"/s/[slu
           <button className="btn">Lançar</button>
         </form>
 
-        {clinic ? <div className="card space-y-2 text-sm text-slate-500"><h2 className="font-bold text-slate-900">De onde vem o caixa</h2><p>As consultas entram aqui sozinhas quando você recebe pela Agenda, e as contas quando você dá baixa em Contas a pagar e receber.</p><p>Para corrigir o valor de uma consulta, desfaça o recebimento na própria consulta.</p></div> : <form action={sellProduct} className="card space-y-3">
+        {isRealty(s.niche_slug) ? <div className="card space-y-2 text-sm text-slate-500"><h2 className="font-bold text-slate-900">De onde vem o caixa</h2><p>Os aluguéis recebidos e os repasses entram aqui sozinhos quando você dá baixa em Locações e repasses. Os honorários e as comissões, quando você dá baixa em Comissões.</p><p>Para corrigir um desses valores, desfaça a baixa na tela de origem.</p></div> : clinic ? <div className="card space-y-2 text-sm text-slate-500"><h2 className="font-bold text-slate-900">De onde vem o caixa</h2><p>As consultas entram aqui sozinhas quando você recebe pela Agenda, e as contas quando você dá baixa em Contas a pagar e receber.</p><p>Para corrigir o valor de uma consulta, desfaça o recebimento na própria consulta.</p></div> : <form action={sellProduct} className="card space-y-3">
           <input type="hidden" name="system_id" value={s.id} />
           <h2 className="font-bold">Vender produto</h2>
           {(products ?? []).length === 0 ? <p className="text-sm text-slate-500">Cadastre produtos em Produtos e estoque para vender por aqui.</p> : (

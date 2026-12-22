@@ -1,3 +1,4 @@
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
@@ -12,6 +13,7 @@ export default async function Planos({ params }: PageProps<"/s/[slug]/admin/plan
   const { slug } = await params;
   const s = await getSystem(slug);
   await clinicGate(s);
+  await realtyGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const { data: plans } = await supabase.from("client_plans").select("*").eq("system_id", s.id).eq("kind", "plano").order("sort").order("price_cents");

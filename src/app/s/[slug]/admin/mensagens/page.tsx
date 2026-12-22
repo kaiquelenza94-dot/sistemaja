@@ -1,9 +1,11 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyMessages from "@/components/imobiliaria/Messages";
 import Link from "next/link";
 import { asAppts, clinicAccess, clinicSettings } from "@/lib/clinica-dados";
 import { APPT_COLS, fillClinic } from "@/lib/clinica";
 import { markSent } from "@/lib/actions/clinica";
 import { dateTime } from "@/lib/format";
-import { systemUrl } from "@/lib/tenant";
+import { getSystem, systemUrl } from "@/lib/tenant";
 import { waLink } from "@/lib/whatsapp";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import Flash from "@/components/estudio/Flash";
@@ -13,7 +15,9 @@ type M = { appointment_id: string; kind: string; patient_id: string; name: strin
 
 /** Confirmações e lembretes que estão na hora de sair. O paciente confirma sozinho pelo link. */
 export default async function Mensagens({ params, searchParams }: PageProps<"/s/[slug]/admin/mensagens">) {
-  const { s, a, supabase, owner } = await clinicAccess((await params).slug, ["medico", "recepcao"]), sp = await searchParams, now = new Date().toISOString();
+  const { slug } = await params;
+  if (isRealty((await getSystem(slug)).niche_slug)) return <RealtyMessages slug={slug} sp={await searchParams} />;
+  const { s, a, supabase, owner } = await clinicAccess(slug, ["medico", "recepcao"]), sp = await searchParams, now = new Date().toISOString();
   const [{ data }, st, { data: rows }] = await Promise.all([supabase.rpc("clinic_messages", { p_system: s.id }), clinicSettings(supabase, s.id), supabase.from("appointments").select(APPT_COLS).eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", now).order("starts_at").limit(300)]);
   const list = (data ?? []) as M[], next = asAppts(rows), asked = next.filter((x) => x.reschedule_asked_at), waiting = next.filter((x) => x.confirm_requested_at && !x.client_confirmed_at && !x.reschedule_asked_at), back = `${a}/mensagens`, site = systemUrl(s.slug);
   const text = (m: M) => fillClinic(m.kind === "confirmacao" ? st.confirm_text : st.remind_text, { name: m.name, clinic: s.name, starts_at: m.starts_at, place: m.online ? "A consulta é por vídeo, o link fica na sua área." : m.address || m.unit, link: `${site}/confirmar/${m.token}` });

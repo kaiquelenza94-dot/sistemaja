@@ -1,3 +1,4 @@
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import Link from "next/link";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
@@ -38,6 +39,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const sp = await searchParams;
   const s = await getSystem(slug);
   await clinicGate(s);
+  await realtyGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });

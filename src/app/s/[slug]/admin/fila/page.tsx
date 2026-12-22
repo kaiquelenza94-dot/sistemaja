@@ -1,3 +1,4 @@
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
@@ -15,6 +16,7 @@ export default async function Fila({ params, searchParams }: PageProps<"/s/[slug
   const { slug } = await params;
   const s = await getSystem(slug);
   await clinicGate(s);
+  await realtyGate(s);
   const base = await tenantBase(slug);
   const sp = await searchParams;
   const today = todayBR();
