@@ -9,6 +9,9 @@ import { brl, todayBR } from "@/lib/format";
 import { loadSubscriber, clientStatus, isPaying, saleUrl, clientRecs } from "@/lib/assinante";
 import CopyButton from "@/components/CopyButton";
 import { StatusCards } from "@/components/Analytics";
+import BrazilMap, { type PlaceTotals } from "@/components/BrazilMap";
+import PlaceFields from "@/components/PlaceFields";
+import { saveMyPlace } from "@/lib/actions/painel";
 import ClientsTable from "@/components/painel/ClientsTable";
 
 const STATUS: Record<string, [string, string]> = {
@@ -24,13 +27,15 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const { supabase, user } = await getUser();
   const { products, clients, limits } = await loadSubscriber();
   const { data: tips } = await supabase.from("platform_tips").select("title,body").eq("published", true).order("created_at", { ascending: false }).limit(1);
-  const [{ data: systems }, { data: sub }, { data: limit }, { data: profile }] = await Promise.all([
+  const [{ data: systems }, { data: sub }, { data: limit }, { data: profile }, { data: map }] = await Promise.all([
     supabase.from("systems").select("*, niches(name,icon)").eq("owner_id", user!.id).is("offer_id", null).order("created_at"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name,max_systems)").eq("user_id", user!.id).maybeSingle(),
     supabase.rpc("my_system_limit"),
-    supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
+    supabase.from("profiles").select("full_name,uf").eq("id", user!.id).maybeSingle(),
+    supabase.rpc("my_map"),
   ]);
   const count = systems?.length ?? 0;
+  const geo = map as PlaceTotals | null;
   // Visão consolidada de todas as unidades (cada sistema = uma unidade)
   const ids = (systems ?? []).map((x) => x.id);
   const today = todayBR();
@@ -129,6 +134,13 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
             </table>
           </div>
         </div>
+      )}
+      {geo && (products.length > 0 || geo.finals > 0) && <BrazilMap data={geo} kinds={[["b", "Seus clientes"], ["c", "Clientes deles"]]} title="Onde estão seus clientes" hint="Os negócios que usam seus sistemas e os clientes que eles atendem." />}
+      {profile && !profile.uf && (
+        <form action={saveMyPlace} className="card flex flex-wrap items-end gap-3">
+          <div className="min-w-48 flex-1"><h3 className="font-bold">De onde você é?</h3><p className="text-sm text-slate-500">Informe seu estado e sua cidade para completar seu cadastro.</p></div>
+          <PlaceFields className="grid flex-[2] gap-3 sm:grid-cols-2" /><button className="btn">Salvar</button>
+        </form>
       )}
       {products.length > 0 && (
         <ClientsTable

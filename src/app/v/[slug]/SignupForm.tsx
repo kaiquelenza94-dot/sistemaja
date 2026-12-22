@@ -2,6 +2,7 @@
 import { useActionState } from "react";
 import { signupFromLink, type SignupState } from "@/lib/actions/venda";
 import MenuKind from "@/components/food/MenuKind";
+import PlaceFields from "@/components/PlaceFields";
 import CopyButton from "@/components/CopyButton";
 
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -37,6 +38,7 @@ export default function SignupForm({ product, trialDays, label, food }: { produc
             <div><label className="label">Seu nome</label><input name="name" required className="input" /></div>
             <div><label className="label">E-mail (vira seu usuário)</label><input name="email" type="email" required className="input" /></div>
             <div><label className="label">WhatsApp</label><input name="phone" required className="input" placeholder="(11) 99999-9999" /></div>
+            <PlaceFields className="grid gap-3 sm:col-span-2 sm:grid-cols-2" />
           </div>
           {food && <MenuKind />}
           <div className="rounded-xl border border-dashed border-amber-500/50 p-3 text-xs text-amber-300">

@@ -3,6 +3,7 @@ import { CLIENT_STATUS, clientStatus, clientAdmin, type ClientSystem, type Produ
 import { daysLeft } from "@/lib/metrics";
 import { brl } from "@/lib/format";
 import { extendClient, editClient } from "@/lib/actions/venda";
+import PlaceFields from "@/components/PlaceFields";
 import ExtendMenu from "@/components/ExtendMenu";
 import ResetLinkButton from "@/components/ResetLinkButton";
 
@@ -24,7 +25,7 @@ export default function ClientsTable({ clients, products, title, action }: { cli
               const adm = clientAdmin(c);
               return (
                 <tr key={c.id} className="border-t border-slate-100 align-middle">
-                  <td className="p-3"><b>{c.name}</b><div className="text-xs text-slate-500">{adm?.profiles?.full_name ?? "—"}{c.whatsapp ? ` · ${c.whatsapp}` : ""}</div></td>
+                  <td className="p-3"><b>{c.name}</b><div className="text-xs text-slate-500">{adm?.profiles?.full_name ?? "—"}{c.whatsapp ? ` · ${c.whatsapp}` : ""}{c.uf ? ` · ${c.city ? `${c.city}, ` : ""}${c.uf}` : ""}</div></td>
                   <td className="p-3">{pname.get(c.offer_id)?.name ?? "—"}</td>
                   <td className="p-3"><span className={`badge ${label[1]}`}>{label[0]}</span></td>
                   <td className="p-3">{c.client_expires_at ? new Date(c.client_expires_at).toLocaleDateString("pt-BR") : "Sem data"}</td>
@@ -40,6 +41,7 @@ export default function ClientsTable({ clients, products, title, action }: { cli
                           <select name="status" defaultValue={c.client_status} className="input">
                             {["trial", "active", "pending", "overdue", "canceled"].map((s) => <option key={s} value={s}>{CLIENT_STATUS[s][0]}</option>)}
                           </select>
+                          <PlaceFields uf={c.uf} city={c.city} className="space-y-2" />
                           <button className="btn w-full">Salvar</button>
                         </form>
                       </details>

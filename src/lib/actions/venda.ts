@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseMoney, slugify } from "@/lib/format";
+import { readPlace } from "@/lib/lugar";
 
 const RESERVED = new Set(["www", "app", "api", "admin", "painel", "entrar", "mail", "suporte", "blog", "sistemaja", "v"]);
 const TRIALS = [0, 7, 10, 15, 30];
@@ -29,6 +30,12 @@ function tempPassword() {
   let s = "";
   for (let i = 0; i < 10; i++) s += abc[randomInt(abc.length)];
   return s;
+}
+
+/** Guarda cidade e estado logo depois do cadastro (são opcionais). */
+async function savePlace(admin: ReturnType<typeof createAdminClient>, table: "systems" | "profiles", id: string, form: FormData) {
+  const place = readPlace(form);
+  if (place.uf) await admin.from(table).update(place).eq("id", id);
 }
 
 async function uniqueSystemSlug(admin: ReturnType<typeof createAdminClient>, base: string) {
@@ -133,6 +140,7 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
     await admin.auth.admin.deleteUser(created.user.id);
     return { error: sErr.message.includes("LIMITE_CLIENTES") ? "As vagas deste sistema estão esgotadas no momento. Avise quem te mandou o link." : "Não consegui montar o sistema. Tente de novo." };
   }
+  await savePlace(admin, "systems", sid, form);
   const kind = form.get("menu_kind");
   if (isMenuKind(kind) && kind !== "lanches") await admin.rpc("food_sample_menu", { p_system: sid, p_kind: kind }); // se falhar, fica o cardápio padrão
   // Pagamento: o gateway (Asaas, Stripe ou Mercado Pago) e o split ainda vão ser escolhidos.
@@ -265,13 +273,14 @@ export async function extendClient(form: FormData) {
   revalidatePath("/painel", "layout");
 }
 
-/** Assinante edita nome e situação de um cliente. */
+/** Assinante edita nome, situação e localização de um cliente. */
 export async function editClient(form: FormData) {
   const { supabase, user } = await requireUser();
   const status = String(form.get("status") || "");
   await supabase.from("systems").update({
     name: String(form.get("name") || "").trim().slice(0, 60) || undefined,
     ...(["pending", "trial", "active", "overdue", "canceled"].includes(status) ? { client_status: status } : {}),
+    ...readPlace(form),
   }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
   revalidatePath("/painel", "layout");
 }
@@ -314,11 +323,12 @@ export async function registerClient(_: RegState, form: FormData): Promise<RegSt
   const u = await createUserWithLink(admin, email, name, phone);
   if (!u.id) return { error: u.error };
   const slug = await uniqueSystemSlug(admin, business);
-  const { error } = await admin.rpc("create_client_system", { p_product: product.id, p_user: u.id, p_name: business, p_slug: slug, p_phone: phone, p_days: days });
+  const { data: sid, error } = await admin.rpc("create_client_system", { p_product: product.id, p_user: u.id, p_name: business, p_slug: slug, p_phone: phone, p_days: days });
   if (error) {
     await admin.auth.admin.deleteUser(u.id);
     return { error: error.message.includes("LIMITE_CLIENTES") ? "Você chegou no limite de clientes do seu plano. Compre mais clientes em Plano e limites." : "Não consegui criar o sistema do cliente." };
   }
+  await savePlace(admin, "systems", sid, form);
   revalidatePath("/painel", "layout");
   return { link: await passwordLink(admin, email), email };
 }
@@ -339,6 +349,7 @@ export async function registerSubscriber(_: RegState, form: FormData): Promise<R
     expires_at: new Date(Date.now() + days * 86400000).toISOString(),
   });
   if (error) { await admin.auth.admin.deleteUser(u.id); return { error: "Não consegui criar a assinatura." }; }
+  await savePlace(admin, "profiles", u.id, form);
   revalidatePath("/admin", "layout");
   return { link: await passwordLink(admin, email), email };
 }

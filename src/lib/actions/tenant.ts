@@ -6,6 +6,7 @@ import { getUser } from "@/lib/supabase/server";
 import { freeSlots, pickProfessional } from "@/lib/slots";
 import { createMonthlySubscription, createOnePayment, AsaasError } from "@/lib/asaas";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { readPlace } from "@/lib/lugar";
 
 export async function loadSlots(systemId: string, serviceId: string, professionalId: string | null, date: string) {
   return freeSlots(systemId, serviceId, professionalId, date);
@@ -114,6 +115,7 @@ export async function updateProfile(form: FormData) {
     full_name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null,
     phone: String(form.get("phone") ?? "").trim().slice(0, 30) || null,
     birthday: /^\d{4}-\d{2}-\d{2}$/.test(birthday) ? birthday : null,
+    ...readPlace(form),
   }).eq("id", user.id);
   revalidatePath("/s/[slug]", "layout");
 }

@@ -1,6 +1,8 @@
 import { getUser } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import SubscribeForm from "./SubscribeForm";
+import PlaceFields from "@/components/PlaceFields";
+import { saveMyPlace } from "@/lib/actions/painel";
 
 export default async function AssinaturaPage({ searchParams }: PageProps<"/painel/assinatura">) {
   const sp = await searchParams;
@@ -8,7 +10,7 @@ export default async function AssinaturaPage({ searchParams }: PageProps<"/paine
   const [{ data: plans }, { data: sub }, { data: profile }] = await Promise.all([
     supabase.from("platform_plans").select("*").eq("active", true).order("sort"),
     supabase.from("platform_subscriptions").select("*").eq("user_id", user!.id).maybeSingle(),
-    supabase.from("profiles").select("cpf_cnpj").eq("id", user!.id).single(),
+    supabase.from("profiles").select("cpf_cnpj,uf,city").eq("id", user!.id).single(),
   ]);
   return (
     <div className="space-y-6">
@@ -29,6 +31,10 @@ export default async function AssinaturaPage({ searchParams }: PageProps<"/paine
           </div>
         ))}
       </div>
+      <form action={saveMyPlace} className="card flex flex-wrap items-end gap-3">
+        <div className="min-w-48 flex-1"><h2 className="font-bold">Sua localização</h2><p className="text-sm text-slate-500">Estado e cidade onde você trabalha.</p></div>
+        <PlaceFields key={`${profile?.uf}${profile?.city}`} uf={profile?.uf} city={profile?.city} className="grid flex-[2] gap-3 sm:grid-cols-2" /><button className="btn">Salvar</button>
+      </form>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { readPlace } from "@/lib/lugar";
 
 export type AuthState = { error?: string; info?: string };
 
@@ -32,7 +33,7 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
     email: String(form.get("email") || "").trim(),
     password,
     options: {
-      data: { full_name: String(form.get("name") || "").trim(), phone: String(form.get("phone") || "").trim() },
+      data: { full_name: String(form.get("name") || "").trim(), phone: String(form.get("phone") || "").trim(), ...readPlace(form) },
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });

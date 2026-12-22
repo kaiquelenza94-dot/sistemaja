@@ -2,6 +2,7 @@
 
 import BrandMark from "@/components/BrandMark";
 import { useActionState, useState } from "react";
+import PlaceFields from "@/components/PlaceFields";
 import { signIn, signUp, type AuthState } from "@/lib/actions/auth";
 
 export default function AuthForm({ next, title, subtitle, startOnSignup, forgotHref = "/esqueci-senha" }: { next: string; title: string; subtitle?: string; startOnSignup?: boolean; forgotHref?: string }) {
@@ -25,6 +26,7 @@ export default function AuthForm({ next, title, subtitle, startOnSignup, forgotH
           <>
             <div><label className="label">Nome</label><input name="name" required className="input" /></div>
             <div><label className="label">WhatsApp</label><input name="phone" className="input" placeholder="(11) 99999-9999" /></div>
+            <PlaceFields />
           </>
         )}
         <div><label className="label">E-mail</label><input name="email" type="email" required className="input" /></div>

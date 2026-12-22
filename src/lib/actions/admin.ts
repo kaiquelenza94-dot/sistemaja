@@ -7,6 +7,7 @@ import { parseMoney } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createSubaccount, AsaasError } from "@/lib/asaas";
 import { rootUrl } from "@/lib/tenant";
+import { readPlace } from "@/lib/lugar";
 
 /** Garante que quem chama é admin do sistema (RLS também protege). */
 async function admin(form: FormData) {
@@ -111,7 +112,7 @@ export async function saveBranding(form: FormData) {
   const color = str(form, "primary_color");
   const update: Record<string, unknown> = {
     name: str(form, "name").slice(0, 60), tagline: str(form, "tagline").slice(0, 140) || null,
-    whatsapp: str(form, "whatsapp") || null, address: str(form, "address") || null,
+    whatsapp: str(form, "whatsapp") || null, address: str(form, "address") || null, ...readPlace(form),
     loyalty_every: Math.min(30, Math.max(3, Number(form.get("loyalty_every")) || 10)),
     loyalty_reward: str(form, "loyalty_reward").slice(0, 80) || "Um atendimento grátis",
   };
@@ -122,7 +123,11 @@ export async function saveBranding(form: FormData) {
     const { error } = await supabase.storage.from("logos").upload(path, file, { contentType: file.type });
     if (!error) update.logo_url = supabase.storage.from("logos").getPublicUrl(path).data.publicUrl;
   }
-  await supabase.from("systems").update(update).eq("id", systemId);
+  // O negócio não é dono da linha em systems (o dono é o assinante), então a regra do banco recusaria em silêncio.
+  // Aqui só vão os campos acima, e só para o administrador do sistema (a equipe não).
+  const { data: role } = await supabase.rpc("system_role", { sid: systemId });
+  if (role !== "admin") throw new Error("Sem permissão");
+  await createAdminClient().from("systems").update(update).eq("id", systemId);
   refresh();
 }
 
