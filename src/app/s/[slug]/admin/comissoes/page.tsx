@@ -35,10 +35,10 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
     return {
       ...p, tuition, classes, classPay, done: done.length, noShow: mine.length - done.length, billed, products,
       commission: Math.round((billed + tuition) * Number(p.commission_pct) / 100) + classPay,
-      avg: rated.length ? (rated.reduce((t, a) => t + (a.rating ?? 0), 0) / rated.length).toFixed(1) : "—",
+      avg: rated.length ? (rated.reduce((t, a) => t + (a.rating ?? 0), 0) / rated.length).toFixed(1) : clinic ? "Sem nota" : "—",
       ticket: done.length ? Math.round(billed / done.length) : 0,
     };
-  }).filter((r) => r.active || r.done > 0 || r.commission > 0);
+  }).filter((r) => (clinic ? r.done > 0 || Number(r.commission_pct) > 0 : r.active) || r.done > 0 || r.commission > 0);
   const total = rows.reduce((t, r) => t + r.commission, 0);
 
   return (
@@ -69,7 +69,7 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
               <tr key={r.id} className="border-t border-slate-100">
                 <td className="p-3 font-medium">{r.name}</td><td className="p-3">{r.done}</td><td className="p-3">{r.noShow}</td>
                 <td className="p-3">{brl(r.billed)}</td><td className="p-3">{brl(r.ticket)}</td>{!clinic && <td className="p-3">{brl(r.products)}</td>}
-                <td className="p-3">{r.avg === "—" ? "—" : `★ ${r.avg}`}</td><td className="p-3">{Number(r.commission_pct)}%</td>
+                <td className="p-3">{/^\D/.test(r.avg) ? r.avg : `★ ${r.avg}`}</td><td className="p-3">{Number(r.commission_pct)}%</td>
                 <td className="p-3 text-right font-bold">{brl(r.commission)}</td>
               </tr>
             ))}

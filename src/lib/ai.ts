@@ -17,6 +17,7 @@ const FALLBACK: Record<string, string[]> = {
   salao: ["Studio Bella", "Espaço Glamour", "Essência Estética", "Ateliê da Beleza", "Mãos de Fada"],
   petshop: ["Patas Felizes", "Banho de Carinho", "Pet Cheiroso", "Au Au Spa", "Mundo Pet"],
   restaurante: ["Forno do Bairro", "Sabor da Praça", "Brasa & Massa", "Cantina Boa Mesa", "Ponto do Lanche"],
+  clinica: ["Clínica Vida Plena", "Espaço Saúde", "Clínica Bem Cuidar", "Consultório Essencial", "Instituto Viver Bem"],
   personal: ["Força Total", "Treino Pro", "Corpo em Ação", "Move Fit", "Evolução Personal"],
 };
 

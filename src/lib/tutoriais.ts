@@ -1,6 +1,7 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
 import { nicheKey } from "@/lib/estetica";
 import { isStudio } from "@/lib/estudio";
+import { isClinic } from "@/lib/clinica";
 import { isFood } from "@/lib/restaurante";
 
 export type Tutorial = { id: string; title: string; desc: string; min: number; steps: string[]; niches?: string[] };
@@ -164,11 +165,65 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Campanhas e escolha um modelo pronto.", "Ajuste a mensagem, o desconto e o cupom.", "Clique em Criar campanha e depois em Enviar.", "Use o botão de WhatsApp de cada cliente."] },
   { id: "rest-avisos", title: "Publicar avisos para os clientes", desc: "Feriado, horário especial e novidades no cardápio.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece no site para quem abrir o cardápio."] },
+  { id: "cli-config", title: "Configurar a clínica", desc: "Tipo de clínica, agendamento, quem vê o prontuário e recibo.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Configurações.", "Preencha nome, WhatsApp, endereço, cor e logo.", "Em Regras da clínica, escolha o tipo e quem vê o prontuário.", "Coloque o responsável técnico e os dados do recibo e salve."] },
+  { id: "cli-servico", title: "Cadastrar consultas e serviços", desc: "Duração, preço, preparo, retorno e teleconsulta.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Consultas e serviços.", "Digite o nome, a duração e o preço particular.", "Coloque o preparo e o prazo de retorno.", "Clique em Adicionar."] },
+  { id: "cli-equipe", title: "Cadastrar médicos e equipe", desc: "Registro no conselho, especialidade, horários e repasse.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Médicos e equipe.", "Abra Nova pessoa na equipe e escolha a função.", "Preencha especialidade, conselho e serviços e clique em Cadastrar.", "Abra Dias, horários e salas e adicione os horários."] },
+  { id: "cli-acesso", title: "Dar acesso para a equipe", desc: "Cada função vê só o que precisa.", min: 1, niches: ["clinica"],
+    steps: ["Peça para a pessoa criar a conta no site da clínica.", "Em Médicos e equipe, escolha a conta dela.", "Clique em Salvar acesso.", "Recepção e financeiro não abrem prontuário."] },
+  { id: "cli-salas", title: "Unidades e salas", desc: "Mais de um endereço e a ocupação de cada sala.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Unidades e salas.", "Cadastre a unidade com endereço e telefone.", "Cadastre as salas de cada unidade.", "Escolha o dia para ver quem usa cada sala."] },
+  { id: "cli-paciente", title: "Cadastrar paciente", desc: "Dados, convênio, responsável e botão do WhatsApp.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Pacientes.", "Preencha nome, WhatsApp, nascimento e convênio.", "Clique em Cadastrar.", "Na ficha, envie o convite para a área do paciente."] },
+  { id: "cli-agenda", title: "Marcar uma consulta", desc: "O sistema só mostra os horários livres.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Agenda.", "Escolha o paciente, o serviço e o profissional.", "Escolha a data e a hora livre.", "Clique em Marcar consulta."] },
+  { id: "cli-online", title: "Agendamento online do paciente", desc: "Como o paciente marca sozinho pelo celular.", min: 1, niches: ["clinica"],
+    steps: ["O paciente abre o site da clínica.", "Escolhe o serviço, o profissional e o horário.", "Aceita o termo de privacidade e confirma.", "A consulta entra na agenda na hora."] },
+  { id: "cli-confirmacao", title: "Confirmar consultas e lembrar", desc: "Mensagem pronta no WhatsApp e confirmação por link.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Confirmações.", "Toque em Enviar para abrir a mensagem pronta.", "O paciente confirma pelo link, sem senha.", "A agenda muda de cor sozinha."] },
+  { id: "cli-atender", title: "Receber e atender o paciente", desc: "Da chegada na recepção até o fim da consulta.", min: 1, niches: ["clinica"],
+    steps: ["Na Agenda, marque que o paciente chegou.", "Quem atende chama o paciente.", "O tempo de espera entra no relatório.", "No fim, a consulta vira atendida."] },
+  { id: "cli-prontuario", title: "Escrever no prontuário", desc: "Evolução, sinais vitais, CID e adendo.", min: 1, niches: ["clinica"],
+    steps: ["Abra o paciente e a aba Prontuário.", "Preencha queixa, exame, avaliação e conduta.", "Clique em Finalizar e guardar.", "Para corrigir, faça um adendo."] },
+  { id: "cli-anamnese", title: "Anamnese com alertas", desc: "Alergias e remédios aparecem no topo da ficha.", min: 1, niches: ["clinica"],
+    steps: ["Abra o paciente e a aba Anamnese.", "Responda ou confira o que ele preencheu pelo site.", "Clique em Salvar anamnese.", "Os alertas aparecem no topo da ficha."] },
+  { id: "cli-receita", title: "Fazer uma receita", desc: "Com modelo pronto e aviso de alergia.", min: 1, niches: ["clinica"],
+    steps: ["No paciente, abra Receitas e documentos.", "Escolha Receita e preencha os medicamentos.", "Salve como modelo se quiser usar de novo.", "Clique em emitir e depois em Imprimir."] },
+  { id: "cli-exame", title: "Pedir exames e guardar resultados", desc: "Pedido, resultado e arquivos do paciente.", min: 1, niches: ["clinica"],
+    steps: ["Em Receitas e documentos, escolha Pedido de exame.", "Escolha os exames e emita.", "Quando chegar, anote o resultado.", "Guarde o laudo na aba de exames e arquivos."] },
+  { id: "cli-odonto", title: "Odontograma", desc: "Marque cada dente com um toque.", min: 1, niches: ["clinica"],
+    steps: ["Em Configurações, escolha Odontologia.", "Abra o paciente e a aba Odontograma.", "Toque no dente e escolha a situação.", "O histórico de cada dente fica guardado."] },
+  { id: "cli-retorno", title: "Controlar retornos", desc: "Quem precisa voltar e quem está atrasado.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Retornos.", "Veja quem está atrasado e quem vence na semana.", "Chame pelo botão verde do WhatsApp.", "Marque o retorno direto pela lista."] },
+  { id: "cli-teleconsulta", title: "Atender por vídeo", desc: "Link da chamada e botão para o paciente.", min: 1, niches: ["clinica"],
+    steps: ["Ligue a teleconsulta em Configurações e na equipe.", "Marque a consulta como teleconsulta.", "Em Teleconsulta, cole o link da chamada.", "O paciente entra pela área dele."] },
+  { id: "cli-receber", title: "Receber a consulta e emitir recibo", desc: "Particular ou convênio, com recibo numerado.", min: 1, niches: ["clinica"],
+    steps: ["Na Agenda, abra Receber na consulta.", "Confira o valor e a forma de pagamento.", "Marque para emitir o recibo.", "Imprima pela tela Recibos."] },
+  { id: "cli-contas", title: "Contas a pagar e receber", desc: "Aluguel, materiais, parcelas e convênios.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Contas a pagar e receber.", "Lance a conta com valor e vencimento.", "Repita todo mês, se precisar.", "Dê baixa quando pagar ou receber."] },
+  { id: "cli-convenio", title: "Convênios, guias e glosas", desc: "Preços por convênio e o que falta receber.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Convênios e cadastre.", "Defina os preços de cada serviço.", "Coloque o número da guia ao fechar a consulta.", "Marque o lote enviado e baixe com a glosa."] },
+  { id: "cli-caixa", title: "Fechar o caixa do dia", desc: "Entradas, saídas e formas de pagamento.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Caixa.", "Veja o total de cada forma de pagamento.", "Lance outras entradas e saídas.", "Use o filtro para ver o mês."] },
+  { id: "cli-nota", title: "Preparar notas fiscais", desc: "Dados fiscais e fila de notas.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais da clínica.", "Gere a nota de cada recebimento.", "Ela fica na fila até ligar o emissor."] },
+  { id: "cli-repasse", title: "Calcular repasses", desc: "Quanto cada profissional tem a receber.", min: 1, niches: ["clinica"],
+    steps: ["Em Médicos e equipe, defina o repasse em porcentagem.", "Entre em Repasses.", "Escolha o período.", "Veja o total de cada profissional."] },
+  { id: "cli-relatorio", title: "Relatórios de atendimento", desc: "Atendimentos, faltas, espera e convênios.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Relatórios e escolha o período.", "Veja atendimentos, faltas e tempo de espera.", "Compare particular e convênios.", "Confira por profissional, serviço e unidade."] },
+  { id: "cli-privacidade", title: "Privacidade e acessos ao prontuário", desc: "Quem abriu cada prontuário e o termo da LGPD.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Acessos ao prontuário.", "Veja quem abriu, quando e o que fez.", "Em Configurações, revise o termo de privacidade.", "O aceite do paciente fica guardado."] },
+  { id: "cli-divulgar", title: "Divulgar a clínica", desc: "Site, QR code e textos prontos.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Divulgar.", "Copie o link do site e o da bio.", "Baixe o QR code para a recepção.", "Confira as regras do seu conselho antes de anunciar."] },
+  { id: "cli-avisos", title: "Publicar avisos para os pacientes", desc: "Feriados, novos horários e campanhas.", min: 1, niches: ["clinica"],
+    steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece na área do paciente."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -196,6 +251,8 @@ const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "
 const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
 /** Delivery próprio: só vídeos gravados no próprio sistema de comida. */
 const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-notificacoes", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
+/** Clínicas e consultórios: só vídeos gravados na própria clínica. */
+const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", "cli-salas", "cli-paciente", "cli-agenda", "cli-online", "cli-confirmacao", "cli-atender", "cli-prontuario", "cli-anamnese", "cli-receita", "cli-exame", "cli-odonto", "cli-retorno", "cli-teleconsulta", "cli-receber", "cli-contas", "cli-convenio", "cli-caixa", "cli-nota", "cli-repasse", "cli-relatorio", "cli-privacidade", "cli-divulgar", "cli-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
@@ -211,6 +268,7 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   const niche = nicheKey(slug);
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
+  if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);
   return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)
     .map((t) => ({ ...t, ...TEXTOS[niche]?.[t.id], id: niche === "barbearia" ? t.id : `${niche}-${t.id}` }));
 };

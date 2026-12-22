@@ -46,11 +46,12 @@ export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admi
           <div><label className="label">Código do serviço (LC 116)</label>
             <select name="service_code" defaultValue={fiscal?.service_code ?? ""} className="input">
               <option value="">—</option>
-              {isClinic(s.niche_slug) && [["04.01", "Medicina e biomedicina"], ["04.03", "Hospitais, clínicas e laboratórios"], ["04.08", "Terapia ocupacional, fisioterapia e fonoaudiologia"], ["04.10", "Nutrição"], ["04.12", "Odontologia"], ["04.16", "Psicologia"]].map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>)}
+              {isClinic(s.niche_slug) ? [["04.01", "Medicina e biomedicina"], ["04.03", "Hospitais, clínicas e laboratórios"], ["04.08", "Terapia ocupacional, fisioterapia e fonoaudiologia"], ["04.10", "Nutrição"], ["04.12", "Odontologia"], ["04.16", "Psicologia"]].map(([k, l]) => <option key={k} value={k}>{k} · {l}</option>) : <>
               <option value="05.08">05.08 · Banho e tosa, cuidados com animais</option>
               <option value="06.01">06.01 · Barbearia, cabeleireiros, manicure, pedicure</option>
               <option value="06.02">06.02 · Esteticistas, tratamento de pele, depilação</option>
               <option value="06.04">06.04 · Ginástica, dança, esportes, natação, artes marciais</option>
+              </>}
             </select></div>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label">Alíquota ISS (%)</label><input name="iss_rate" defaultValue={fiscal?.iss_rate ?? ""} className="input" placeholder="2 a 5" /></div>
