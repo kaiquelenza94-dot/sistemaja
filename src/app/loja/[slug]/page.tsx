@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
-import { featuresFor } from "@/lib/vendas";
+import { featuresFor, nicheFor } from "@/lib/vendas";
 import { waLink } from "@/lib/whatsapp";
 import Logo from "@/components/Logo";
 
@@ -57,6 +57,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
                   <div className="flex items-center gap-3"><Logo url={o.logo_url} svg={o.logo_svg} name={o.name} size={44} />
                     <div><b className="text-lg">{o.name}</b><p className="text-sm text-slate-500">{n?.icon} {n?.name}</p></div></div>
                   {o.tagline && <p className="text-sm text-slate-300">{o.tagline}</p>}
+                  {nicheFor(o.niche_slug).length > 0 && <p className="text-sm text-slate-500">Para {nicheFor(o.niche_slug).join(", ").toLowerCase()}.</p>}
                   <ul className="flex-1 space-y-2 text-sm text-slate-300">
                     {featuresFor(o.niche_slug).slice(0, 5).map((t) => <li key={t} className="flex gap-2"><span className="brand-text">✓</span>{t}</li>)}
                   </ul>

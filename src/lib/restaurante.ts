@@ -1,4 +1,4 @@
-/** Nicho "Restaurante, pizzaria e lanchonete": textos, tipos e contas usados nas telas (servidor e navegador). */
+/** Nicho "Comida e delivery" (slug "restaurante"): textos, tipos e contas usados nas telas (servidor e navegador). */
 import { TZ } from "@/lib/format";
 
 export const isFood = (niche: string) => niche === "restaurante";

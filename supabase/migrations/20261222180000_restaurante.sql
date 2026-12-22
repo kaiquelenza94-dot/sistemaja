@@ -1,4 +1,4 @@
--- Restaurante, pizzaria e lanchonete (nicho "restaurante"): cardápio digital, mesas e comandas, pedidos por QR code,
+-- Comida e delivery (nicho "restaurante": serve para lanchonete, pastelaria, pizzaria, açaí, doceria, doce caseiro): cardápio digital, mesas e comandas, pedidos por QR code,
 -- PDV, caixa, cozinha, entregas, garçons, estoque com ficha técnica, clientes, cupons, fidelidade e marketplaces.
 -- Preços, descontos e estoque são sempre calculados aqui no banco: o que vem do celular do cliente é só a escolha dele.
 -- Dinheiro em centavos. O dono (admin) cadastra; a equipe (staff) opera conforme a função em food_staff.
@@ -1140,7 +1140,7 @@ end $$;
 
 -- ===== 15) O nicho e o começo já montado =====
 insert into public.niches (slug, name, engine, icon, description, sort, suggested_price_cents, defaults) values
-('restaurante', 'Restaurante, pizzaria e lanchonete', 'pedidos', '🍕', 'Cardápio digital, mesas com QR code, PDV, cozinha, entregas, estoque e delivery próprio sem comissão.', 7, 9990,
+('restaurante', 'Comida e delivery', 'pedidos', '🍔', 'Para restaurante, lanchonete, pastelaria, pizzaria, açaí, doceria e quem faz doce em casa. Cardápio digital, pedidos, mesas, PDV, cozinha, entregas e estoque.', 7, 9990,
  '{"color":"#dc2626","tagline":"Peça online, sem taxa de aplicativo.","first_pro":"Garçom 1","pro_label":"Garçom","services":[],"plans":[]}')
 on conflict (slug) do nothing;
 

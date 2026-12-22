@@ -12,7 +12,7 @@ import CopyButton from "@/components/CopyButton";
 import { Act, StatusBadge } from "./bits";
 
 type O = { created_at: string; total_cents: number; channel: string; status: string };
-/** Painel inicial do nicho Restaurante, pizzaria e lanchonete. */
+/** Painel inicial do nicho Comida e delivery. */
 export default async function FoodDashboard({ supabase, system: s, base, first }: { supabase: SupabaseClient; system: { id: string; name: string; slug: string }; base: string; first: string }) {
   const a = `${base}/admin`, today = todayBR(), days = Array.from({ length: 30 }, (_, i) => addDays(today, i - 29)), day = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ });
   const [orders, { data: live }, cfg, { data: open }, { data: items }, { data: ings }, { count: tabs }] = await Promise.all([
