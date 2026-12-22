@@ -107,11 +107,11 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
         {WEEKDAYS.map((d, wd) => {
           const h = byDay.get(wd);
           return (
-            <div key={wd} className="flex items-center gap-3 text-sm">
-              <label className="flex w-28 items-center gap-2"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
-              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-32" />
+            <div key={wd} className="flex items-center gap-2 text-sm sm:gap-3">
+              <label className="flex w-20 shrink-0 sm:w-28 items-center gap-2"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
+              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-28 min-w-0" />
               <span>às</span>
-              <input type="time" name={`closes_${wd}`} defaultValue={h?.closes.slice(0, 5) ?? "18:00"} className="input w-32" />
+              <input type="time" name={`closes_${wd}`} defaultValue={h?.closes.slice(0, 5) ?? "18:00"} className="input w-28 min-w-0" />
             </div>
           );
         })}
