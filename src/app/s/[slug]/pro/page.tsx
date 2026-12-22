@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { tenantBase } from "@/lib/tenant";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import { checkoutAppointment, setAppointmentStatus, saveBlock } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { currentPro } from "@/lib/pro";
 
 const ST: Record<string, [string, string]> = {
@@ -17,6 +19,10 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   const base = await tenantBase(slug);
   const { s, supabase, pro } = await currentPro(slug);
   if (!pro) return null;
+  if (isFood(s.niche_slug)) {
+    const { data: st } = await supabase.from("food_staff").select("job").eq("professional_id", pro.id).maybeSingle();
+    redirect(`${base}/pro/${{ cozinha: "cozinha", caixa: "pdv", entregador: "entregas" }[st?.job as string] ?? "mesas"}`);
+  }
   const date = typeof sp.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.dia) ? sp.dia : todayBR();
   const start = new Date(`${date}T00:00:00-03:00`), end = new Date(start.getTime() + 86400000);
   const prev = new Date(start.getTime() - 43200000).toLocaleDateString("en-CA", { timeZone: TZ });

@@ -2,6 +2,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
@@ -28,8 +29,15 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     const { data: p } = await sb.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     name = (p?.full_name || user.email || "Cliente").split(" ")[0].split("@")[0];
   }
-  const studio = isStudio(s.niche_slug);
-  const items = studio
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const items = food
+    ? [
+        { href: base || "/", label: "Cardápio", icon: "menubook", group: "Menu", exact: true },
+        { href: `${base}/meus-pedidos`, label: "Meus pedidos", icon: "bag", group: "Menu" },
+        { href: `${base}/fidelidade`, label: "Fidelidade", icon: "gift", group: "Menu" },
+        ...(user ? [{ href: `${base}/avisos`, label: "Avisos", icon: "bell", group: "Minha conta" }, { href: `${base}/perfil`, label: "Meu perfil", icon: "user", group: "Minha conta" }] : [{ href: `${base}/entrar`, label: "Entrar", icon: "login", group: "Menu" }]),
+      ]
+    : studio
     ? user
       ? [
           { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
@@ -68,19 +76,21 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
+      titles={{ [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links" }}
       systemName={s.name}
-      subtitle={s.tagline ?? (studio ? "App do aluno" : "Agendamento online")}
+      subtitle={s.tagline ?? (food ? "Cardápio digital" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      bottomNav={studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
+      bottomNav={food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
+        : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }
         : studio ? { title: "Conheça o estúdio", text: "Marque uma aula experimental.", href: `${base}/experimental`, label: "Quero experimentar", icon: "gift" }
         : { title: "Pronto para marcar?", text: "Escolha o serviço e o melhor horário.", href: `${base}/agendar`, label: "Agendar agora", icon: "agenda" }}
       userName={name}
       userSub={user
         ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>
-        : studio ? "Entre na sua conta" : "Entre para agendar"}
+        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : "Entre para agendar"}
     >
       {children}
       {s.address && <p className="mt-10 text-center text-xs text-slate-400">{s.name} · {s.address}</p>}

@@ -8,6 +8,8 @@ import { saveAnamnesis, saveProcedure, deleteProcedure, deletePhoto, sellSession
 import { anamnesisTemplate, alerts } from "@/lib/estetica";
 import { waLink, PAY_METHODS } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import { FoodCustomer } from "@/components/food/FoodCustomers";
 import ConfirmButton from "@/components/ConfirmButton";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -20,6 +22,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  if (isFood(s.niche_slug)) return <FoodCustomer slug={slug} id={id} sp={sp} />;
   const supabase = await createClient();
   if (isStudio(s.niche_slug)) {
     const { data: st } = await supabase.from("students").select("id").eq("system_id", s.id).eq("user_id", id).maybeSingle();

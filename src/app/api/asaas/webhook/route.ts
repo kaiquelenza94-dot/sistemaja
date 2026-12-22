@@ -38,6 +38,14 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   }
+  // Pedido do restaurante pago online: marca como pago e lança no caixa.
+  if (ref?.startsWith("ped:")) {
+    if (status === "active") {
+      const { error } = await db.rpc("food_settle_online", { p_order: ref.slice(4), p_amount: ev.payment?.value ? Math.round(ev.payment.value * 100) : null });
+      if (error) return NextResponse.json({ error: "retry" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
   const now = new Date().toISOString();
   await db.from("platform_subscriptions").update({ status, updated_at: now }).eq("asaas_subscription_id", subId);
   await db.from("client_subscriptions").update({ status, updated_at: now }).eq("asaas_subscription_id", subId);

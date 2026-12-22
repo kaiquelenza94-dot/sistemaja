@@ -4,6 +4,8 @@ import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
 import { payLabel } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodReport from "@/components/food/FoodReport";
 import StudioReport from "@/components/estudio/StudioReport";
 import { AreaChart, Donut } from "@/components/charts";
 
@@ -24,6 +26,7 @@ export default async function Relatorios({ params, searchParams }: PageProps<"/s
     </form>
   );
   if (isStudio(s.niche_slug)) return <div className="space-y-6">{filter}<StudioReport supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
+  if (isFood(s.niche_slug)) return <div className="space-y-6">{filter}<FoodReport supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
   const sixAgo = `${new Date(new Date(`${today.slice(0, 7)}-15T12:00:00-03:00`).getTime() - 150 * 86400000).toISOString().slice(0, 7)}-01`;
 
   const [{ data: cash }, { data: appts }, { data: products }, { data: hist }, { count: newClients }] = await Promise.all([

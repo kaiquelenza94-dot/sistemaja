@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import { FoodCustomers } from "@/components/food/FoodCustomers";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const SUB: Record<string, string> = { pending: "Aguardando pagamento", active: "Ativo", overdue: "Atrasado", canceled: "Cancelado" };
@@ -16,6 +18,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const base = await tenantBase(slug);
   const sp = await searchParams;
   if (isStudio(s.niche_slug)) redirect(`${base}/admin/alunos`);
+  if (isFood(s.niche_slug)) return <FoodCustomers slug={slug} sp={sp} />;
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const filtro = typeof sp.f === "string" ? sp.f : "";
   const supabase = await createClient();

@@ -3,6 +3,8 @@ import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodDashboard from "@/components/food/FoodDashboard";
 import StudioDashboard from "@/components/estudio/StudioDashboard";
 import { AreaChart, Donut, Sparkline } from "@/components/charts";
 
@@ -14,12 +16,14 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();
-  if (isStudio(s.niche_slug)) {
+  const food = isFood(s.niche_slug);
+  if (isStudio(s.niche_slug) || food) {
     // Layout e página rodam em paralelo: quem não é o dono é redirecionado pelo layout.
     const { data: role } = await supabase.rpc("system_role", { sid: s.id });
     if (!user || role !== "admin") return null;
     const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
-    return <StudioDashboard supabase={supabase} system={s} base={base} first={(me?.full_name || user.email?.split("@")[0] || "").split(" ")[0]} />;
+    const first = (me?.full_name || user.email?.split("@")[0] || "").split(" ")[0];
+    return food ? <FoodDashboard supabase={supabase} system={s} base={base} first={first} /> : <StudioDashboard supabase={supabase} system={s} base={base} first={first} />;
   }
   const today = todayBR();
   const since = new Date(daysAgoIso(29));
@@ -70,7 +74,7 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7 shadow-sm">
           <div className="relative z-10 max-w-md">
-            <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! 👋</h2>
+            <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! <span className="emo">👋</span></h2>
             <p className="mt-2 text-slate-600">
               {todayCount > 0 ? `Você tem ${todayCount} agendamento${todayCount > 1 ? "s" : ""} hoje. Bom trabalho!` : "Nenhum agendamento hoje ainda. Divulgue seu link e encha a agenda!"}
             </p>

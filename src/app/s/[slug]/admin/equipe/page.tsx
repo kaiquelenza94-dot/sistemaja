@@ -2,12 +2,15 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodTeam from "@/components/food/FoodTeam";
 import { saveClassPay } from "@/lib/actions/estudio";
 import { WEEKDAYS, todayBR, TZ, time } from "@/lib/format";
 import ConfirmButton from "@/components/ConfirmButton";
 
-export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equipe">) {
+export default async function Equipe({ params, searchParams }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
+  if (isFood(s.niche_slug)) return <FoodTeam slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();
   const base = await tenantBase((await params).slug);
   const [{ data: pros }, { data: hours }, { data: blocks }, { data: members }] = await Promise.all([

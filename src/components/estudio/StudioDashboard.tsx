@@ -36,7 +36,7 @@ export default async function StudioDashboard({ supabase, system: s, base, first
     <div className="space-y-6">
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad rounded-3xl border border-slate-200 p-7 shadow-sm">
-          <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! 💪</h2>
+          <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! <span className="emo">💪</span></h2>
           <p className="mt-2 max-w-md text-slate-600">{day.classes.length ? `Hoje tem ${day.classes.length} ${day.classes.length === 1 ? "aula" : "aulas"} na grade` : "Hoje não tem aula na grade"}{pend.length ? ` e ${pend.length} ${pend.length === 1 ? "recado pronto" : "recados prontos"} para enviar.` : "."}</p>
           <div className="mt-5 flex flex-wrap gap-3"><Link href={`${a}/checkin`} className="btn">Fazer check-in</Link><Link href={`${a}/alunos`} className="btn-outline">Novo aluno</Link></div>
         </div>

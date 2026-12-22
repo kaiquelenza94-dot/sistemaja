@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
+import { isFood } from "@/lib/restaurante";
 import { createClient } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
 import Booking from "./Booking";
@@ -7,6 +9,7 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  if (isFood(s.niche_slug)) redirect((await tenantBase(slug)) || "/");
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const remarcar = typeof sp.remarcar === "string" ? sp.remarcar : undefined;

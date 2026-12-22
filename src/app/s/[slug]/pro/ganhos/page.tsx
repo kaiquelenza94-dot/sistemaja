@@ -1,14 +1,17 @@
 import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
 import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { loadTeacherPay } from "@/lib/estudio-dados";
 import { currentPro } from "@/lib/pro";
+import FoodEarnings from "@/components/food/FoodEarnings";
 
 export default async function Ganhos({ params, searchParams }: PageProps<"/s/[slug]/pro/ganhos">) {
   const { slug } = await params;
   const { de, ate, startIso, endIso, today } = period(await searchParams);
   const { s, supabase, pro } = await currentPro(slug);
   if (!pro) return null;
+  if (isFood(s.niche_slug)) return <FoodEarnings supabase={supabase} systemId={s.id} pro={pro} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} />;
   const { data: appts } = await supabase.from("appointments").select("status, paid_cents, rating, services(price_cents)")
     .eq("system_id", s.id).eq("professional_id", pro.id).gte("starts_at", startIso).lt("starts_at", endIso).in("status", ["done", "no_show"]);
   const done = (appts ?? []).filter((a) => a.status === "done");

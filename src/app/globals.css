@@ -158,6 +158,9 @@ body {
   font-family: var(--font-display), Georgia, serif; letter-spacing: -0.01em;
   background: linear-gradient(120deg, #fff 35%, color-mix(in srgb, var(--brand-d) 85%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+.tema-escuro .tema-claro svg text.fill-white { fill: #0f172a; }
+/* Emoji dentro de título em degradê: sem isto vira uma silhueta */
+.emo { background: none; color: #fff; }
 .tema-escuro a.card { transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .tema-escuro a.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--brand-d) 55%, transparent); box-shadow: 0 18px 40px -18px color-mix(in srgb, var(--brand-d) 70%, transparent); }
 .tema-escuro .card .text-3xl.font-bold, .tema-escuro .card .text-2xl.font-bold { letter-spacing: -0.02em; }

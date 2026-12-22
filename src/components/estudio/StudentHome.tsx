@@ -28,7 +28,7 @@ export default async function StudentHome({ supabase, system: s, base, me }: { s
   return (
     <div className="space-y-5">
       <section className="hero-grad rounded-3xl border border-slate-200 p-7">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Olá, {firstName(me.name)}! 💪</h2>
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Olá, {firstName(me.name)}! <span className="emo">💪</span></h2>
         <p className="mt-2 text-slate-600">{w ? `Seu próximo treino é o ${w.name}${w.goal ? `, foco em ${w.goal.toLowerCase()}` : ""}.` : "Seu treino aparece aqui assim que o professor montar."}</p>
         <div className="mt-5 flex flex-wrap gap-3"><Link href={`${base}/treinos`} className="btn">Abrir meu treino</Link><Link href={`${base}/carteirinha`} className="btn-outline">Meu QR code</Link></div>
       </section>
