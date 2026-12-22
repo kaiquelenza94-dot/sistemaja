@@ -1,3 +1,5 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyReport from "@/components/imobiliaria/Report";
 import { isClinic } from "@/lib/clinica";
 import ClinicReport from "@/components/clinica/Report";
 import { getSystem } from "@/lib/tenant";
@@ -16,6 +18,7 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 
 export default async function Relatorios({ params, searchParams }: PageProps<"/s/[slug]/admin/relatorios">) {
   const s = await getSystem((await params).slug);
+  if (isRealty(s.niche_slug)) return <RealtyReport slug={s.slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicReport slug={s.slug} sp={await searchParams} />;
   const { de, ate, startIso, endIso, today } = period(await searchParams);
   const supabase = await createClient();

@@ -1,3 +1,5 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyCommissions from "@/components/imobiliaria/Commissions";
 import { redirect } from "next/navigation";
 import { clinicGate } from "@/lib/clinica-dados";
 import { isClinic } from "@/lib/clinica";
@@ -11,6 +13,7 @@ import { period } from "@/lib/period";
 
 export default async function Comissoes({ params, searchParams }: PageProps<"/s/[slug]/admin/comissoes">) {
   const s = await getSystem((await params).slug);
+  if (isRealty(s.niche_slug)) return <RealtyCommissions slug={s.slug} sp={await searchParams} />;
   await clinicGate(s, ["financeiro"]);
   const sp = await searchParams;
   const { de, ate, startIso, endIso, today } = period(sp);

@@ -1,3 +1,6 @@
+import { isRealty } from "@/lib/imobiliaria";
+import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
+import RealtyDashboard from "@/components/imobiliaria/Dashboard";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import { clinicAccess } from "@/lib/clinica-dados";
@@ -16,6 +19,11 @@ type Appt = { id: string; starts_at: string; status: string; services: { name: s
 export default async function Dashboard({ params, searchParams }: PageProps<"/s/[slug]/admin">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isRealty(s.niche_slug)) {
+    const c = await realtyAccess(slug, ALL);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <RealtyDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
   if (isClinic(s.niche_slug)) {
     const c = await clinicAccess(slug, ["medico", "recepcao", "financeiro"]);
     const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();

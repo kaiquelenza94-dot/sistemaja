@@ -2,6 +2,7 @@
 import { nicheKey } from "@/lib/estetica";
 import { isStudio } from "@/lib/estudio";
 import { isClinic } from "@/lib/clinica";
+import { isRealty } from "@/lib/imobiliaria";
 import { isFood } from "@/lib/restaurante";
 
 export type Tutorial = { id: string; title: string; desc: string; min: number; steps: string[]; niches?: string[] };
@@ -219,11 +220,69 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Divulgar.", "Copie o link do site e o da bio.", "Baixe o QR code para a recepção.", "Confira as regras do seu conselho antes de anunciar."] },
   { id: "cli-avisos", title: "Publicar avisos para os pacientes", desc: "Feriados, novos horários e campanhas.", min: 1, niches: ["clinica"],
     steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece na área do paciente."] },
+  { id: "imo-config", title: "Configurar a imobiliária", desc: "Dados, regras de repasse, funil e recibo.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Configurações.", "Preencha nome, WhatsApp, endereço, cor e logo.", "Coloque CNPJ e CRECI, que saem nos contratos e recibos.", "Defina comissão, multa, juros e o dia do repasse e salve."] },
+  { id: "imo-equipe", title: "Cadastrar corretores", desc: "CRECI, WhatsApp, foto e comissão de cada um.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Corretores e equipe.", "Abra Nova pessoa e escolha a função.", "Preencha CRECI, WhatsApp e a comissão.", "Marque quem entra na fila de leads e aparece no site."] },
+  { id: "imo-acesso", title: "Dar acesso para a equipe", desc: "Cada função vê só o que precisa.", min: 1, niches: ["imobiliaria"],
+    steps: ["A pessoa cria a conta pelo link do site.", "Em Corretores e equipe, escolha a conta dela e salve.", "O corretor vê os próprios leads e clientes.", "O financeiro vê contratos, aluguéis e caixa."] },
+  { id: "imo-proprietario", title: "Cadastrar proprietários", desc: "Contato, documento e a chave Pix do repasse.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Proprietários.", "Abra o cadastro novo e preencha nome e WhatsApp.", "Coloque o Pix para o repasse do aluguel.", "Na ficha dele aparecem os imóveis, contratos e repasses."] },
+  { id: "imo-imovel", title: "Cadastrar um imóvel com fotos", desc: "Tipo, valores, características, fotos e publicação.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Imóveis e abra Novo imóvel.", "Preencha tipo, valores, endereço e quartos.", "Escolha o proprietário e o corretor que captou.", "Envie as fotos e publique no site."] },
+  { id: "imo-disponiveis", title: "Controlar imóveis disponíveis", desc: "Reservado, vendido e alugado saem do site sozinhos.", min: 1, niches: ["imobiliaria"],
+    steps: ["Em Imóveis, use os filtros por situação.", "Mude para Reservado quando houver negociação.", "O imóvel vendido ou alugado sai do site e dos portais.", "O histórico mostra cada mudança de preço e situação."] },
+  { id: "imo-comprador", title: "Cadastrar compradores", desc: "O que a pessoa procura e os imóveis que combinam.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Compradores e cadastre a pessoa.", "Diga o tipo, os bairros, os quartos e o valor máximo.", "O sistema mostra os imóveis que combinam.", "Envie a lista pelo WhatsApp."] },
+  { id: "imo-locatario", title: "Cadastrar locatários", desc: "Dados, garantia e histórico de quem aluga.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Locatários e cadastre a pessoa.", "Preencha documento, profissão e renda.", "Escolha a garantia, como fiador ou caução.", "Na ficha aparecem o contrato e os aluguéis."] },
+  { id: "imo-leads", title: "Captar leads", desc: "Site, atendente, portais e cadastro na mão.", min: 1, niches: ["imobiliaria"],
+    steps: ["Os contatos do site e dos portais caem em Leads.", "Abra o lead e chame no WhatsApp.", "Quem ligou ou veio na loja você cadastra na mão.", "O tempo até a primeira resposta fica registrado."] },
+  { id: "imo-distribuicao", title: "Distribuir leads entre os corretores", desc: "Rodízio automático e redistribuição.", min: 1, niches: ["imobiliaria"],
+    steps: ["Em Configurações, escolha como os leads são divididos.", "No rodízio, cada lead vai para o próximo da fila.", "Quem não atende no prazo perde a vez.", "O gerente pode trocar o corretor a qualquer hora."] },
+  { id: "imo-crm", title: "Usar o CRM de clientes", desc: "Tudo sobre a pessoa em uma ficha só.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em CRM de clientes e busque pelo nome.", "A ficha junta visitas, propostas, contratos e documentos.", "Anote ligações e combine o próximo contato.", "Envie o convite da área do cliente."] },
+  { id: "imo-funil", title: "Acompanhar o funil de vendas", desc: "Do primeiro contato ao contrato fechado.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Funil de vendas.", "Cada coluna é uma etapa do atendimento.", "Mude a etapa conforme a conversa avança.", "Ao perder um lead, escolha o motivo para o relatório."] },
+  { id: "imo-visita", title: "Agendar visitas", desc: "Sem choque de horário e com confirmação por link.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Visitas e abra Agendar visita.", "Escolha o imóvel, o cliente, o corretor e a hora.", "O cliente confirma pelo link, sem senha.", "Depois da visita, anote o que ele achou."] },
+  { id: "imo-proposta", title: "Registrar propostas", desc: "Oferta, contraproposta e aceite.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Propostas e registre a oferta.", "O proprietário aceita, recusa ou faz contraproposta.", "Tudo fica no histórico com data.", "Com o aceite, gere o contrato em um clique."] },
+  { id: "imo-contrato", title: "Gerar e assinar contratos", desc: "Texto preenchido, impressão e assinatura.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Contratos e crie o contrato.", "O texto já vem com os dados das partes e do imóvel.", "Imprima ou cole o link do seu serviço de assinatura.", "Marque como assinado: o imóvel e os aluguéis mudam sozinhos."] },
+  { id: "imo-locacao", title: "Receber aluguéis", desc: "Vencimento, multa, juros e recibo.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Locações e repasses.", "Veja o que vence, o que atrasou e o valor com multa.", "Dê baixa quando o aluguel for pago.", "Imprima o recibo ou cobre pelo WhatsApp."] },
+  { id: "imo-repasse", title: "Repassar ao proprietário e reajustar", desc: "Taxa descontada, demonstrativo e reajuste anual.", min: 1, niches: ["imobiliaria"],
+    steps: ["Em Repasses aparece o que já foi recebido.", "O sistema desconta a sua taxa.", "Marque como repassado e imprima o demonstrativo.", "No aniversário do contrato, aplique o reajuste."] },
+  { id: "imo-comissao", title: "Controlar comissões", desc: "Quem captou, quem vendeu e o que falta pagar.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Comissões.", "O contrato assinado divide a comissão entre captação e venda.", "Dê baixa quando os honorários entrarem.", "Depois marque a comissão de cada corretor como paga."] },
+  { id: "imo-documentos", title: "Guardar documentos", desc: "Matrícula, RG, comprovantes e contratos.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Documentos.", "Escolha o arquivo e a quem ele pertence.", "Use os filtros para achar rápido.", "Marque o que o cliente pode ver na área dele."] },
+  { id: "imo-site", title: "Montar o site imobiliário", desc: "Título, capa, sobre e o que aparece.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Meu site.", "Escreva o título e o sobre a imobiliária.", "Envie a foto de capa.", "Ligue o simulador, o atendente e o anúncio de proprietários."] },
+  { id: "imo-portais", title: "Integrar com portais imobiliários", desc: "Arquivo para ZAP, Viva Real e OLX.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Portais imobiliários.", "Copie o endereço do arquivo e envie ao portal.", "A tela mostra o que falta em cada imóvel.", "Os leads do portal entram pela segunda chave."] },
+  { id: "imo-automacao", title: "Mensagens prontas e automação", desc: "Confirmação, retorno e cobrança na hora certa.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Automação.", "As mensagens do dia aparecem com o texto pronto.", "Envie pelo WhatsApp e marque como enviada.", "Mude os textos do seu jeito."] },
+  { id: "imo-atendente", title: "Atendente automático do site", desc: "Pergunta, mostra imóveis e entrega o lead.", min: 1, niches: ["imobiliaria"],
+    steps: ["No site, o visitante toca em Posso ajudar.", "O atendente pergunta o que ele procura.", "Mostra imóveis de verdade e pega o contato.", "O pedido completo aparece em Leads."] },
+  { id: "imo-cliente", title: "Área do cliente e do proprietário", desc: "Visitas, contrato, aluguel e repasse no celular.", min: 1, niches: ["imobiliaria"],
+    steps: ["Na ficha da pessoa, copie o convite.", "Ela cria a conta e entra na área dela.", "O inquilino vê o aluguel e o contrato.", "O proprietário vê acessos, visitas e repasses."] },
+  { id: "imo-desempenho", title: "Painel de desempenho", desc: "Metas, conversão e ranking dos corretores.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Painel de desempenho.", "Veja leads, visitas e vendas de cada corretor.", "Defina a meta do mês.", "O tempo de resposta mostra quem atende rápido."] },
+  { id: "imo-relatorio", title: "Relatórios comerciais", desc: "Origem dos leads, vendas e aluguéis.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Relatórios comerciais e escolha o período.", "Veja quais origens geram negócio.", "Acompanhe vendas, locações e honorários.", "Veja por que os leads são perdidos."] },
+  { id: "imo-caixa", title: "Fechar o caixa", desc: "Entradas, saídas e formas de pagamento.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Caixa.", "Aluguéis, repasses e comissões entram sozinhos.", "Lance as despesas da imobiliária.", "Filtre por mês para ver o saldo."] },
+  { id: "imo-divulgar", title: "Divulgar a imobiliária", desc: "Site, QR code e textos prontos.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Divulgar.", "Copie o link do site ou da bio.", "Baixe o QR code para a placa e a vitrine.", "Use os textos prontos para captar proprietários."] },
+  { id: "imo-avisos", title: "Publicar avisos", desc: "Plantões, lançamentos e mudança de horário.", min: 1, niches: ["imobiliaria"],
+    steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Publique.", "O aviso aparece na área do cliente."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica, imobiliária...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -253,6 +312,8 @@ const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", 
 const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-notificacoes", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
 /** Clínicas e consultórios: só vídeos gravados na própria clínica. */
 const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", "cli-salas", "cli-paciente", "cli-agenda", "cli-online", "cli-confirmacao", "cli-atender", "cli-prontuario", "cli-anamnese", "cli-receita", "cli-exame", "cli-odonto", "cli-retorno", "cli-teleconsulta", "cli-receber", "cli-contas", "cli-convenio", "cli-caixa", "cli-nota", "cli-repasse", "cli-relatorio", "cli-privacidade", "cli-divulgar", "cli-avisos"];
+/** Imobiliárias e corretores: só vídeos gravados na própria imobiliária. */
+const ORDEM_IMOBILIARIA = ["imo-config", "imo-equipe", "imo-acesso", "imo-proprietario", "imo-imovel", "imo-disponiveis", "imo-comprador", "imo-locatario", "imo-leads", "imo-distribuicao", "imo-crm", "imo-funil", "imo-visita", "imo-proposta", "imo-contrato", "imo-locacao", "imo-repasse", "imo-comissao", "imo-documentos", "imo-site", "imo-portais", "imo-automacao", "imo-atendente", "imo-cliente", "imo-desempenho", "imo-relatorio", "imo-caixa", "imo-divulgar", "imo-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
@@ -268,6 +329,7 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   const niche = nicheKey(slug);
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
+  if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);
   if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);
   return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)
     .map((t) => ({ ...t, ...TEXTOS[niche]?.[t.id], id: niche === "barbearia" ? t.id : `${niche}-${t.id}` }));

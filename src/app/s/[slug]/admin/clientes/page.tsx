@@ -1,3 +1,5 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyPeople from "@/components/imobiliaria/People";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
@@ -18,6 +20,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const sp = await searchParams;
+  if (isRealty(s.niche_slug)) return <RealtyPeople slug={s.slug} sp={await searchParams} />;
   if (isStudio(s.niche_slug)) redirect(`${base}/admin/alunos`);
   if (isClinic(s.niche_slug)) redirect(`${base}/admin/pacientes`);
   if (isFood(s.niche_slug)) return <FoodCustomers slug={slug} sp={sp} />;

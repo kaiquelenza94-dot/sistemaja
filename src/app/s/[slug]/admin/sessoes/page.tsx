@@ -1,3 +1,4 @@
+import { realtyGate } from "@/lib/imobiliaria-dados";
 import Link from "next/link";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
@@ -13,6 +14,7 @@ export default async function Sessoes({ params, searchParams }: PageProps<"/s/[s
   const sp = await searchParams;
   const s = await getSystem(slug);
   await clinicGate(s);
+  await realtyGate(s);
   const base = await tenantBase(slug);
   const supabase = await createClient();
   const [{ data: rows }, { data: services }, { data: members }] = await Promise.all([

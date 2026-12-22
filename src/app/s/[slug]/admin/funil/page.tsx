@@ -1,8 +1,10 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyFunnel from "@/components/imobiliaria/Funnel";
 import { studioAdmin } from "@/lib/estudio-admin";
 import { SOURCES, STAGES, brShort, firstName, sourceLabel } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import { convertLead, moveLead, saveLead } from "@/lib/actions/estudio";
-import { systemUrl } from "@/lib/tenant";
+import { getSystem, systemUrl } from "@/lib/tenant";
 import { waLink } from "@/lib/whatsapp";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import CopyButton from "@/components/CopyButton";
@@ -17,7 +19,9 @@ const MSG: Record<string, (n: string, s: string) => string> = {
 };
 
 export default async function Funil({ params, searchParams }: PageProps<"/s/[slug]/admin/funil">) {
-  const { s, supabase, a } = await studioAdmin((await params).slug);
+  const { slug } = await params;
+  if (isRealty((await getSystem(slug)).niche_slug)) return <RealtyFunnel slug={slug} sp={await searchParams} />;
+  const { s, supabase, a } = await studioAdmin(slug);
   const { data } = await supabase.from("leads").select("*").eq("system_id", s.id).order("next_on", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(500);
   const leads = (data ?? []) as L[], today = todayBR(), back = `${a}/funil`;
   const won = leads.filter((l) => l.stage === "ganho").length, lost = leads.filter((l) => l.stage === "perdido").length, due = leads.filter((l) => l.next_on && l.next_on <= today && !["ganho", "perdido"].includes(l.stage)).length;

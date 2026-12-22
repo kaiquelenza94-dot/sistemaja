@@ -1,3 +1,5 @@
+import { isRealty } from "@/lib/imobiliaria";
+import RealtyTeam from "@/components/imobiliaria/Team";
 import { isClinic } from "@/lib/clinica";
 import ClinicTeam from "@/components/clinica/Team";
 import { getSystem, tenantBase } from "@/lib/tenant";
@@ -12,6 +14,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Equipe({ params, searchParams }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
+  if (isRealty(s.niche_slug)) return <RealtyTeam slug={s.slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicTeam slug={s.slug} sp={await searchParams} />;
   if (isFood(s.niche_slug)) return <FoodTeam slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();

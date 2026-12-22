@@ -1,3 +1,4 @@
+import { isRealty } from "@/lib/imobiliaria";
 import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
@@ -17,15 +18,16 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
     supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
   ]);
   const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), cta = food ? base || "/" : studio ? `${base}/experimental` : `${base}/agendar`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), cta = realty ? `${base}/imoveis` : food ? base || "/" : studio ? `${base}/experimental` : `${base}/agendar`;
   const links: [string, string, boolean][] = [
-    [cta, food ? "🍽️ Ver cardápio e pedir" : studio ? "💪 Aula experimental" : clinic ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    [cta, realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : studio ? "💪 Aula experimental" : clinic ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    ...(realty ? [[`${base}/anunciar`, "🔑 Anunciar meu imóvel", false] as [string, string, boolean]] : []),
     ...(studio ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),
     ...(plans ? [[`${base}/#planos`, studio ? "⭐ Planos" : "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
     ...(wa ? [[wa, "💬 Falar no WhatsApp", true] as [string, string, boolean]] : []),
     ...(s.instagram ? [[`https://instagram.com/${s.instagram}`, "📸 Instagram", true] as [string, string, boolean]] : []),
     ...(s.address ? [[`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`, "📍 Como chegar", true] as [string, string, boolean]] : []),
-    [`${base}/entrar`, food ? "🎁 Meus pedidos e selos" : studio ? "👤 App do aluno" : clinic ? "👤 Área do paciente" : "👤 Minha área", false],
+    [`${base}/entrar`, food ? "🎁 Meus pedidos e selos" : studio ? "👤 App do aluno" : clinic ? "👤 Área do paciente" : realty ? "👤 Área do cliente" : "👤 Minha área", false],
   ];
   return (
     <div className="mx-auto w-full max-w-md space-y-4 py-6 text-center">
