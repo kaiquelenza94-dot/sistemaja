@@ -39,7 +39,8 @@ export default function BrazilMap({ data, kinds, title, hint }: { data: PlaceTot
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><h3 className="font-bold">{title}</h3><p className="text-sm text-slate-500">{hint}</p></div>
         <div className="flex flex-wrap gap-2">
-          {kinds.map(([k, l]) => {
+          {kinds.length === 1 && <span className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Dot k={kinds[0][0]} />{num(total[kinds[0][0]])} no total</span>}
+          {kinds.length > 1 && kinds.map(([k, l]) => {
             const active = on.includes(k);
             return (
               <button key={k} type="button" aria-pressed={active} disabled={active && on.length === 1} onClick={() => setOn(active ? on.filter((x) => x !== k) : [...on, k])}

@@ -89,10 +89,12 @@ create or replace function public.owner_map() returns jsonb
 language sql stable security definer set search_path = '' as $$
   select case when public.is_platform_owner() then public.place_totals(null) end
 $$;
--- Painel do assinante: só os sistemas de quem está logado.
+-- Painel do assinante: só os negócios que usam os sistemas de quem está logado, sem os clientes finais deles.
 create or replace function public.my_map() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select case when auth.uid() is not null then public.place_totals(auth.uid()) end
+  select case when auth.uid() is not null then jsonb_build_object(
+    'places', coalesce((select jsonb_agg(p || '{"c":0}'::jsonb) from jsonb_array_elements(public.place_totals(auth.uid())->'places') p where (p->>'b')::int > 0), '[]'::jsonb),
+    'finals', 0, 'estimated', 0, 'owners', '{}'::jsonb) end
 $$;
 revoke execute on function public.owner_map(), public.my_map() from anon, public;
 grant execute on function public.owner_map(), public.my_map() to authenticated;

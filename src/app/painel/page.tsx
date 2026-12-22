@@ -135,7 +135,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
           </div>
         </div>
       )}
-      {geo && (products.length > 0 || geo.finals > 0) && <BrazilMap data={geo} kinds={[["b", "Seus clientes"], ["c", "Clientes deles"]]} title="Onde estão seus clientes" hint="Os negócios que usam seus sistemas e os clientes que eles atendem." />}
+      {geo && products.length > 0 && <BrazilMap data={geo} kinds={[["b", "Seus clientes"]]} title="Onde estão seus clientes" hint="Os negócios que usam os seus sistemas." />}
       {profile && !profile.uf && (
         <form action={saveMyPlace} className="card flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1"><h3 className="font-bold">De onde você é?</h3><p className="text-sm text-slate-500">Informe seu estado e sua cidade para completar seu cadastro.</p></div>
