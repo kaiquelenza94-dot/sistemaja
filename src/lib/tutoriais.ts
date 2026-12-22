@@ -107,8 +107,12 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links.", "Baixe o QR code da aula experimental e cole na recepção.", "Use os textos prontos: quem preenche cai no funil."] },
   { id: "rest-cardapio", title: "Montar o cardápio", desc: "Categorias, produtos, foto, promoção e esgotado.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Cardápio.", "Em Novo produto, digite o nome, a categoria e o preço e clique em Criar produto.", "Coloque a foto e a descrição e clique em Salvar produto.", "Acabou hoje? Use Marcar esgotado e ele some do site na hora."] },
-  { id: "rest-pizza", title: "Tamanhos, meio a meio e adicionais", desc: "Pizza média e grande, dois sabores e borda recheada.", min: 1, niches: ["restaurante"],
-    steps: ["No Cardápio, abra o produto e crie os tamanhos com o preço de cada um.", "Na categoria, escolha até quantos sabores a pizza aceita.", "Em Adicionais, escreva uma opção por linha com o preço.", "Em Configurações, escolha se vale o sabor mais caro ou a média."] },
+  { id: "rest-pizza", title: "Pizza com até 4 sabores", desc: "Tamanhos, quantos sabores e metade salgada, metade doce.", min: 1, niches: ["restaurante"],
+    steps: ["No Cardápio, abra a categoria Pizzas e escolha até quantos sabores a pizza aceita.", "Em Divide com outras categorias, libere misturar salgada com doce.", "Em cada sabor, crie os tamanhos com o preço. Dá para baixar o limite de sabores de um tamanho.", "Em Configurações, escolha se vale o sabor mais caro ou a média."] },
+  { id: "rest-adicionais", title: "Tirar ingredientes e cobrar adicionais", desc: "Sem cebola, com cheddar: o cliente monta do jeito dele.", min: 1, niches: ["restaurante"],
+    steps: ["No Cardápio, abra o produto.", "Em O que o cliente pode tirar, escreva os ingredientes separados por vírgula.", "Em Adicionais deste produto, escreva uma opção por linha com o preço, como Bacon = 5,00.", "No pedido, a cozinha recebe escrito o que tirar e o que incluir."] },
+  { id: "rest-combo", title: "Criar combos", desc: "Lanche, batata e bebida por um preço só.", min: 1, niches: ["restaurante"],
+    steps: ["No Cardápio, em Novo produto, marque que é um combo e coloque o preço.", "Crie uma etapa para cada parte, como Escolha o lanche e Escolha a bebida.", "Coloque os produtos de cada etapa. Uma opção mais cara pode ter um valor a mais.", "No site, o cliente monta o combo e ainda pode tirar ingredientes."] },
   { id: "rest-config", title: "Horários, entrega e regras da casa", desc: "Quando a loja abre, pedido mínimo e taxa de serviço.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Configurações.", "Marque os dias e os horários e clique em Salvar horários.", "Ligue entrega, retirada e pedido por QR code.", "Ajuste pedido mínimo, entrega grátis e taxa de serviço e salve."] },
   { id: "rest-mesas", title: "Mesas e QR codes", desc: "Crie as mesas e imprima o QR code de cada uma.", min: 1, niches: ["restaurante"],
@@ -129,6 +133,10 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Pagamentos e apps e vá até Impressora.", "Escolha a largura do papel e clique em Testar.", "Ligue a impressão automática e salve.", "Na tela Pedidos, toque em Imprimir neste aparelho."] },
   { id: "rest-entregas", title: "Entregas, bairros e entregadores", desc: "Taxa por bairro, entregador e acerto do dinheiro.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Entregas e cadastre os bairros com a taxa e o tempo.", "Escolha o entregador de cada pedido.", "Ele vê o endereço no celular, abre o mapa e marca a entrega.", "No fim do dia, clique em Recebi o dinheiro."] },
+  { id: "rest-entregadores", title: "Entregador da casa ou contratado no dia", desc: "Quantas entregas fez, quanto gerou e quanto pagar.", min: 1, niches: ["restaurante"],
+    steps: ["Em Entregas, clique em Cadastrar entregador e escolha Fixo, Diarista ou Parceiro.", "Coloque a diária e o valor por entrega.", "Defina o entregador em cada pedido.", "No fim do dia, clique em Recebi o dinheiro e depois em Pagar entregador."] },
+  { id: "rest-canais", title: "Vendas da casa, iFood, 99Food e outros", desc: "Quanto cada canal vendeu e o total do dia.", min: 1, niches: ["restaurante"],
+    steps: ["O Dashboard mostra as vendas de hoje divididas por canal.", "No PDV, em De onde veio a venda, escolha o aplicativo e lance o pedido.", "Ou, em Vendas por canal, lance só o total do dia de cada aplicativo.", "Em Integrações, coloque a taxa do aplicativo para ver quanto sobra."] },
   { id: "rest-equipe", title: "Garçons e equipe", desc: "Função, acesso pelo celular e comissão.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Garçons e equipe e adicione a pessoa.", "Escolha a função: garçom, cozinha, caixa ou entregador.", "Defina a comissão e a conta que vai usar no app.", "Mais abaixo, veja quanto cada um vendeu."] },
   { id: "rest-caixa", title: "Abrir e fechar o caixa", desc: "Troco, sangria, despesas e conferência.", min: 1, niches: ["restaurante"],
@@ -182,7 +190,7 @@ const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "
 /** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
 const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
 /** Comida e delivery: só vídeos gravados no próprio sistema de comida. */
-const ORDEM_FOOD = ["rest-config", "rest-cardapio", "rest-pizza", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
+const ORDEM_FOOD = ["rest-config", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
