@@ -37,10 +37,14 @@ export default async function FoodHome({ supabase, s, base, user, table, repeat 
   return (
     <div className="space-y-6">
       {!table && <PromoStrip systemId={s.id} base={base} to="/" />}
-      <section className="vitrine-hero rounded-3xl p-6 sm:p-8">
+      <section className="vitrine-hero overflow-hidden rounded-3xl">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {!table && cfg.cover_url && <img src={cfg.cover_url} alt="" className="h-40 w-full object-cover sm:h-60" />}
+        <div className="p-6 sm:p-8">
         <div className="flex flex-wrap items-center gap-5"><Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={76} />
           <div className="min-w-0 flex-1"><h1 className="font-display text-gradient text-3xl font-bold sm:text-4xl">{table ? `Mesa ${table.name}` : s.name}</h1><p className="mt-1 text-sm text-slate-300">{table ? `Que bom ter você aqui. Escolha, envie e a cozinha já recebe.` : s.tagline ?? "Peça direto com a gente, sem app e sem complicação."}</p>
             <div className="mt-3 flex flex-wrap gap-2 text-xs font-semibold text-slate-200"><span className="vitrine-chip rounded-full px-3 py-1.5">{open ? "🟢 Aberto agora" : `🔴 ${closedText}`}</span>{!table && cfg.accept_delivery && <span className="vitrine-chip rounded-full px-3 py-1.5">🛵 Entrega em {cfg.prep_min} a {cfg.prep_min + 30} min</span>}{!table && cfg.accept_pickup && <span className="vitrine-chip rounded-full px-3 py-1.5">🛍️ Retirada em {cfg.prep_min} min</span>}{!table && cfg.free_over_cents && <span className="vitrine-chip rounded-full px-3 py-1.5">Entrega grátis acima de {brl(cfg.free_over_cents)}</span>}</div></div></div>
+        {!table && cfg.about && <p className="mt-5 max-w-2xl whitespace-pre-line text-sm leading-relaxed text-slate-300">{cfg.about}</p>}</div>
       </section>
       {!table && me && k && cfg.loyalty_on && <Link href={`${base}/fidelidade`} className="card flex items-center justify-between py-3 text-sm"><span>🎁 {k.rewards > 0 ? <b>Você tem {k.rewards} {k.rewards === 1 ? "prêmio" : "prêmios"} de {brl(cfg.loyalty_reward_cents)} para usar!</b> : <>Você tem <b>{k.stamps} de {cfg.loyalty_every} selos</b> para ganhar {brl(cfg.loyalty_reward_cents)}</>}</span><span className="brand-text font-semibold">Ver →</span></Link>}
       <SiteMenu menu={menu} systemId={s.id} base={base} open={!!open && (!table || cfg.accept_table) && (!!table || cfg.accept_delivery || cfg.accept_pickup)} closedText={table && open ? "Chame o garçom para pedir" : closedText} table={table} zones={zones ?? []} me={me} payOnline={s.payments_enabled} again={again}

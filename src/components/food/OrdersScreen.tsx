@@ -33,7 +33,7 @@ export default async function OrdersScreen({ slug, area, sp }: { slug: string; a
   return (
     <div className="space-y-4">
       <Flash sp={sp} />
-      <div className="flex flex-wrap items-center justify-between gap-3">{tabs}<LiveBar ids={orders.filter((o) => o.status === "new").map((o) => o.id)} printIds={cfg.auto_print ? orders.filter((o) => o.status !== "new" && !o.printed_at).map((o) => o.id) : undefined} printBase={`${base}/imprimir`} /></div>
+      <div className="flex flex-wrap items-center justify-between gap-3">{tabs}<LiveBar ids={[]} notifyPref="avisos-pedidos" printIds={cfg.auto_print ? orders.filter((o) => o.status !== "new" && !o.printed_at).map((o) => o.id) : undefined} printBase={`${base}/imprimir`} /></div>
       {!orders.length && <Empty>Nenhum pedido em andamento. Quando chegar um, ele aparece aqui sozinho.</Empty>}
       <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
         {COLS.map(([k, l]) => { const list = orders.filter((o) => o.status === k); if (!orders.length) return null; return (

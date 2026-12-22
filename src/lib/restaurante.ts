@@ -1,4 +1,4 @@
-/** Nicho "Comida e delivery" (slug "restaurante"): textos, tipos e contas usados nas telas (servidor e navegador). */
+/** Nicho "Delivery próprio" (slug "restaurante"): textos, tipos e contas usados nas telas (servidor e navegador). */
 import { TZ } from "@/lib/format";
 
 /** Cardápios de exemplo (os itens ficam no banco, em food_samples). */
@@ -12,6 +12,7 @@ export type FoodSettings = {
   min_order_cents: number; free_over_cents: number | null; prep_min: number; service_pct: number; half_rule: "maior" | "media"; block_no_stock: boolean;
   pix_key: string | null; pix_name: string | null; pix_city: string | null;
   loyalty_on: boolean; loyalty_every: number; loyalty_min_cents: number; loyalty_reward_cents: number; print_width: 58 | 80; auto_print: boolean;
+  cover_url: string | null; about: string | null;
 };
 
 export type MenuOption = { id: string; name: string; price: number };
