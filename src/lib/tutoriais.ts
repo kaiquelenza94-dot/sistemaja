@@ -239,7 +239,7 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
   { id: "imo-leads", title: "Captar leads", desc: "Site, atendente, portais e cadastro na mão.", min: 1, niches: ["imobiliaria"],
     steps: ["Os contatos do site e dos portais caem em Leads.", "Abra o lead e chame no WhatsApp.", "Quem ligou ou veio na loja você cadastra na mão.", "O tempo até a primeira resposta fica registrado."] },
   { id: "imo-distribuicao", title: "Distribuir leads entre os corretores", desc: "Rodízio automático e redistribuição.", min: 1, niches: ["imobiliaria"],
-    steps: ["Em Configurações, escolha como os leads são divididos.", "No rodízio, cada lead vai para o próximo da fila.", "Quem não atende no prazo perde a vez.", "O gerente pode trocar o corretor a qualquer hora."] },
+    steps: ["Em Leads e distribuição, escolha como os leads são divididos.", "No rodízio, cada lead vai para o próximo da fila.", "Quem não atende no prazo perde a vez.", "O gerente pode trocar o corretor a qualquer hora."] },
   { id: "imo-crm", title: "Usar o CRM de clientes", desc: "Tudo sobre a pessoa em uma ficha só.", min: 1, niches: ["imobiliaria"],
     steps: ["Entre em CRM de clientes e busque pelo nome.", "A ficha junta visitas, propostas, contratos e documentos.", "Anote ligações e combine o próximo contato.", "Envie o convite da área do cliente."] },
   { id: "imo-funil", title: "Acompanhar o funil de vendas", desc: "Do primeiro contato ao contrato fechado.", min: 1, niches: ["imobiliaria"],
