@@ -1,3 +1,4 @@
+import { nicheKey } from "@/lib/estetica";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
 import Logo from "@/components/Logo";
@@ -60,8 +61,9 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   });
   const nicheMap = new Map<string, { niche: string; name: string; count: number }>();
   byProduct.forEach((x) => {
-    const e = nicheMap.get(x.p.niche_slug) ?? { niche: x.p.niche_slug, name: x.p.niches?.name ?? x.p.niche_slug, count: 0 };
-    e.count += x.count; nicheMap.set(x.p.niche_slug, e);
+    const k = nicheKey(x.p.niche_slug);
+    const e = nicheMap.get(k) ?? { niche: k, name: x.p.niches?.name ?? x.p.niche_slug, count: 0 };
+    e.count += x.count; nicheMap.set(k, e);
   });
   const byNiche = [...nicheMap.values()].sort((a, b) => b.count - a.count);
   const maxNiche = Math.max(1, ...byNiche.map((n) => n.count));

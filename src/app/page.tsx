@@ -50,7 +50,7 @@ export default async function Home() {
             <video src="/video/sistemaja.mp4" poster="/video/sistemaja.jpg" controls playsInline preload="none" className="block aspect-video w-full" aria-label="Vídeo de apresentação do SistemaJá" />
           </div>
           <div className="mx-auto mt-12 grid max-w-3xl grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
-            {[[`${niches?.length ?? 6}`, "nichos prontos"], ["5 min", "para colocar no ar"], ["100%", "com a sua marca"], ["24h", "agendamento online"]].map(([v, l]) => (
+            {[[`${niches?.length ?? 5}`, "nichos prontos"], ["5 min", "para colocar no ar"], ["100%", "com a sua marca"], ["24h", "agendamento online"]].map(([v, l]) => (
               <div key={l} className="bg-[#0b1122]/90 px-4 py-4">
                 <p className="text-2xl font-bold text-white">{v}</p>
                 <p className="text-[11px] uppercase tracking-wider text-slate-400">{l}</p>
@@ -87,7 +87,7 @@ export default async function Home() {
 
       <section className="mx-auto max-w-6xl px-6 pb-20">
         <div className="grid gap-4 md:grid-cols-3">
-          {[["01", "Escolha o nicho", "Barbearia, salão, estética, pet, manicure, estúdio e personal ou comida e delivery (lanchonete, pizzaria, açaí, doceria)."], ["02", "Personalize", "Nome, logo e cores. Sem ideias? A IA sugere para você."], ["03", "Venda", "Divulgue o link e cobre a mensalidade dos seus clientes todo mês."]].map(([n, t, d]) => (
+          {[["01", "Escolha o nicho", "Barbearia, salão, estética e manicure (um sistema só), pet, estúdio e personal ou comida e delivery (lanchonete, pizzaria, açaí, doceria)."], ["02", "Personalize", "Nome, logo e cores. Sem ideias? A IA sugere para você."], ["03", "Venda", "Divulgue o link e cobre a mensalidade dos seus clientes todo mês."]].map(([n, t, d]) => (
             <div key={n} className="card p-6">
               <p className="font-display text-4xl font-bold brand-text">{n}</p>
               <h3 className="mt-3 font-bold text-slate-900">{t}</h3>

@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { nicheKey } from "@/lib/estetica";
 import { brandLogos, sanitizeSvg } from "@/lib/logo";
 
 const BrandSchema = z.object({
@@ -13,10 +14,8 @@ export type BrandIdea = { names: { name: string; tagline: string }[]; color: str
 
 const FALLBACK: Record<string, string[]> = {
   barbearia: ["Navalha de Ouro", "Barba & Estilo", "Corte Nobre", "Dom Barbeiro", "Clube da Navalha"],
-  salao: ["Studio Bella", "Espaço Glamour", "Fios de Ouro", "Bella Hair", "Ateliê da Beleza"],
-  estetica: ["Essência Estética", "Pele Viva", "Clínica Renova", "Bem Estar Spa", "Lumina Estética"],
+  salao: ["Studio Bella", "Espaço Glamour", "Essência Estética", "Ateliê da Beleza", "Mãos de Fada"],
   petshop: ["Patas Felizes", "Banho de Carinho", "Pet Cheiroso", "Au Au Spa", "Mundo Pet"],
-  manicure: ["Unhas de Diva", "Esmalte & Cia", "Studio Nail", "Mãos de Fada", "Olhar Perfeito"],
   restaurante: ["Forno do Bairro", "Sabor da Praça", "Brasa & Massa", "Cantina Boa Mesa", "Ponto do Lanche"],
   personal: ["Força Total", "Treino Pro", "Corpo em Ação", "Move Fit", "Evolução Personal"],
 };
@@ -58,7 +57,7 @@ export async function generateBrand(niche: string, nicheName: string, hint: stri
       console.error("IA indisponível, usando sugestões prontas", e);
     }
   }
-  const list = FALLBACK[niche] ?? ["Meu Negócio"];
+  const list = FALLBACK[nicheKey(niche)] ?? ["Meu Negócio"];
   const shuffled = [...list].sort(() => Math.random() - 0.5);
   const first = brandLogos(niche, shuffled[0])[0];
   return {

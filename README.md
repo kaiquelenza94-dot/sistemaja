@@ -1,6 +1,6 @@
 # SistemaJá
 
-Plataforma por assinatura onde cada assinante escolhe um nicho (barbearia, salão, estética, banho e tosa, manicure, estúdio e personal trainer, comida e delivery),
+Plataforma por assinatura onde cada assinante escolhe um nicho (barbearia, salão/estética/manicure (um nicho só), banho e tosa, estúdio e personal trainer, comida e delivery),
 coloca nome e logo (ou gera com IA) e recebe um sistema white-label com:
 
 - **Site do cliente**: serviços, planos mensais, agendamento online e área "Minha conta".
