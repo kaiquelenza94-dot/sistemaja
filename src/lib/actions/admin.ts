@@ -79,6 +79,11 @@ export async function savePlan(form: FormData) {
     benefits: str(form, "benefits").split("\n").map((b) => b.trim()).filter(Boolean),
     included_visits: Number(form.get("included_visits")) > 0 ? Math.min(60, Number(form.get("included_visits"))) : null,
     active: form.get("active") !== "off",
+    // Só o formulário do estúdio manda estes campos
+    ...(form.has("duration_months") ? {
+      duration_months: Math.min(24, Math.max(1, Math.trunc(Number(form.get("duration_months"))) || 1)),
+      weekly_limit: Number(form.get("weekly_limit")) > 0 ? Math.min(14, Math.trunc(Number(form.get("weekly_limit")))) : null,
+    } : {}),
   };
   const id = str(form, "id");
   if (id) await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId);

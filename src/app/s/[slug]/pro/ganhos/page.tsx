@@ -1,5 +1,7 @@
 import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
+import { isStudio } from "@/lib/estudio";
+import { loadTeacherPay } from "@/lib/estudio-dados";
 import { currentPro } from "@/lib/pro";
 
 export default async function Ganhos({ params, searchParams }: PageProps<"/s/[slug]/pro/ganhos">) {
@@ -12,7 +14,14 @@ export default async function Ganhos({ params, searchParams }: PageProps<"/s/[sl
   const done = (appts ?? []).filter((a) => a.status === "done");
   const billed = done.reduce((t, a) => t + (a.paid_cents ?? (a.services as unknown as { price_cents: number } | null)?.price_cents ?? 0), 0);
   const rated = done.filter((a) => a.rating);
-  const cards: [string, string][] = [
+  const pct = Number(pro.commission_pct);
+  const pay = isStudio(s.niche_slug) ? await loadTeacherPay(supabase, s.id, de, ate) : null;
+  const tuition = pay?.tuition(pro.id) ?? 0, classes = pay?.classes(pro.id) ?? 0, perClass = pro.class_pay_cents ?? 0;
+  const cards: [string, string][] = pay ? [
+    ["Total a receber", brl(Math.round((billed + tuition) * pct / 100) + classes * perClass)],
+    [`Mensalidades dos seus alunos (${pct}%)`, brl(Math.round(tuition * pct / 100))],
+    [`Aulas dadas (${brl(perClass)} cada)`, `${classes}`], [`Atendimentos individuais (${pct}%)`, brl(Math.round(billed * pct / 100))],
+  ] : [
     ["Atendimentos", String(done.length)], ["Faturado", brl(billed)],
     [`Comissão (${Number(pro.commission_pct)}%)`, brl(Math.round(billed * Number(pro.commission_pct) / 100))],
     ["Nota média", rated.length ? `★ ${(rated.reduce((t, a) => t + (a.rating ?? 0), 0) / rated.length).toFixed(1)}` : "—"],

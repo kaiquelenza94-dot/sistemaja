@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
 import { payLabel } from "@/lib/whatsapp";
+import { isStudio } from "@/lib/estudio";
+import StudioReport from "@/components/estudio/StudioReport";
 import { AreaChart, Donut } from "@/components/charts";
 
 type Svc = { name: string; price_cents: number } | null;
@@ -12,6 +14,16 @@ export default async function Relatorios({ params, searchParams }: PageProps<"/s
   const s = await getSystem((await params).slug);
   const { de, ate, startIso, endIso, today } = period(await searchParams);
   const supabase = await createClient();
+  const filter = (
+    <form className="card flex flex-wrap items-end gap-2 py-3">
+      <div><label className="label">De</label><input type="date" name="de" defaultValue={de} className="input" /></div>
+      <div><label className="label">Até</label><input type="date" name="ate" defaultValue={ate} className="input" /></div>
+      <button className="btn-outline">Filtrar</button>
+      <a href={`?de=${today.slice(0, 7)}-01&ate=${today}`} className="btn-outline">Este mês</a>
+      <a href={`?de=${today.slice(0, 4)}-01-01&ate=${today}`} className="btn-outline">Este ano</a>
+    </form>
+  );
+  if (isStudio(s.niche_slug)) return <div className="space-y-6">{filter}<StudioReport supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
   const sixAgo = `${new Date(new Date(`${today.slice(0, 7)}-15T12:00:00-03:00`).getTime() - 150 * 86400000).toISOString().slice(0, 7)}-01`;
 
   const [{ data: cash }, { data: appts }, { data: products }, { data: hist }, { count: newClients }] = await Promise.all([
@@ -63,13 +75,7 @@ export default async function Relatorios({ params, searchParams }: PageProps<"/s
 
   return (
     <div className="space-y-6">
-      <form className="card flex flex-wrap items-end gap-2 py-3">
-        <div><label className="label">De</label><input type="date" name="de" defaultValue={de} className="input" /></div>
-        <div><label className="label">Até</label><input type="date" name="ate" defaultValue={ate} className="input" /></div>
-        <button className="btn-outline">Filtrar</button>
-        <a href={`?de=${today.slice(0, 7)}-01&ate=${today}`} className="btn-outline">Este mês</a>
-        <a href={`?de=${today.slice(0, 4)}-01-01&ate=${today}`} className="btn-outline">Este ano</a>
-      </form>
+      {filter}
       <div className="grid gap-4 sm:grid-cols-3">
         {kpis.map(([l, v, h]) => <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-2xl font-bold text-slate-900">{v}</p><p className="text-xs text-slate-400">{h}</p></div>)}
       </div>

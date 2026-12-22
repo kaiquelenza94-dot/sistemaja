@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
+import { isStudio } from "@/lib/estudio";
+import StudioDashboard from "@/components/estudio/StudioDashboard";
 import { AreaChart, Donut, Sparkline } from "@/components/charts";
 
 type Appt = { id: string; starts_at: string; status: string; services: { name: string; price_cents: number } | null; profiles: { full_name: string | null } | null };
@@ -12,6 +14,13 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();
+  if (isStudio(s.niche_slug)) {
+    // Layout e página rodam em paralelo: quem não é o dono é redirecionado pelo layout.
+    const { data: role } = await supabase.rpc("system_role", { sid: s.id });
+    if (!user || role !== "admin") return null;
+    const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+    return <StudioDashboard supabase={supabase} system={s} base={base} first={(me?.full_name || user.email?.split("@")[0] || "").split(" ")[0]} />;
+  }
   const today = todayBR();
   const since = new Date(daysAgoIso(29));
   const sinceIso = new Date(`${since.toLocaleDateString("en-CA", { timeZone: TZ })}T00:00:00-03:00`).toISOString();

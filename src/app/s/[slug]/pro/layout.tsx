@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
+import { isStudio } from "@/lib/estudio";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
 
@@ -23,12 +24,19 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
     );
   }
   const p = `${base}/pro`;
+  const studio = isStudio(s.niche_slug);
   return (
     <AdminShell
       systemName={s.name}
-      subtitle="App do profissional"
+      subtitle={studio ? "App do professor" : "App do profissional"}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
-      items={[
+      bottomNav={studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : undefined}
+      items={studio ? [
+        { href: `${p}/aulas`, label: "Minhas aulas", icon: "agenda", group: "Meu dia" },
+        { href: `${p}/alunos`, label: "Meus alunos", icon: "clientes", group: "Meu dia" },
+        { href: p, label: "Horários individuais", icon: "list", group: "Meu dia", exact: true },
+        { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
+      ] : [
         { href: p, label: "Minha agenda", icon: "agenda", group: "Meu dia", exact: true },
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}

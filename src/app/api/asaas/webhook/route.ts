@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Event = {
   event: string;
-  payment?: { id?: string; subscription?: string | null; externalReference?: string | null };
+  payment?: { id?: string; value?: number; subscription?: string | null; externalReference?: string | null };
   subscription?: { id: string; externalReference?: string | null };
 };
 
@@ -27,6 +27,17 @@ export async function POST(req: NextRequest) {
   if (!status || !subId) return NextResponse.json({ ok: true });
 
   const db = createAdminClient();
+  // Mensalidade de aluno (estúdio) paga online: dá baixa e lança no caixa. Repetir o aviso não duplica.
+  const ref = ev.payment?.externalReference;
+  if (ref?.startsWith("mens:")) {
+    if (status === "active") {
+      const { error } = await db.rpc("settle_tuition", {
+        p_charge: ref.slice(5), p_amount: ev.payment?.value ? Math.round(ev.payment.value * 100) : null, p_method: "outro", p_paid_on: null, p_by: null,
+      });
+      if (error) return NextResponse.json({ error: "retry" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
   const now = new Date().toISOString();
   await db.from("platform_subscriptions").update({ status, updated_at: now }).eq("asaas_subscription_id", subId);
   await db.from("client_subscriptions").update({ status, updated_at: now }).eq("asaas_subscription_id", subId);

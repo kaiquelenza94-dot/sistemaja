@@ -2,6 +2,7 @@ import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveService, deleteService } from "@/lib/actions/admin";
 import ConfirmButton from "@/components/ConfirmButton";
+import { isStudio } from "@/lib/estudio";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
@@ -23,7 +24,7 @@ export default async function Servicos({ params }: PageProps<"/s/[slug]/admin/se
   );
   return (
     <div className="space-y-4">
-      <div className="card"><h2 className="mb-3 font-bold">Novo serviço</h2>{row()}<p className="mt-2 text-xs text-slate-400">Retorno: em quantos dias o cliente deve voltar (ex.: coloração 30, manicure 15). Quem passar do prazo aparece em Retornos.</p></div>
+      <div className="card"><h2 className="mb-3 font-bold">Novo serviço</h2>{row()}<p className="mt-2 text-xs text-slate-400">{isStudio(s.niche_slug) ? "Atendimentos com hora marcada, como avaliação física e treino individual. Retorno: em quantos dias o aluno deve voltar (ex.: avaliação física 90)." : "Retorno: em quantos dias o cliente deve voltar (ex.: coloração 30, manicure 15). Quem passar do prazo aparece em Retornos."}</p></div>
       {services?.map((v) => (
         <div key={v.id} className="card space-y-2">
           {row(v)}

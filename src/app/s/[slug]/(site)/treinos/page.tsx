@@ -1,0 +1,46 @@
+import { currentStudent } from "@/lib/aluno";
+import { br, type Workout } from "@/lib/estudio";
+import { todayBR } from "@/lib/format";
+import { logWorkout } from "@/lib/actions/estudio";
+import Flash from "@/components/estudio/Flash";
+import NoStudent from "@/components/estudio/NoStudent";
+import WorkoutView from "@/components/estudio/WorkoutView";
+
+const EFFORT = ["Muito leve", "Leve", "Na medida", "Pesado", "Muito pesado"];
+
+export default async function MeusTreinos({ params, searchParams }: PageProps<"/s/[slug]/treinos">) {
+  const { s, base, supabase, me } = await currentStudent((await params).slug, "/treinos");
+  if (!me) return <NoStudent />;
+  const [{ data }, { data: logs }] = await Promise.all([
+    supabase.from("workouts").select("id, name, goal, notes, professional_id, ends_on, active, student_id, workout_exercises(*)").eq("student_id", me.id).eq("active", true).order("name"),
+    supabase.from("workout_logs").select("workout_id, done_on, effort").eq("student_id", me.id).order("done_on", { ascending: false }).limit(200),
+  ]);
+  const list = (data ?? []) as unknown as Workout[], today = todayBR();
+  // Sugere o treino feito há mais tempo
+  const last = (id: string) => (logs ?? []).find((l) => l.workout_id === id)?.done_on ?? "";
+  const next = [...list].sort((a, b) => last(a.id).localeCompare(last(b.id)) || a.name.localeCompare(b.name))[0]?.id;
+  const month = (logs ?? []).filter((l) => l.done_on.startsWith(today.slice(0, 7))).length;
+  return (
+    <div className="space-y-4">
+      <Flash sp={await searchParams} />
+      {!list.length ? <p className="card text-center text-slate-500">Seu professor ainda está montando o seu treino. Assim que ficar pronto, ele aparece aqui.</p>
+        : <p className="text-sm text-slate-500">{month} {month === 1 ? "treino concluído" : "treinos concluídos"} neste mês{me.professional_name ? ` · Prof. ${me.professional_name}` : ""}</p>}
+      {list.map((w) => {
+        const l = last(w.id);
+        return (
+          <details key={w.id} className="card" open={w.id === next}>
+            <summary className="flex cursor-pointer items-center justify-between gap-3"><span><b className="text-lg">{w.name}</b><span className="block text-sm text-slate-500">{[w.goal, `${w.workout_exercises.length} exercícios`, l && `último em ${br(l)}`].filter(Boolean).join(" · ")}</span></span>{w.id === next && l !== today && <span className="badge brand-soft brand-text">Próximo treino</span>}</summary>
+            <div className="mt-3 border-t border-slate-100"><WorkoutView w={w} /></div>
+            {w.notes && <p className="border-t border-slate-100 py-2 text-sm text-slate-500">{w.notes}</p>}
+            {l === today ? <p className="border-t border-slate-100 pt-3 text-center font-semibold text-emerald-600">✅ Concluído hoje</p> : (
+              <form action={logWorkout} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
+                <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="workout_id" value={w.id} /><input type="hidden" name="student_id" value={me.id} /><input type="hidden" name="back" value={`${base}/treinos`} />
+                <label className="min-w-40 flex-1 text-xs text-slate-500">Como foi o treino?<select name="effort" defaultValue="3" className="input mt-1">{EFFORT.map((e, i) => <option key={e} value={i + 1}>{e}</option>)}</select></label>
+                <button className="btn">Concluir treino</button>
+              </form>)}
+          </details>
+        );
+      })}
+    </div>
+  );
+}

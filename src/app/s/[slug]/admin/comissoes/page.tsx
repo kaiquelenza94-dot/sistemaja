@@ -1,6 +1,8 @@
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
+import { isStudio } from "@/lib/estudio";
+import { loadTeacherPay } from "@/lib/estudio-dados";
 import { period } from "@/lib/period";
 
 export default async function Comissoes({ params, searchParams }: PageProps<"/s/[slug]/admin/comissoes">) {
@@ -9,25 +11,28 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
   const { de, ate, startIso, endIso, today } = period(sp);
   const supabase = await createClient();
   const [{ data: pros }, { data: appts }, { data: sales }] = await Promise.all([
-    supabase.from("professionals").select("id,name,commission_pct,active").eq("system_id", s.id).order("name"),
+    supabase.from("professionals").select("*").eq("system_id", s.id).order("name"),
     supabase.from("appointments").select("professional_id, status, paid_cents, rating, services(price_cents)").eq("system_id", s.id)
       .gte("starts_at", startIso).lt("starts_at", endIso).in("status", ["done", "no_show"]),
     supabase.from("cash_entries").select("professional_id, amount_cents").eq("system_id", s.id).eq("kind", "in")
       .not("product_id", "is", null).gte("occurred_on", de).lte("occurred_on", ate),
   ]);
+  const studio = isStudio(s.niche_slug);
+  const pay = studio ? await loadTeacherPay(supabase, s.id, de, ate) : null;
   const rows = (pros ?? []).map((p) => {
     const mine = (appts ?? []).filter((a) => a.professional_id === p.id);
     const done = mine.filter((a) => a.status === "done");
     const billed = done.reduce((t, a) => t + (a.paid_cents ?? (a.services as unknown as { price_cents: number } | null)?.price_cents ?? 0), 0);
     const products = (sales ?? []).filter((x) => x.professional_id === p.id).reduce((t, x) => t + x.amount_cents, 0);
     const rated = done.filter((a) => a.rating);
+    const tuition = pay?.tuition(p.id) ?? 0, classes = pay?.classes(p.id) ?? 0, classPay = classes * (p.class_pay_cents ?? 0);
     return {
-      ...p, done: done.length, noShow: mine.length - done.length, billed, products,
-      commission: Math.round(billed * Number(p.commission_pct) / 100),
+      ...p, tuition, classes, classPay, done: done.length, noShow: mine.length - done.length, billed, products,
+      commission: Math.round((billed + tuition) * Number(p.commission_pct) / 100) + classPay,
       avg: rated.length ? (rated.reduce((t, a) => t + (a.rating ?? 0), 0) / rated.length).toFixed(1) : "—",
       ticket: done.length ? Math.round(billed / done.length) : 0,
     };
-  }).filter((r) => r.active || r.done > 0);
+  }).filter((r) => r.active || r.done > 0 || r.commission > 0);
   const total = rows.reduce((t, r) => t + r.commission, 0);
 
   return (
@@ -39,8 +44,15 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
         <a href={`?de=${today.slice(0, 7)}-01&ate=${today}`} className="btn-outline">Este mês</a>
       </form>
       <div className="card"><p className="text-sm font-medium text-slate-500">Total de comissões no período</p><p className="mt-1 text-3xl font-bold">{brl(total)}</p>
-        <p className="mt-1 text-xs text-slate-400">Calculado sobre os atendimentos fechados. Ajuste o % de cada profissional em Equipe e horários.</p></div>
-      <div className="card overflow-x-auto p-0">
+        <p className="mt-1 text-xs text-slate-400">{studio ? "Porcentagem sobre as mensalidades pagas dos alunos de cada professor e os atendimentos individuais, mais o valor por aula dada. Ajuste em Professores e horários." : "Calculado sobre os atendimentos fechados. Ajuste o % de cada profissional em Equipe e horários."}</p></div>
+      {studio ? (
+        <div className="card overflow-x-auto p-0">
+          <table className="w-full whitespace-nowrap text-sm">
+            <thead className="bg-slate-50 text-left text-slate-500"><tr>{["Professor", "Mensalidades pagas", "Atend. individuais", "%", "Aulas dadas", "Por aula", "Total a pagar"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr></thead>
+            <tbody>{rows.map((r) => <tr key={r.id} className="border-t border-slate-100"><td className="p-3 font-medium">{r.name}</td><td className="p-3">{brl(r.tuition)}</td><td className="p-3">{brl(r.billed)}</td><td className="p-3">{Number(r.commission_pct)}%</td><td className="p-3">{r.classes}</td><td className="p-3">{brl(r.class_pay_cents ?? 0)}</td><td className="p-3 font-bold">{brl(r.commission)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      ) : <div className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-left text-slate-500"><tr>
             <th className="p-3">Profissional</th><th className="p-3">Atendidos</th><th className="p-3">Faltas</th><th className="p-3">Faturado</th><th className="p-3">Ticket médio</th><th className="p-3">Produtos vendidos</th><th className="p-3">Nota</th><th className="p-3">%</th><th className="p-3 text-right">Comissão</th>
@@ -57,7 +69,7 @@ export default async function Comissoes({ params, searchParams }: PageProps<"/s/
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </div>
   );
 }

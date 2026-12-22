@@ -1,6 +1,8 @@
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
+import { isStudio } from "@/lib/estudio";
+import { saveClassPay } from "@/lib/actions/estudio";
 import { WEEKDAYS, todayBR, TZ, time } from "@/lib/format";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -22,7 +24,7 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
     <div className="space-y-6">
       <div className="card space-y-3">
         <h2 className="font-bold">Equipe</h2>
-        <p className="text-sm text-slate-500">Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos.</p>
+        <p className="text-sm text-slate-500">{isStudio(s.niche_slug) ? "Cada professor tem os próprios alunos, aulas e horários individuais." : "Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos."}</p>
         {pros?.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-2">
             <form action={saveProfessional} className="flex flex-1 gap-2">
@@ -37,6 +39,12 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
               <span className="text-sm text-slate-500">%</span>
               <button className="btn-outline">Comissão</button>
             </form>
+            {isStudio(s.niche_slug) && <form action={saveClassPay} className="flex items-center gap-1">
+              <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={`${base}/admin/equipe`} />
+              <span className="text-sm text-slate-500">R$</span>
+              <input name="class_pay" defaultValue={((p.class_pay_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input w-24" aria-label="Valor por aula dada" />
+              <button className="btn-outline">Por aula</button>
+            </form>}
             <form action={deleteProfessional}>
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
               <ConfirmButton message={`Remover ${p.name}?`}>Remover</ConfirmButton>
@@ -45,15 +53,15 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
         ))}
         <form action={saveProfessional} className="flex gap-2 border-t border-slate-100 pt-3">
           <input type="hidden" name="system_id" value={s.id} />
-          <input name="name" placeholder="Nome do novo profissional" className="input" required />
+          <input name="name" placeholder={isStudio(s.niche_slug) ? "Nome do novo professor" : "Nome do novo profissional"} className="input" required />
           <button className="btn shrink-0">Adicionar</button>
         </form>
       </div>
 
       <div className="card space-y-3">
-        <h2 className="font-bold">App do profissional</h2>
+        <h2 className="font-bold">App do {isStudio(s.niche_slug) ? "professor" : "profissional"}</h2>
         <p className="text-sm text-slate-500">
-          Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão.
+          {isStudio(s.niche_slug) ? "Cada professor pode ter o próprio acesso pelo celular: vê as aulas e os alunos dele, monta treinos e acompanha os ganhos." : "Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão."}{" "}
           Peça para ele criar uma conta no seu site e depois escolha a conta dele aqui. O endereço do app é <b className="brand-text">{base || ""}/pro</b>.
         </p>
         {pros?.filter((p) => p.active).map((p) => (

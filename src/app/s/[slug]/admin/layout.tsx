@@ -5,6 +5,7 @@ import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
+import { isStudio } from "@/lib/estudio";
 import { hasHealthRecord } from "@/lib/estetica";
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/s/[slug]/admin">) {
@@ -21,7 +22,34 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
-  const items = [
+  const studio = isStudio(s.niche_slug);
+  const items = studio ? [
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
+    { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
+    { href: `${a}/aulas`, label: "Agenda de aulas", icon: "agenda", group: "Operação" },
+    { href: `${a}/checkin`, label: "Check-in", icon: "qr", group: "Operação" },
+    { href: `${a}/alunos`, label: "Alunos", icon: "clientes", group: "Operação" },
+    { href: `${a}/treinos`, label: "Modelos de treino", icon: "dumbbell", group: "Operação" },
+    { href: `${a}/avaliacoes`, label: "Avaliação física", icon: "ruler", group: "Operação" },
+    { href: `${a}/notificacoes`, label: "Notificações", icon: "bell", group: "Operação" },
+    { href: `${a}/agenda`, label: "Horários individuais", icon: "list", group: "Operação" },
+    { href: `${a}/funil`, label: "Funil de vendas", icon: "funnel", group: "Vendas" },
+    { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Vendas" },
+    { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Vendas" },
+    { href: `${a}/avisos`, label: "Mural de avisos", icon: "layers", group: "Vendas" },
+    { href: `${a}/mensalidades`, label: "Mensalidades", icon: "card", group: "Financeiro" },
+    { href: `${a}/matriculas`, label: "Matrículas e renovação", icon: "repeat", group: "Financeiro" },
+    { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
+    { href: `${a}/comissoes`, label: "Comissões", icon: "percent", group: "Financeiro" },
+    { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
+    { href: `${a}/planos`, label: "Planos", icon: "planos", group: "Cadastros" },
+    { href: `${a}/grade`, label: "Grade de aulas", icon: "agenda", group: "Cadastros" },
+    { href: `${a}/equipe`, label: "Professores e horários", icon: "equipe", group: "Cadastros" },
+    { href: `${a}/servicos`, label: "Serviços avulsos", icon: "servicos", group: "Cadastros" },
+    { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
+    { href: `${a}/acesso`, label: "Acesso e catraca", icon: "shield", group: "Sistema" },
+    { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
+  ] : [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
@@ -49,13 +77,13 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
-      bottomNav={[{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      bottomNav={studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      tip={{ title: "Seu site de agendamento", text: "Veja como seus clientes enxergam o sistema.", href: base || "/", label: "Abrir site" }}
-      search={{ action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
-      bell={{ href: `${a}/agenda`, count: todayCount ?? 0 }}
+      tip={{ title: studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
+      search={studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
+      bell={{ href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
       userName={user.email?.split("@")[0] ?? "Admin"}
       userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : "Administrador"}
     >

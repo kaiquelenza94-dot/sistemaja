@@ -4,6 +4,12 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, dateTime } from "@/lib/format";
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { HistoryRow, LoyaltyCard, UpcomingRow } from "@/components/MemberBits";
+import { isStudio } from "@/lib/estudio";
+import { currentStudent } from "@/lib/aluno";
+import NoStudent from "@/components/estudio/NoStudent";
+import StudentHome from "@/components/estudio/StudentHome";
+import Schedule from "@/components/estudio/Schedule";
+import TrialForm from "@/components/estudio/TrialForm";
 import Vitrine, { ServicesSection, PlansSection } from "./Vitrine";
 import PromoStrip from "./PromoStrip";
 
@@ -17,6 +23,11 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
   ]);
+  const studio = isStudio(s.niche_slug);
+  if (studio && user) {
+    const { me } = await currentStudent(slug, "/");
+    return me ? <div className="space-y-5"><PromoStrip systemId={s.id} base={base} to="/mensalidades" /><StudentHome supabase={supabase} system={s} base={base} me={me} /></div> : <NoStudent />;
+  }
   if (!user) {
     const [{ data: pros }, { data: hours }, { data: reviews }, { data: stats }] = await Promise.all([
       supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true).order("name"),
@@ -26,9 +37,10 @@ export default async function TenantHome({ params }: PageProps<"/s/[slug]">) {
     ]);
     return (
       <div className="space-y-6">
-      <PromoStrip systemId={s.id} base={base} />
+      <PromoStrip systemId={s.id} base={base} to={studio ? "/experimental" : undefined} />
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
-        reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()} />
+        reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()}
+        studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} /> } : undefined} />
       </div>
     );
   }

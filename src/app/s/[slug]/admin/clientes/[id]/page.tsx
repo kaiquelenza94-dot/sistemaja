@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, dateTime, todayBR } from "@/lib/format";
@@ -7,6 +7,7 @@ import { saveClientNotes } from "@/lib/actions/admin";
 import { saveAnamnesis, saveProcedure, deleteProcedure, deletePhoto, sellSessions, consumeSession } from "@/lib/actions/estetica";
 import { anamnesisTemplate, alerts } from "@/lib/estetica";
 import { waLink, PAY_METHODS } from "@/lib/whatsapp";
+import { isStudio } from "@/lib/estudio";
 import ConfirmButton from "@/components/ConfirmButton";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -20,6 +21,10 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const supabase = await createClient();
+  if (isStudio(s.niche_slug)) {
+    const { data: st } = await supabase.from("students").select("id").eq("system_id", s.id).eq("user_id", id).maybeSingle();
+    redirect(`${base}/admin/alunos${st ? `/${st.id}` : ""}`);
+  }
   const [{ data: m }, { data: appts }, { data: anam }, { data: procs }, { data: photos }, { data: sessions }, { data: services }, { data: pros }, { data: sys }] = await Promise.all([
     supabase.from("system_members").select("user_id, notes, created_at, profiles(full_name, phone, birthday)").eq("system_id", s.id).eq("user_id", id).maybeSingle(),
     supabase.from("appointments").select("id, starts_at, status, paid_cents, rating, review, session_id, services(name, price_cents), professionals(name)")

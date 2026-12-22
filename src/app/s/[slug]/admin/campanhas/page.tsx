@@ -6,6 +6,8 @@ import { saveCampaign, deleteCampaign } from "@/lib/actions/estetica";
 import { AUDIENCES, audienceLabel, fillMessage } from "@/lib/estetica";
 import { loadReturns } from "@/lib/retornos";
 import { waLink } from "@/lib/whatsapp";
+import { isStudio } from "@/lib/estudio";
+import { allRows, loadStudents } from "@/lib/estudio-dados";
 import ConfirmButton from "@/components/ConfirmButton";
 
 type Camp = { id: string; title: string; message: string; audience: string; discount_pct: number | null; coupon: string | null; starts_on: string; ends_on: string | null; show_on_site: boolean; active: boolean; sent_count: number };
@@ -16,6 +18,13 @@ const MODELOS = [
   { title: "Renove seu pacote", audience: "pacote_acabando", discount_pct: 10, coupon: "RENOVA", message: "{nome}, seu pacote está acabando! Renovando esta semana você ganha {desconto} de desconto. Cupom: {cupom}." },
 ];
 
+const MODELOS_ESTUDIO = [
+  { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 Neste mês você ganha {desconto} de desconto na próxima mensalidade da {salao}. É só falar o cupom {cupom}." },
+  { title: "Volte a treinar", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não aparece na {salao} 💪 Volte esta semana e ganhe {desconto} de desconto. Cupom: {cupom}." },
+  { title: "Indique um amigo", audience: "todos", discount_pct: 20, coupon: "AMIGO", message: "{nome}, traga um amigo para a {salao}! Quando ele se matricular, você ganha {desconto} de desconto na mensalidade. Cupom: {cupom}." },
+];
+const ESTUDIO_PUBLICO: [string, string][] = [["todos", "Todos os alunos"], ["aniversariantes", "Aniversariantes do mês"], ["sumidos", "Sem treinar há 15+ dias"]];
+
 export default async function Campanhas({ params, searchParams }: PageProps<"/s/[slug]/admin/campanhas">) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -25,12 +34,20 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
   const camps = (data ?? []) as Camp[];
   const sel = camps.find((c) => c.id === sp.c);
-  const modelo = typeof sp.modelo === "string" ? MODELOS[Number(sp.modelo)] : undefined;
+  const studio = isStudio(s.niche_slug), modelos = studio ? MODELOS_ESTUDIO : MODELOS, publicos = studio ? ESTUDIO_PUBLICO : AUDIENCES;
+  const publico = (k: string) => publicos.find(([x]) => x === k)?.[1] ?? audienceLabel(k);
+  const modelo = typeof sp.modelo === "string" ? modelos[Number(sp.modelo)] : undefined;
   const today = todayBR();
 
   // Público da campanha selecionada
   let audience: { id: string; name: string; phone: string | null }[] = [];
-  if (sel) {
+  if (sel && studio) {
+    const cut = new Date(new Date(`${today}T00:00:00-03:00`).getTime() - 15 * 86400000).toISOString();
+    const [students, recent] = await Promise.all([loadStudents(supabase, s.id),
+      sel.audience === "sumidos" ? allRows<{ student_id: string }>((x, y) => supabase.from("checkins").select("student_id").eq("system_id", s.id).eq("allowed", true).gte("at", cut).order("id").range(x, y)) : []]);
+    const seen = new Set(recent.map((r) => r.student_id));
+    audience = students.filter((x) => (sel.audience === "aniversariantes" ? x.birthday?.slice(5, 7) === today.slice(5, 7) : sel.audience === "sumidos" ? !seen.has(x.id) && x.created_at < cut : true));
+  } else if (sel) {
     const { data: members } = await supabase.from("system_members").select("user_id, profiles(full_name, phone, birthday)").eq("system_id", s.id).eq("role", "client").limit(2000);
     const all = (members ?? []).map((m) => {
       const p = m.profiles as unknown as { full_name: string | null; phone: string | null; birthday: string | null } | null;
@@ -54,12 +71,12 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   }
 
   const form = (c?: Partial<Camp>) => (
-    <form action={saveCampaign} className="grid gap-3 sm:grid-cols-2">
+    <form key={c?.id ?? `novo-${c?.title ?? ""}`} action={saveCampaign} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />
       {c?.id && <input type="hidden" name="id" value={c.id} />}
       <input type="hidden" name="back" value={`${base}/admin/campanhas${c?.id ? `?c=${c.id}` : ""}`} />
       <div><label className="label">Nome da campanha</label><input name="title" required defaultValue={c?.title} className="input" placeholder="Ex.: Dia das Mães" /></div>
-      <div><label className="label">Para quem</label><select name="audience" defaultValue={c?.audience ?? "todos"} className="input">{AUDIENCES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+      <div><label className="label">Para quem</label><select name="audience" defaultValue={c?.audience ?? "todos"} className="input">{publicos.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
       <div className="sm:col-span-2"><label className="label">Mensagem do WhatsApp</label><textarea name="message" required rows={3} defaultValue={c?.message} className="input" placeholder="Use {nome}, {desconto}, {cupom} e {salao}" /></div>
       <div className="grid grid-cols-2 gap-2">
         <div><label className="label">Desconto (%)</label><input name="discount_pct" type="number" min={1} max={90} defaultValue={c?.discount_pct ?? ""} className="input" /></div>
@@ -84,7 +101,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
           <div className="card space-y-3">
             <h2 className="font-bold">Modelos prontos</h2>
             <div className="flex flex-wrap gap-2">
-              {MODELOS.map((m, i) => <Link key={m.title} href={`${base}/admin/campanhas?modelo=${i}`} className="btn-outline py-1.5">{m.title}</Link>)}
+              {modelos.map((m, i) => <Link key={m.title} href={`${base}/admin/campanhas?modelo=${i}`} className="btn-outline py-1.5">{m.title}</Link>)}
             </div>
           </div>
           <details className="card" open={!!modelo || camps.length === 0}>
@@ -97,7 +114,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
                 <div key={c.id} className="card flex flex-wrap items-center gap-3 p-4">
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{c.title} {!c.active && <span className="badge bg-slate-100 text-slate-500">pausada</span>}{c.show_on_site && <span className="badge ml-1 bg-violet-100 text-violet-700">no site</span>}</p>
-                    <p className="text-sm text-slate-500">{audienceLabel(c.audience)}{c.discount_pct ? ` · ${c.discount_pct}% off` : ""}{c.coupon ? ` · cupom ${c.coupon}` : ""} · {br(c.starts_on)}{c.ends_on ? ` a ${br(c.ends_on)}` : ""}</p>
+                    <p className="text-sm text-slate-500">{publico(c.audience)}{c.discount_pct ? ` · ${c.discount_pct}% off` : ""}{c.coupon ? ` · cupom ${c.coupon}` : ""} · {br(c.starts_on)}{c.ends_on ? ` a ${br(c.ends_on)}` : ""}</p>
                   </div>
                   <Link href={`${base}/admin/campanhas?c=${c.id}`} className="btn py-1.5">Enviar</Link>
                   <form action={deleteCampaign}><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={c.id} /><ConfirmButton message={`Apagar "${c.title}"?`}>Apagar</ConfirmButton></form>
@@ -112,7 +129,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
           <Link href={`${base}/admin/campanhas`} className="text-sm text-slate-500 hover:underline">← Campanhas</Link>
           <details className="card"><summary className="cursor-pointer font-bold">Editar “{sel.title}”</summary><div className="mt-4">{form(sel)}</div></details>
           <div className="card space-y-1">
-            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? "cliente" : "clientes"} · {audienceLabel(sel.audience)}</h2>
+            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? (studio ? "aluno" : "cliente") : studio ? "alunos" : "clientes"} · {publico(sel.audience)}</h2>
             <p className="text-sm text-slate-500">Cada botão abre o WhatsApp com a mensagem pronta e personalizada. Envio automático em massa entra quando conectarmos a API oficial do WhatsApp.</p>
           </div>
           {audience.length === 0 ? <p className="card text-center text-slate-500">Ninguém nesse público agora.</p> : (

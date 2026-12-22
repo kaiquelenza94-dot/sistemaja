@@ -1,8 +1,10 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
+import { isStudio } from "@/lib/estudio";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const SUB: Record<string, string> = { pending: "Aguardando pagamento", active: "Ativo", overdue: "Atrasado", canceled: "Cancelado" };
@@ -13,6 +15,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const sp = await searchParams;
+  if (isStudio(s.niche_slug)) redirect(`${base}/admin/alunos`);
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const filtro = typeof sp.f === "string" ? sp.f : "";
   const supabase = await createClient();
