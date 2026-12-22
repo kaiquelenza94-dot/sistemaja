@@ -176,6 +176,12 @@ export async function saveCategory(form: FormData) {
     : await supabase.from("food_categories").insert({ ...row, system_id: systemId });
   done(form, error, id ? "Categoria salva." : "Categoria criada.");
 }
+/** Troca o cardápio inteiro por um de exemplo. O banco recusa se a loja já tiver pedidos. */
+export async function startMenu(form: FormData) {
+  const { supabase, systemId } = await staff(form, true);
+  const { error } = await supabase.rpc("food_start_menu", { p_system: systemId, p_kind: str(form, "menu_kind") });
+  done(form, error, "Cardápio de exemplo pronto. Agora troque pelos seus produtos.");
+}
 export async function deleteCategory(form: FormData) {
   const { supabase, systemId } = await staff(form, true);
   const { error } = await supabase.from("food_categories").delete().eq("id", str(form, "id")).eq("system_id", systemId);

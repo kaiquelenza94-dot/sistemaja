@@ -1144,31 +1144,108 @@ insert into public.niches (slug, name, engine, icon, description, sort, suggeste
  '{"color":"#dc2626","tagline":"Peça online, sem taxa de aplicativo.","first_pro":"Garçom 1","pro_label":"Garçom","services":[],"plans":[]}')
 on conflict (slug) do nothing;
 
+-- Cardápios de exemplo por tipo de negócio. n=nome, e=emoji, st=quem prepara, fl=sabores por item, pr=produtos (d=descrição, p=preço, s=tamanhos,
+-- un=custo de quem é vendido por unidade e baixa estoque), g=adicionais da categoria (o=opções).
+create or replace function public.food_samples() returns jsonb language sql immutable set search_path = '' as $$ select $j${
+ "lanches": [{"n":"Lanches","e":"🍔","pr":[{"n":"X-Burger","d":"Pão, hambúrguer 150 g, queijo e molho da casa","p":2490 },
+  {"n":"X-Salada","d":"Hambúrguer 150 g, queijo, alface, tomate e maionese","p":2790 },
+  {"n":"Batata frita","d":"Porção de 400 g","p":2200}],"g":[{"n":"Adicionais","max":5,"o":[["Bacon",500],["Ovo",300],["Queijo extra",400]]}] },
+  {"n":"Pizzas","e":"🍕","fl":2,"pr":[{"n":"Mussarela","d":"Molho, mussarela e orégano","p":0,"s":[["Média",3500],["Grande",4900]] },
+  {"n":"Calabresa","d":"Mussarela, calabresa e cebola","p":0,"s":[["Média",3700],["Grande",5200]] },
+  {"n":"Portuguesa","d":"Presunto, ovo, cebola, ervilha e mussarela","p":0,"s":[["Média",3900],["Grande",5600]]}],"g":[{"n":"Borda","max":1,"o":[["Catupiry",900],["Cheddar",900]]}] },
+  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Água mineral","d":null,"p":400,"un":150}] },
+  {"n":"Sobremesas","e":"🍰","pr":[{"n":"Pudim","d":"Fatia com calda de caramelo","p":1200}]}],
+ "pastelaria": [{"n":"Pastéis salgados","e":"🥟","pr":[{"n":"Pastel de carne","d":"Carne moída temperada, ovo e azeitona","p":1100 },
+  {"n":"Pastel de queijo","d":"Queijo mussarela derretido","p":1000 },
+  {"n":"Pastel de frango com catupiry","d":"Frango desfiado com catupiry","p":1200 },
+  {"n":"Pastel de pizza","d":"Mussarela, presunto, tomate e orégano","p":1100 },
+  {"n":"Pastel especial da casa","d":"Carne, queijo, ovo, presunto e azeitona","p":1600}],"g":[{"n":"Turbine o pastel","max":4,"o":[["Queijo extra",300],["Catupiry",300],["Ovo",200],["Bacon",400]]}] },
+  {"n":"Pastéis doces","e":"🍫","pr":[{"n":"Pastel de chocolate","d":"Chocolate ao leite derretido","p":1200 },
+  {"n":"Pastel de banana com canela","d":"Banana, açúcar e canela","p":1100 },
+  {"n":"Pastel Romeu e Julieta","d":"Queijo com goiabada","p":1200}] },
+  {"n":"Porções","e":"🍟","pr":[{"n":"Mini pastéis","d":"12 unidades, sabores sortidos","p":2900 },
+  {"n":"Batata frita","d":"Porção de 400 g","p":2200}] },
+  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Caldo de cana","d":"Copo com gelo","p":0,"s":[["300 ml",700],["500 ml",1000]] },
+  {"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Água mineral","d":null,"p":400,"un":150}]}],
+ "acai": [{"n":"Açaí no copo","e":"🍇","pr":[{"n":"Monte seu açaí","d":"Escolha o tamanho e os acompanhamentos","p":0,"s":[["300 ml",1500],["500 ml",2000],["700 ml",2600]] },
+  {"n":"Açaí com banana e granola","d":"Já vem montado, com leite condensado","p":0,"s":[["300 ml",1800],["500 ml",2400]] },
+  {"n":"Açaí com morango e leite em pó","d":"Já vem montado, com leite condensado","p":0,"s":[["300 ml",2000],["500 ml",2700]]}],"g":[{"n":"Acompanhamentos grátis","max":3,"o":[["Granola",0],["Leite em pó",0],["Paçoca",0],["Leite condensado",0]] },
+  {"n":"Frutas","max":4,"o":[["Banana",200],["Morango",400],["Kiwi",400]] },
+  {"n":"Extras","max":5,"o":[["Creme de avelã",500],["Creme de ninho",500],["Confete de chocolate",300]]}] },
+  {"n":"Barcas e tigelas","e":"🥣","pr":[{"n":"Barca para dois","d":"1 kg de açaí, duas frutas e quatro acompanhamentos","p":5900 },
+  {"n":"Tigela 700 ml","d":"Com banana, granola e mel","p":2900}] },
+  {"n":"Vitaminas e sucos","e":"🥤","pr":[{"n":"Vitamina de açaí","d":"Copo de 500 ml","p":1600 },
+  {"n":"Suco de laranja","d":"Natural, 500 ml","p":1200}] },
+  {"n":"Bebidas","e":"💧","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Água mineral","d":null,"p":400,"un":150}]}],
+ "doceria": [{"n":"Bolos","e":"🎂","pr":[{"n":"Bolo de chocolate","d":"Recheio de brigadeiro","p":0,"s":[["Fatia",1400],["1 kg",8900],["2 kg",16900]] },
+  {"n":"Bolo de ninho com morango","d":"Creme de leite em pó e morangos frescos","p":0,"s":[["Fatia",1600],["1 kg",9900],["2 kg",18900]] },
+  {"n":"Bolo de cenoura","d":"Com cobertura de chocolate","p":0,"s":[["Fatia",1000],["Inteiro",4500]]}],"g":[{"n":"Personalize","max":3,"o":[["Nome no bolo",0],["Vela",300],["Topo decorado",2500]]}] },
+  {"n":"Doces","e":"🧁","pr":[{"n":"Brigadeiro gourmet","d":"Unidade","p":450 },
+  {"n":"Brownie recheado","d":"Com doce de leite ou brigadeiro","p":1200 },
+  {"n":"Bolo de pote","d":"Ninho com avelã, 250 g","p":1500 },
+  {"n":"Copo da felicidade","d":"Camadas de brownie, creme e morango","p":2200 },
+  {"n":"Torta de limão","d":"Fatia","p":1400}] },
+  {"n":"Encomendas para festa","e":"🎉","pr":[{"n":"Cento de brigadeiros","d":"Peça com 2 dias de antecedência","p":13000 },
+  {"n":"Cento de docinhos sortidos","d":"Brigadeiro, beijinho e cajuzinho. Peça com 2 dias de antecedência","p":14000 },
+  {"n":"Kit festa para 10 pessoas","d":"Bolo de 1 kg, 40 docinhos e vela","p":18900}] },
+  {"n":"Bebidas","e":"🥤","st":"pronto","pr":[{"n":"Refrigerante lata","d":null,"p":700,"un":350 },
+  {"n":"Água mineral","d":null,"p":400,"un":150}]}],
+ "zero": []
+}$j$::jsonb $$;
+
+-- Monta o cardápio de exemplo. Troca o que existir, então só roda enquanto a loja não tem nenhum pedido.
+create or replace function public.food_sample_menu(p_system uuid, p_kind text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare menu jsonb := public.food_samples() -> p_kind; c jsonb; p jsonb; g jsonb; cid uuid; pid uuid; gid uuid; ing uuid; ci int; pi int; gi int;
+begin
+  if menu is null then raise exception 'Tipo de cardápio inválido.'; end if;
+  if not public.is_food(p_system) then raise exception 'Este sistema não tem cardápio.'; end if;
+  if exists (select 1 from public.food_orders where system_id = p_system) then raise exception 'A loja já tem pedidos. Edite o cardápio produto por produto.'; end if;
+  delete from public.food_products where system_id = p_system;
+  delete from public.food_categories where system_id = p_system;
+  delete from public.food_ingredients where system_id = p_system;
+  for c, ci in select value, ordinality from jsonb_array_elements(menu) with ordinality loop
+    insert into public.food_categories (system_id, name, emoji, sort, station, max_flavors)
+      values (p_system, c ->> 'n', c ->> 'e', ci, coalesce(c ->> 'st', 'cozinha'), coalesce((c ->> 'fl')::int, 1)) returning id into cid;
+    for p, pi in select value, ordinality from jsonb_array_elements(c -> 'pr') with ordinality loop
+      insert into public.food_products (system_id, category_id, name, description, price_cents, sort)
+        values (p_system, cid, p ->> 'n', p ->> 'd', (p ->> 'p')::int, pi) returning id into pid;
+      insert into public.food_sizes (system_id, product_id, name, price_cents, sort)
+        select p_system, pid, z.value ->> 0, (z.value ->> 1)::int, z.ordinality from jsonb_array_elements(coalesce(p -> 's', '[]')) with ordinality z;
+      if p ? 'un' then
+        insert into public.food_ingredients (system_id, name, unit, stock, min_stock, unit_cost_cents) values (p_system, p ->> 'n', 'un', 0, 12, (p ->> 'un')::int) returning id into ing;
+        insert into public.food_recipes (system_id, product_id, ingredient_id, qty) values (p_system, pid, ing, 1);
+      end if;
+    end loop;
+    for g, gi in select value, ordinality from jsonb_array_elements(coalesce(c -> 'g', '[]')) with ordinality loop
+      insert into public.food_option_groups (system_id, category_id, name, max_pick, sort) values (p_system, cid, g ->> 'n', (g ->> 'max')::int, gi) returning id into gid;
+      insert into public.food_options (system_id, group_id, name, price_cents, sort)
+        select p_system, gid, o.value ->> 0, (o.value ->> 1)::int, o.ordinality from jsonb_array_elements(g -> 'o') with ordinality o;
+    end loop;
+  end loop;
+end $$;
+
+-- O dono escolhe o tipo de negócio ao criar a loja ou depois, na tela Cardápio.
+create or replace function public.food_start_menu(p_system uuid, p_kind text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.is_system_owner(p_system) then raise exception 'Sem permissão.'; end if;
+  perform public.food_sample_menu(p_system, p_kind);
+end $$;
+revoke execute on function public.food_samples(), public.food_sample_menu(uuid, text), public.food_start_menu(uuid, text) from anon, authenticated, public;
+grant execute on function public.food_start_menu(uuid, text) to authenticated;
+grant execute on function public.food_sample_menu(uuid, text) to service_role;
+
 create or replace function public.food_defaults() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare s uuid := new.id; lan uuid; piz uuid; beb uuid; doc uuid; pid uuid; g uuid; ing uuid; r record;
 begin
-  insert into public.food_settings (system_id) values (s) on conflict do nothing;
-  insert into public.food_categories (system_id, name, emoji, sort) values (s, 'Lanches', '🍔', 1) returning id into lan;
-  insert into public.food_categories (system_id, name, emoji, sort, max_flavors) values (s, 'Pizzas', '🍕', 2, 2) returning id into piz;
-  insert into public.food_categories (system_id, name, emoji, sort, station) values (s, 'Bebidas', '🥤', 3, 'pronto') returning id into beb;
-  insert into public.food_categories (system_id, name, emoji, sort) values (s, 'Sobremesas', '🍰', 4) returning id into doc;
-  for r in select * from (values (lan, 'X-Burger', 'Pão, hambúrguer 150 g, queijo e molho da casa', 2490), (lan, 'X-Salada', 'Hambúrguer 150 g, queijo, alface, tomate e maionese', 2790), (lan, 'Batata frita', 'Porção de 400 g', 2200),
-    (doc, 'Pudim', 'Fatia com calda de caramelo', 1200)) v(c, n, d, p) loop
-    insert into public.food_products (system_id, category_id, name, description, price_cents) values (s, r.c, r.n, r.d, r.p); end loop;
-  for r in select * from (values ('Mussarela', 'Molho, mussarela e orégano', 3500, 4900), ('Calabresa', 'Mussarela, calabresa e cebola', 3700, 5200), ('Portuguesa', 'Presunto, ovo, cebola, ervilha e mussarela', 3900, 5600)) v(n, d, m, l) loop
-    insert into public.food_products (system_id, category_id, name, description) values (s, piz, r.n, r.d) returning id into pid;
-    insert into public.food_sizes (system_id, product_id, name, price_cents, sort) values (s, pid, 'Média', r.m, 1), (s, pid, 'Grande', r.l, 2); end loop;
-  for r in select * from (values ('Refrigerante lata', 700, 350), ('Água mineral', 400, 150)) v(n, p, c) loop
-    insert into public.food_products (system_id, category_id, name, price_cents) values (s, beb, r.n, r.p) returning id into pid;
-    insert into public.food_ingredients (system_id, name, unit, stock, min_stock, unit_cost_cents) values (s, r.n, 'un', 0, 12, r.c) returning id into ing;
-    insert into public.food_recipes (system_id, product_id, ingredient_id, qty) values (s, pid, ing, 1); end loop;
-  insert into public.food_option_groups (system_id, category_id, name, max_pick) values (s, lan, 'Adicionais', 5) returning id into g;
-  insert into public.food_options (system_id, group_id, name, price_cents, sort) values (s, g, 'Bacon', 500, 1), (s, g, 'Ovo', 300, 2), (s, g, 'Queijo extra', 400, 3);
-  insert into public.food_option_groups (system_id, category_id, name, max_pick) values (s, piz, 'Borda', 1) returning id into g;
-  insert into public.food_options (system_id, group_id, name, price_cents, sort) values (s, g, 'Catupiry', 900, 1), (s, g, 'Cheddar', 900, 2);
-  insert into public.food_tables (system_id, name, sort) select s, n::text, n from generate_series(1, 6) n;
-  insert into public.food_zones (system_id, name, fee_cents, eta_min) values (s, 'Centro', 600, 40);
+  insert into public.food_settings (system_id) values (new.id) on conflict do nothing;
+  perform public.food_sample_menu(new.id, 'lanches');
+  insert into public.food_tables (system_id, name, sort) select new.id, n::text, n from generate_series(1, 6) n;
+  insert into public.food_zones (system_id, name, fee_cents, eta_min) values (new.id, 'Centro', 600, 40);
   return new;
 end $$;
 revoke execute on function public.food_defaults() from anon, authenticated, public;

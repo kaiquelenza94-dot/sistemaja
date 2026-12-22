@@ -36,7 +36,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   return (
     <div className="space-y-5">
       <div className="hero-grad rounded-3xl border border-slate-200 p-6">
-        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.split(" ")[0]}! {nicheEmoji(s.niche_slug)}</h2>
+        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.replace(/^Dra?\.?\s+/i, "").split(" ")[0]}! {nicheEmoji(s.niche_slug)}</h2>
         <p className="mt-1 text-slate-600">{list.length} {list.length === 1 ? "atendimento" : "atendimentos"} no dia · {done.length} feitos · {brl(billed)} faturados · comissão {brl(Math.round(billed * Number(pro.commission_pct) / 100))}</p>
       </div>
       <div className="card flex items-center justify-between py-3">

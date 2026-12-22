@@ -1,5 +1,7 @@
 "use client";
 
+import MenuKind from "@/components/food/MenuKind";
+import { isFood } from "@/lib/restaurante";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { brandLogos } from "@/lib/logo";
 import ThemePicker from "@/components/ThemePicker";
@@ -121,6 +123,7 @@ export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: 
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div><label className="label">Nome do negócio</label><input name="name" value={name} onChange={(e) => setName(e.target.value)} required className="input" /></div>
+            {isFood(niche.slug) && <MenuKind />}
             <div><label className="label">Frase de destaque</label><input name="tagline" value={tagline} onChange={(e) => setTagline(e.target.value)} className="input" /></div>
             <div>
               <label className="label">Endereço do sistema</label>

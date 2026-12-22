@@ -1,5 +1,6 @@
 "use server";
 
+import { isFood, isMenuKind } from "@/lib/restaurante";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/server";
@@ -65,6 +66,8 @@ export async function createSystem(_: CreateState, form: FormData): Promise<Crea
     if (error.message.includes("duplicate") || error.code === "23505") return { error: "Esse endereço já está em uso. Escolha outro." };
     return { error: error.message };
   }
+  const kind = form.get("menu_kind");
+  if (isFood(String(form.get("niche"))) && isMenuKind(kind) && kind !== "lanches") await supabase.rpc("food_start_menu", { p_system: data, p_kind: kind });
   revalidatePath("/painel");
   redirect(`/painel?criado=${data}`);
 }

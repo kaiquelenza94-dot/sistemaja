@@ -1,6 +1,10 @@
 /** Nicho "Comida e delivery" (slug "restaurante"): textos, tipos e contas usados nas telas (servidor e navegador). */
 import { TZ } from "@/lib/format";
 
+/** Cardápios de exemplo (os itens ficam no banco, em food_samples). */
+export const MENU_KINDS: [string, string][] = [["lanches", "Lanchonete e pizzaria"], ["pastelaria", "Pastelaria"], ["acai", "Açaí"], ["doceria", "Doceria e doces em casa"], ["zero", "Outro: começar sem exemplos"]];
+export const isMenuKind = (k: unknown): k is string => MENU_KINDS.some(([x]) => x === k);
+
 export const isFood = (niche: string) => niche === "restaurante";
 
 export type FoodSettings = {

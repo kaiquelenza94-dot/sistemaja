@@ -1,8 +1,9 @@
+import MenuKind from "@/components/food/MenuKind";
 import Link from "next/link";
 import { foodAccess } from "@/lib/restaurante-dados";
 import { brl } from "@/lib/format";
 import { STATIONS } from "@/lib/restaurante";
-import { deleteCategory, deleteGroup, saveCategory, saveGroup, saveProduct, setAvailable } from "@/lib/actions/restaurante";
+import { deleteCategory, deleteGroup, saveCategory, saveGroup, saveProduct, setAvailable, startMenu } from "@/lib/actions/restaurante";
 import ConfirmButton from "@/components/ConfirmButton";
 import Flash from "@/components/estudio/Flash";
 import GroupForm from "@/components/food/GroupForm";
@@ -15,10 +16,11 @@ export default async function Cardapio({ params, searchParams }: PageProps<"/s/[
   const sp = await searchParams;
   const { s, base, supabase, root } = await foodAccess((await params).slug, "admin");
   const back = `${root}/cardapio`, f = { system_id: s.id, back, list: back };
-  const [{ data: cats }, { data: prods }, { data: groups }] = await Promise.all([
+  const [{ data: cats }, { data: prods }, { data: groups }, { count: orders }] = await Promise.all([
     supabase.from("food_categories").select("*").eq("system_id", s.id).order("sort").order("name"),
     supabase.from("food_products").select("id, category_id, name, photo_url, price_cents, promo_cents, available, active, featured, food_sizes(price_cents)").eq("system_id", s.id).order("sort").order("name").limit(1000),
     supabase.from("food_option_groups").select("id, category_id, name, min_pick, max_pick, food_options(name, price_cents, sort)").eq("system_id", s.id).not("category_id", "is", null).order("sort"),
+    supabase.from("food_orders").select("id", { count: "exact", head: true }).eq("system_id", s.id),
   ]);
   const list = (cats ?? []) as Cat[];
   return (
@@ -33,6 +35,8 @@ export default async function Cardapio({ params, searchParams }: PageProps<"/s/[
           <button disabled={!list.length} className="btn col-span-2">Criar produto</button><p className="col-span-2 text-xs text-slate-500">Foto, tamanhos, adicionais e ficha técnica ficam na próxima tela.</p></form>
         <form action={saveCategory} className="card grid grid-cols-2 gap-2"><Hidden f={{ ...f, sort: (list.at(-1)?.sort ?? 0) + 1 }} /><h2 className="col-span-2 font-bold">Nova categoria</h2><CatFields /><button className="btn col-span-2">Criar categoria</button></form>
       </div>
+      {orders === 0 && <form action={startMenu} className="card flex flex-wrap items-end gap-3"><Hidden f={f} />
+        <div className="min-w-56 flex-1"><MenuKind /></div><ConfirmButton className="btn-outline" message="Isto apaga o cardápio e os ingredientes atuais e coloca os exemplos no lugar. Continuar?">Trocar pelos exemplos</ConfirmButton></form>}
       {!list.length && <Empty>Crie a primeira categoria para começar.</Empty>}
       {list.map((c) => { const mine = (prods ?? []).filter((p) => p.category_id === c.id), gs = (groups ?? []).filter((g) => g.category_id === c.id); return (
         <section key={c.id} className={`card space-y-3 ${c.active ? "" : "opacity-60"}`}>

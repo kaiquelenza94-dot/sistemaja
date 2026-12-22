@@ -20,7 +20,7 @@ const NICHE_FOR: Record<string, string[]> = {
 export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[niche ?? ""] ?? [];
 
 /** Emoji do nicho nos textos prontos e no app da equipe. */
-const EMOJI: Record<string, string> = { barbearia: "💈", salao: "💇‍♀️", estetica: "✨", manicure: "💅", petshop: "🐶", personal: "💪", restaurante: "🍽️" };
+const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", estetica: "✨", manicure: "💅", petshop: "🐶", personal: "💪", restaurante: "🍽️" };
 export const nicheEmoji = (niche: string | null | undefined) => EMOJI[niche ?? ""] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */

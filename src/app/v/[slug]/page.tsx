@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import Logo from "@/components/Logo";
+import { isFood } from "@/lib/restaurante";
 import SignupForm from "./SignupForm";
 import { exampleName, featuresFor, nicheFor } from "@/lib/vendas";
 
@@ -29,7 +30,7 @@ export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
             {featuresFor(p.niche_slug).map((t) => <li key={t} className="flex items-center gap-3"><span className="brand-grad flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs text-white">✓</span>{t}</li>)}
           </ul>
         </div>
-        <SignupForm product={p.slug} trialDays={p.trial_days} label={`Ex.: ${exampleName(p.niche_slug, niche?.name)}`} />
+        <SignupForm product={p.slug} trialDays={p.trial_days} food={isFood(p.niche_slug)} label={`Ex.: ${exampleName(p.niche_slug, niche?.name)}`} />
       </div>
     </main>
   );
