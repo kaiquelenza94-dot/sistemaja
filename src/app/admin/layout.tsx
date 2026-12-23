@@ -12,9 +12,10 @@ export default async function OwnerLayout({ children }: LayoutProps<"/admin">) {
     { href: "/admin", label: "Dashboard", icon: "dash", group: "Plataforma", exact: true },
     { href: "/admin/assinantes/novo", label: "Cadastrar assinante", icon: "plus", group: "Plataforma" },
     { href: "/admin/sistemas", label: "Sistemas criados", icon: "site", group: "Plataforma" },
+    { href: "/admin/pagamentos", label: "Pagamentos e taxas", icon: "card", group: "Plataforma" },
     { href: "/admin/analises", label: "Métricas e performance", icon: "chart", group: "Análises" },
     { href: "/admin/relatorios", label: "Relatórios", icon: "list", group: "Análises" },
-    { href: "/admin/planos", label: "Planos, pagamento e suporte", icon: "planos", group: "Ajustes" },
+    { href: "/admin/planos", label: "Planos, taxa e suporte", icon: "planos", group: "Ajustes" },
     { href: "/admin/dicas", label: "Gerenciar dicas", icon: "gift", group: "Ajustes" },
     { href: "/painel", label: "Meus sistemas", icon: "site", group: "Minha conta" },
   ];

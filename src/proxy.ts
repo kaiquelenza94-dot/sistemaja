@@ -49,6 +49,20 @@ export async function proxy(request: NextRequest) {
     },
   );
   await supabase.auth.getUser();
+
+  // Painel de gestão com pagamento vencido: vai para a tela de assinatura, que libera sozinha ao pagar
+  const panel = url.pathname.match(/^\/s\/([^/]+)\/(?:admin|pro)(?:\/|$)/);
+  if (panel) {
+    const { data: block } = await supabase.rpc("panel_block", { p_slug: decodeURIComponent(panel[1]) });
+    if (block) {
+      const to = request.nextUrl.clone();
+      to.pathname = `${tenant ? "" : `/s/${panel[1]}`}/assinatura`;
+      to.search = "";
+      const away = NextResponse.redirect(to, 303);
+      response.cookies.getAll().forEach((c) => away.cookies.set(c));
+      return away;
+    }
+  }
   return response;
 }
 

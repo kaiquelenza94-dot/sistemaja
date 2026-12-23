@@ -13,6 +13,7 @@ import { clinicMenu } from "@/lib/clinica-menu";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
+import { daysLeft } from "@/lib/metrics";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
@@ -114,6 +115,10 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
   ];
+  // Negócio que assina este sistema de um assinante: menu e aviso da mensalidade
+  const { data: plan } = s.offer_id && role === "admin" ? await supabase.from("client_billing").select("asaas_subscription_id, due_on").eq("system_id", s.id).maybeSingle() : { data: null };
+  const trialLeft = s.offer_id && role === "admin" && !plan?.asaas_subscription_id ? daysLeft(s.client_expires_at) : null;
+  const late = !!plan?.due_on && plan.due_on < todayBR();
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
   const backHref = s.owner_id === user.id ? (!root || root.startsWith("localhost") ? "/painel" : `https://${root}/painel`) : undefined;
   return (
@@ -124,7 +129,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
-      items={items}
+      items={s.offer_id && role === "admin" ? [...items, { href: `${base}/assinatura`, label: "Minha assinatura", icon: "card", group: "Sistema" }] : items}
       tip={{ title: law ? "Site e área do cliente" : agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
       search={clinic ? { action: `${a}/pacientes`, placeholder: "Buscar pacientes..." } : studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
       bell={law ? { href: law.can(["socio", "advogado", "secretaria", "financeiro"]) ? `${a}/mensagens` : `${a}/tarefas`, count: (lawDue as unknown[] | null)?.length ?? 0 } : agent ? { href: `${a}/mensagens`, count: (realtyDue as unknown[] | null)?.length ?? 0 } : clinic ? { href: who?.can(["medico", "recepcao"]) ? `${a}/mensagens` : `${a}/contas`, count: (due as unknown[] | null)?.length ?? 0 } : food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
@@ -133,6 +138,9 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     >
       {user.user_metadata?.must_change_password && (
         <a href="/redefinir-senha" className="card mb-6 block border-amber-500/40 text-sm text-amber-300">Você está usando a senha provisória. Clique aqui para criar a sua senha.</a>
+      )}
+      {(late || (trialLeft !== null && trialLeft <= 5)) && (
+        <a href={`${base}/assinatura`} className="card mb-6 block border-amber-500/40 text-sm text-amber-300">{late || trialLeft === null ? "Sua mensalidade está em atraso. Pague para o sistema não ser bloqueado." : `Seu acesso termina ${trialLeft < 1 ? "hoje" : `em ${trialLeft} ${trialLeft === 1 ? "dia" : "dias"}`}. Assine para continuar sem parar.`}</a>
       )}
       {food && <OrderAlert systemId={s.id} root={a} />}
       {children}

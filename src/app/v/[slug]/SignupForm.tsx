@@ -6,11 +6,11 @@ import CopyButton from "@/components/CopyButton";
 
 const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-/** Cadastro pelo link de venda: dados → pagamento (pendente) → usuário e senha na tela. */
+/** Cadastro pelo link de venda: dados → usuário e senha na tela; o pagamento é feito em /assinatura, dentro do sistema. */
 export default function SignupForm({ product, trialDays, label, food }: { product: string; trialDays: number; label: string; food?: boolean }) {
   const [state, act, pending] = useActionState<SignupState, FormData>(signupFromLink, {});
-  const steps = ["Seus dados", "Pagamento", "Acesso liberado"];
-  const step = state.done ? 3 : 1;
+  const steps = trialDays ? ["Seus dados", "Teste grátis", "Mensalidade"] : ["Seus dados", "Seu acesso", "Pagamento"];
+  const step = state.done ? 2 : 1;
   return (
     <div className="card">
       <div className="mb-5 grid grid-cols-3 gap-2 text-xs">
@@ -18,7 +18,7 @@ export default function SignupForm({ product, trialDays, label, food }: { produc
       </div>
       {state.done ? (
         <div className="space-y-4">
-          <div className="text-center"><h2 className="font-display text-2xl font-bold">Pronto! O sistema da {state.done.business} já está no ar.</h2>
+          <div className="text-center"><h2 className="font-display text-2xl font-bold">Pronto! O sistema da {state.done.business} {state.done.trialDays ? "já está no ar" : "foi criado"}.</h2>
             <p className="mt-1 text-sm text-slate-500">{state.done.trialDays ? `Você tem ${state.done.trialDays} dias grátis. Depois, ${brl(state.done.priceCents)}/mês.` : `Mensalidade de ${brl(state.done.priceCents)}.`} Guarde estes dados:</p></div>
           <div className="space-y-2 rounded-2xl border border-slate-200 p-4 font-mono text-sm">
             <div className="flex justify-between gap-3"><span className="text-slate-500">Endereço</span><span className="truncate">{state.done.url.replace(/^https?:\/\//, "")}</span></div>
@@ -27,7 +27,7 @@ export default function SignupForm({ product, trialDays, label, food }: { produc
           </div>
           <CopyButton text={`Endereço: ${state.done.url}\nUsuário: ${state.done.email}\nSenha: ${state.done.password}`} label="Copiar meus dados" className="btn-outline w-full" />
           <p className="text-xs text-slate-400">No primeiro acesso, troque a senha. Se esquecer, use “Esqueci minha senha” na tela de login.</p>
-          <a href={state.done.url} className="btn w-full">Entrar no meu sistema</a>
+          <a href={state.done.url} className="btn w-full">{state.done.trialDays ? "Entrar no meu sistema" : "Entrar e pagar a mensalidade"}</a>
         </div>
       ) : (
         <form action={act} className="space-y-3">
@@ -40,7 +40,7 @@ export default function SignupForm({ product, trialDays, label, food }: { produc
           </div>
           {food && <MenuKind />}
           <div className="rounded-xl border border-dashed border-amber-500/50 p-3 text-xs text-amber-300">
-            {trialDays ? `${trialDays} dias grátis, sem cartão agora. ` : ""}O pagamento online (Pix e cartão) entra em breve.
+            {trialDays ? `${trialDays} dias grátis, sem cartão agora. Depois, a mensalidade é paga por Pix, boleto ou cartão dentro do sistema.` : "Depois do cadastro você paga a primeira mensalidade por Pix, boleto ou cartão. O acesso abre assim que o pagamento cair."}
           </div>
           {state.error && <p className="text-sm text-red-400">{state.error}</p>}
           <button className="btn w-full" disabled={pending}>{pending ? "Criando seu sistema..." : trialDays ? "Começar meu teste grátis" : "Criar meu acesso"}</button>

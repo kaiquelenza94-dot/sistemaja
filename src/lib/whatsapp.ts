@@ -9,4 +9,4 @@ export function waLink(phone: string | null | undefined, text: string) {
 export const PAY_METHODS: [string, string][] = [
   ["pix", "Pix"], ["dinheiro", "Dinheiro"], ["debito", "Débito"], ["credito", "Crédito"], ["plano", "Plano/assinatura"], ["outro", "Outro"],
 ];
-export const payLabel = (m: string | null | undefined) => PAY_METHODS.find(([k]) => k === m)?.[1] ?? "—";
+export const payLabel = (m: string | null | undefined) => (m === "online" ? "Online (Asaas)" : PAY_METHODS.find(([k]) => k === m)?.[1] ?? "—");

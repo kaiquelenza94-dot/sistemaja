@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseMoney, slugify } from "@/lib/format";
+import { endClientBilling } from "@/lib/cobranca";
 
 const RESERVED = new Set(["www", "app", "api", "admin", "painel", "entrar", "mail", "suporte", "blog", "sistemaja", "v"]);
 const TRIALS = [0, 7, 10, 15, 30];
@@ -135,8 +136,7 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
   }
   const kind = form.get("menu_kind");
   if (isMenuKind(kind) && kind !== "lanches") await admin.rpc("food_sample_menu", { p_system: sid, p_kind: kind }); // se falhar, fica o cardápio padrão
-  // Pagamento: o gateway (Asaas, Stripe ou Mercado Pago) e o split ainda vão ser escolhidos.
-  // Com teste grátis o cliente entra direto; sem teste o sistema fica "aguardando pagamento".
+  // Com teste grátis o cliente entra direto. Sem teste, o painel abre na tela de pagamento (/assinatura) e libera quando a mensalidade cai.
   const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
   const url = root && !root.startsWith("localhost") ? `https://${slug}.${root}/admin` : `${await origin()}/s/${slug}/admin`;
   return { done: { business, email, password, url, trialDays: product.trial_days, priceCents: product.price_cents } };
@@ -222,20 +222,18 @@ export async function savePlan(form: FormData) {
 export async function saveSettings(form: FormData) {
   const supabase = await requireOwner();
   const steps = String(form.get("extra_steps") || "").split(/[,\s]+/).map(Number).filter((n) => n > 0).slice(0, 6);
-  const split = String(form.get("split_percent") || "").replace(",", ".").trim();
-  const gw = String(form.get("gateway") || "");
   await supabase.from("platform_settings").update({
     trial_days: Number(form.get("trial_days")) || 0,
     extra_step_cents: parseMoney(form.get("extra_step")),
     extra_steps: steps.length ? steps : [100, 200, 300],
-    split_percent: split ? Number(split) : null,
-    gateway: ["asaas", "stripe", "mercadopago"].includes(gw) ? gw : null,
+    client_fee_cents: Math.max(0, parseMoney(form.get("client_fee"))),
+    grace_days: Math.min(30, Math.max(0, Math.round(Number(form.get("grace_days")) || 0))),
     updated_at: new Date().toISOString(),
   }).eq("id", true);
   revalidatePath("/admin", "layout");
 }
 
-/** Enquanto o gateway não está ligado, o dono libera os degraus de clientes extras na mão. */
+/** O dono também pode liberar clientes extras na mão (cortesia: não muda o valor da assinatura em andamento). */
 export async function setExtraClients(form: FormData) {
   await requireOwner();
   await createAdminClient().from("platform_subscriptions").update({ extra_clients: Math.max(0, Number(form.get("extra")) || 0) }).eq("id", String(form.get("id")));
@@ -269,6 +267,11 @@ export async function extendClient(form: FormData) {
 export async function editClient(form: FormData) {
   const { supabase, user } = await requireUser();
   const status = String(form.get("status") || "");
+  // Cancelar também encerra a cobrança mensal, senão o cliente continuaria pagando
+  if (status === "canceled") {
+    const { data: bill } = await supabase.from("client_billing").select("asaas_subscription_id, systems!inner(owner_id)").eq("system_id", String(form.get("id"))).eq("systems.owner_id", user.id).maybeSingle();
+    if (bill?.asaas_subscription_id && !(await endClientBilling(user.id, bill.asaas_subscription_id))) redirect("/painel/clientes?erro=cancelar");
+  }
   await supabase.from("systems").update({
     name: String(form.get("name") || "").trim().slice(0, 60) || undefined,
     ...(["pending", "trial", "active", "overdue", "canceled"].includes(status) ? { client_status: status } : {}),

@@ -50,7 +50,8 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const canCreate = count < (limit ?? 0);
   const trialExpired = sub?.status === "trial" && new Date(sub.trial_ends_at) < new Date();
 
-  const siteOnline = sub ? !sub.blocked && (sub.status === "active" || (sub.status === "trial" && !trialExpired)) : false;
+  // O limite do plano só vem maior que zero com a assinatura em dia (mesma regra que libera os sites)
+  const siteOnline = limits.max_systems > 0;
   const active = clients.filter((c) => clientStatus(c) !== "canceled");
   const paying = clients.filter(isPaying);
   const mrr = paying.reduce((t, c) => t + (c.client_price_cents ?? 0), 0);
@@ -163,7 +164,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
             {sub.status === "trial" && !trialExpired && <span className="ml-2 text-slate-500">até {new Date(sub.trial_ends_at).toLocaleDateString("pt-BR")}</span>}
             <span className="ml-2 text-slate-500">· {count} de {sub.platform_plans?.max_systems} sistemas</span>
           </div>
-          {sub.status !== "active" && <Link href="/painel/assinatura" className="btn">Assinar agora</Link>}
+          {sub.status !== "active" && <Link href="/painel/assinatura" className="btn">{sub.asaas_subscription_id ? "Ver cobrança" : "Assinar agora"}</Link>}
         </div>
       )}
 

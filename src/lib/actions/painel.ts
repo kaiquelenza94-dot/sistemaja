@@ -7,8 +7,6 @@ import { getUser } from "@/lib/supabase/server";
 import { generateBrand, type BrandIdea } from "@/lib/ai";
 import { slugify } from "@/lib/format";
 import { sanitizeSvg } from "@/lib/logo";
-import { createMonthlySubscription, cancelSubscription, AsaasError } from "@/lib/asaas";
-import { createAdminClient } from "@/lib/supabase/admin";
 
 async function requireUser() {
   const { supabase, user } = await getUser();
@@ -76,45 +74,6 @@ export async function startTrial() {
   const { supabase } = await requireUser();
   await supabase.rpc("start_trial");
   redirect("/painel/novo");
-}
-
-export type SubState = { error?: string };
-
-export async function subscribePlan(_: SubState, form: FormData): Promise<SubState> {
-  const { supabase, user } = await requireUser();
-  const planId = String(form.get("plan_id"));
-  const cpf = String(form.get("cpf_cnpj") || "").replace(/\D/g, "");
-  if (cpf.length !== 11 && cpf.length !== 14) return { error: "Digite um CPF ou CNPJ válido." };
-  const { data: plan } = await supabase.from("platform_plans").select("*").eq("id", planId).eq("active", true).single();
-  const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  if (!plan) return { error: "Plano inválido." };
-
-  const db = createAdminClient();
-  const { data: current } = await db.from("platform_subscriptions").select("*").eq("user_id", user.id).maybeSingle();
-  let result;
-  try {
-    if (current?.asaas_subscription_id) await cancelSubscription(current.asaas_subscription_id).catch(() => {});
-    result = await createMonthlySubscription({
-      customerId: current?.asaas_customer_id,
-      customer: { name: profile?.full_name || user.email!, email: user.email!, cpfCnpj: cpf, mobilePhone: profile?.phone },
-      valueCents: plan.price_cents,
-      description: `SistemaJá - plano ${plan.name}`,
-      externalReference: `plat:${user.id}`,
-    });
-  } catch (e) {
-    return { error: e instanceof AsaasError ? e.message : "Erro ao criar a cobrança. Tente de novo." };
-  }
-  await db.from("profiles").update({ cpf_cnpj: cpf }).eq("id", user.id);
-  const row = {
-    user_id: user.id, plan_id: plan.id, asaas_customer_id: result.customerId,
-    asaas_subscription_id: result.subscriptionId, updated_at: new Date().toISOString(),
-    // Quem está em teste continua usando até o pagamento confirmar
-    status: current?.status === "trial" || current?.status === "active" ? current.status : "pending",
-  };
-  if (current) await db.from("platform_subscriptions").update(row).eq("id", current.id);
-  else await db.from("platform_subscriptions").insert(row);
-  if (result.paymentUrl) redirect(result.paymentUrl);
-  redirect("/painel/assinatura?ok=1");
 }
 
 export async function deleteSystem(form: FormData) {
