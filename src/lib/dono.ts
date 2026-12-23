@@ -5,7 +5,7 @@ import type { Rec } from "@/lib/metrics";
 
 export type Sub = {
   id: string; user_id: string; plan_id: string; status: string; blocked: boolean; created_at: string;
-  trial_ends_at: string | null; expires_at: string | null; extra_clients: number;
+  trial_ends_at: string | null; expires_at: string | null; due_on: string | null; extra_clients: number;
   platform_plans: { name: string; price_cents: number; max_systems: number; max_clients: number } | null;
   profiles: { full_name: string | null; phone: string | null } | null;
 };

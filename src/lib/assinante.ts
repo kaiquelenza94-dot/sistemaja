@@ -45,7 +45,7 @@ export async function loadSubscriber() {
     products: (products ?? []) as unknown as Product[],
     clients: (clients ?? []) as unknown as ClientSystem[],
     limits: limits as { max_systems: number; max_clients: number; used_systems: number; used_clients: number },
-    settings: settings as { support_whatsapp: string | null; support_email: string | null; trial_days: number; extra_step_cents: number; extra_step_clients: number; extra_steps: number[]; gateway: string | null; split_percent: number | null } | null,
+    settings: settings as { support_whatsapp: string | null; support_email: string | null; trial_days: number; extra_step_cents: number; extra_step_clients: number; extra_steps: number[]; client_fee_cents: number; grace_days: number } | null,
   };
 }
 

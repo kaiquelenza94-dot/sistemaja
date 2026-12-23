@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { loadSubscriber } from "@/lib/assinante";
 import { brl } from "@/lib/format";
+import ExtraForm from "./ExtraForm";
 
 /** Uso do plano e degraus de clientes extras (+100, +200, +300). */
 export default async function PlanoPage() {
   const { supabase, user, limits, settings } = await loadSubscriber();
   const [{ data: plans }, { data: sub }] = await Promise.all([
     supabase.from("platform_plans").select("*").eq("active", true).order("sort"),
-    supabase.from("platform_subscriptions").select("plan_id, extra_clients").eq("user_id", user.id).maybeSingle(),
+    supabase.from("platform_subscriptions").select("plan_id, extra_clients, asaas_subscription_id").eq("user_id", user.id).maybeSingle(),
   ]);
   const step = settings?.extra_step_cents ?? 4990, per = settings?.extra_step_clients ?? 100;
   const bar = (u: number, m: number) => <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="brand-bg h-full rounded-full" style={{ width: `${m ? Math.min(100, (u / m) * 100) : 0}%` }} /></div>;
@@ -24,12 +25,9 @@ export default async function PlanoPage() {
         <div className="card space-y-3">
           <h3 className="font-bold">Comprar mais clientes</h3>
           <p className="text-sm text-slate-500">Sem trocar de plano: cada {per} clientes custam {brl(step)}/mês.</p>
-          <div className="grid grid-cols-3 gap-2">
-            {(settings?.extra_steps ?? [100, 200, 300]).map((n) => (
-              <div key={n} className="rounded-xl border border-slate-200 p-3"><b className="text-lg">+{n}</b><p className="text-xs text-slate-500">{brl(Math.round((n / per) * step))}/mês</p></div>
-            ))}
-          </div>
-          <p className="rounded-xl border border-dashed border-amber-500/50 p-3 text-xs text-amber-300">A compra automática entra quando o pagamento for ligado. Por enquanto, peça pelo suporte e a liberação é feita na hora.</p>
+          {sub ? <ExtraForm planId={sub.plan_id} current={sub.extra_clients ?? 0} active={!!sub.asaas_subscription_id}
+            steps={(settings?.extra_steps ?? [100, 200, 300]).map((n) => ({ n, price: brl(Math.round((n / per) * step)) }))} />
+            : <p className="text-sm text-slate-400">Assine um plano primeiro.</p>}
         </div>
       </div>
       <div className="grid gap-4 md:grid-cols-3">

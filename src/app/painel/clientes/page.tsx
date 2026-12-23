@@ -28,6 +28,7 @@ export default async function ClientesPage({ searchParams }: PageProps<"/painel/
 
   return (
     <div className="space-y-6">
+      {sp.erro === "cancelar" && <div className="card border-red-200 bg-red-50 text-sm text-red-700">Não consegui encerrar a cobrança desse cliente no Asaas, então ele não foi cancelado. Tente de novo em instantes.</div>}
       <div className="card space-y-3">
         <p className="text-sm font-medium text-slate-600">Escolha o nicho</p>
         <div className="flex flex-wrap gap-2">

@@ -23,6 +23,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
         <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={64} />
         <h1 className="text-xl font-bold text-slate-900">{s.name}</h1>
         <p className="max-w-sm text-slate-500">Este site está temporariamente indisponível. Tente novamente mais tarde.</p>
+        <a href={`${base}/assinatura`} className="text-xs text-slate-400 hover:underline">Sou o responsável por este negócio</a>
       </main>
     );
   }

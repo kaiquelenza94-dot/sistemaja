@@ -3,7 +3,7 @@ import { savePlan, saveSettings, saveSupport } from "@/lib/actions/venda";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-/** Planos, limites, degraus de clientes extras, teste grátis, gateway/split (pendentes) e suporte. */
+/** Planos, limites, degraus de clientes extras, teste grátis, taxa por cliente, tolerância e suporte. */
 export default async function PlanosAdmin() {
   const { supabase } = await getUser();
   const [{ data: plans }, { data: cfg }] = await Promise.all([
@@ -36,8 +36,9 @@ export default async function PlanosAdmin() {
         <div className="space-y-3">
           <h3 className="font-bold">Teste grátis e pagamento</h3>
           <div><label className="label">Dias de teste para novos assinantes</label><select name="trial_days" defaultValue={String(cfg?.trial_days ?? 7)} className="input">{[0, 7, 10, 15, 30].map((d) => <option key={d}>{d}</option>)}</select></div>
-          <div><label className="label">Gateway</label><select name="gateway" defaultValue={cfg?.gateway ?? ""} className="input"><option value="">Ainda não decidido</option><option value="asaas">Asaas</option><option value="stripe">Stripe</option><option value="mercadopago">Mercado Pago</option></select></div>
-          <div><label className="label">Sua porcentagem no split (%)</label><input name="split_percent" defaultValue={cfg?.split_percent ?? ""} placeholder="a definir" className="input" /></div>
+          <div><label className="label">Sua taxa por cliente que paga ao assinante (R$)</label><input name="client_fee" defaultValue={money(cfg?.client_fee_cents ?? 499)} className="input" /></div>
+          <div><label className="label">Dias de tolerância depois do vencimento</label><input name="grace_days" type="number" min={0} max={30} defaultValue={cfg?.grace_days ?? 3} className="input" /></div>
+          <p className="text-xs text-slate-400">O boleto leva até 3 dias para cair. Passada a tolerância, o acesso bloqueia sozinho e volta sozinho quando o pagamento cai. Preço e taxa novos valem para quem assinar daqui em diante.</p>
         </div>
         <button className="btn md:col-span-2">Salvar configurações</button>
       </form>

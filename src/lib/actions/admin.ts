@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { parseMoney } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createSubaccount, AsaasError } from "@/lib/asaas";
+import { createSubaccount, newWebhookToken, AsaasError } from "@/lib/asaas";
 import { rootUrl } from "@/lib/tenant";
+import { subaccountForm } from "@/lib/cobranca";
 
 /** Garante que quem chama é admin do sistema (RLS também protege). */
 async function admin(form: FormData) {
@@ -126,31 +127,24 @@ export async function saveBranding(form: FormData) {
   refresh();
 }
 
-export type PayState = { error?: string; ok?: boolean };
+export type PayState = { error?: string; ok?: string };
 
 /** Cria a subconta Asaas do assinante para ele receber dos clientes dele. */
 export async function enablePayments(_: PayState, form: FormData): Promise<PayState> {
   const { supabase, user, systemId } = await admin(form);
   const { data: sys } = await supabase.from("systems").select("owner_id,name").eq("id", systemId).single();
   if (sys?.owner_id !== user.id) return { error: "Só o dono do sistema pode ativar pagamentos." };
-  const cpf = str(form, "cpf_cnpj").replace(/\D/g, "");
+  const token = newWebhookToken();
   try {
-    const acc = await createSubaccount({
-      name: str(form, "legal_name") || sys.name, email: str(form, "email") || user.email!, cpfCnpj: cpf,
-      birthDate: cpf.length === 11 ? str(form, "birth_date") : undefined,
-      companyType: cpf.length === 14 ? str(form, "company_type") || "MEI" : undefined,
-      mobilePhone: str(form, "phone").replace(/\D/g, ""), incomeValue: parseMoney(form.get("income")) / 100 || 5000,
-      address: str(form, "address"), addressNumber: str(form, "address_number"), province: str(form, "province"),
-      postalCode: str(form, "postal_code").replace(/\D/g, ""),
-    }, rootUrl("/api/asaas/webhook"));
+    const acc = await createSubaccount(subaccountForm(form, sys.name, user.email!), rootUrl("/api/asaas/webhook"), token);
     const db = createAdminClient();
-    await db.from("system_secrets").upsert({ system_id: systemId, asaas_api_key: acc.apiKey, asaas_account_id: acc.id });
+    await db.from("system_secrets").upsert({ system_id: systemId, asaas_api_key: acc.apiKey, asaas_account_id: acc.id, webhook_token: token });
     await db.from("systems").update({ asaas_wallet_id: acc.walletId, payments_enabled: true }).eq("id", systemId);
   } catch (e) {
     return { error: e instanceof AsaasError ? e.message : "Não foi possível ativar agora. Tente mais tarde." };
   }
   refresh();
-  return { ok: true };
+  return { ok: "Pagamentos ativados!" };
 }
 
 export async function saveAnnouncement(form: FormData) {
