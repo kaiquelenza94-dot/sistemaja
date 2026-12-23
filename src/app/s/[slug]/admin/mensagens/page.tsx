@@ -1,3 +1,5 @@
+import LawMessages from "@/components/advocacia/Messages";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyMessages from "@/components/imobiliaria/Messages";
 import Link from "next/link";
@@ -16,6 +18,7 @@ type M = { appointment_id: string; kind: string; patient_id: string; name: strin
 /** Confirmações e lembretes que estão na hora de sair. O paciente confirma sozinho pelo link. */
 export default async function Mensagens({ params, searchParams }: PageProps<"/s/[slug]/admin/mensagens">) {
   const { slug } = await params;
+  if (isLaw((await getSystem(slug)).niche_slug)) return <LawMessages slug={slug} sp={await searchParams} />;
   if (isRealty((await getSystem(slug)).niche_slug)) return <RealtyMessages slug={slug} sp={await searchParams} />;
   const { s, a, supabase, owner } = await clinicAccess(slug, ["medico", "recepcao"]), sp = await searchParams, now = new Date().toISOString();
   const [{ data }, st, { data: rows }] = await Promise.all([supabase.rpc("clinic_messages", { p_system: s.id }), clinicSettings(supabase, s.id), supabase.from("appointments").select(APPT_COLS).eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", now).order("starts_at").limit(300)]);

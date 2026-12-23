@@ -38,6 +38,14 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: true });
   }
+  // Honorário pago online: dá baixa e lança no caixa. Repetir o aviso não duplica.
+  if (ref?.startsWith("hon:")) {
+    if (status === "active") {
+      const { error } = await db.rpc("law_settle_online", { p_bill: ref.slice(4), p_amount: ev.payment?.value ? Math.round(ev.payment.value * 100) : null });
+      if (error) return NextResponse.json({ error: "retry" }, { status: 500 });
+    }
+    return NextResponse.json({ ok: true });
+  }
   // Pedido do restaurante pago online: marca como pago e lança no caixa.
   if (ref?.startsWith("ped:")) {
     if (status === "active") {

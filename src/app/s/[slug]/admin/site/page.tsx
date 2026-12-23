@@ -1,7 +1,9 @@
+import LawSite from "@/components/advocacia/Site";
+import { isLaw } from "@/lib/advocacia";
 import Link from "next/link";
 import { loadProperties, realtyAccess, realtySettings } from "@/lib/imobiliaria-dados";
 import { saveSite } from "@/lib/actions/imobiliaria";
-import { systemUrl } from "@/lib/tenant";
+import { getSystem, systemUrl } from "@/lib/tenant";
 import CopyButton from "@/components/CopyButton";
 import Flash from "@/components/estudio/Flash";
 import { Field, Hidden, Kpis } from "@/components/clinica/bits";
@@ -10,6 +12,7 @@ import { OnePhoto } from "@/components/imobiliaria/PhotoUpload";
 
 /** Personalização do site imobiliário: capa, textos e o que aparece. */
 export default async function MeuSite({ params, searchParams }: PageProps<"/s/[slug]/admin/site">) {
+  if (isLaw((await getSystem((await params).slug)).niche_slug)) return <LawSite {...(await params)} sp={await searchParams} />;
   const { s, a, base, supabase } = await realtyAccess((await params).slug, []), [st, props] = await Promise.all([realtySettings(supabase, s.id), loadProperties(supabase, s.id)]), url = systemUrl(s.slug), on = props.filter((p) => p.published && p.status === "disponivel");
   return (
     <div className="space-y-5"><Flash sp={await searchParams} />

@@ -1,3 +1,6 @@
+import LawContracts from "@/components/advocacia/Contracts";
+import { isLaw } from "@/lib/advocacia";
+import { getSystem } from "@/lib/tenant";
 import Link from "next/link";
 import { loadAgents, loadPeopleLite, loadProperties, realtyAccess, sellers } from "@/lib/imobiliaria-dados";
 import { CONTRACT_STATUS, price, type Contract } from "@/lib/imobiliaria";
@@ -11,6 +14,7 @@ import { Empty, Field, Hidden, Kpis } from "@/components/clinica/bits";
 import { AgentSelect, Money, Pick, Tabs } from "@/components/imobiliaria/bits";
 
 export default async function Contratos({ params, searchParams }: PageProps<"/s/[slug]/admin/contratos">) {
+  if (isLaw((await getSystem((await params).slug)).niche_slug)) return <LawContracts {...(await params)} sp={await searchParams} />;
   const c = await realtyAccess((await params).slug, ["gerente", "corretor", "financeiro"]), { s, a, supabase } = c, sp = await searchParams, f = one(sp.f) || "andamento", today = todayBR(), edit = c.can(["gerente", "financeiro"]);
   const [all, people, props, agents] = await Promise.all([allRows<Contract>((x, y) => supabase.from("realty_contracts").select("*").eq("system_id", s.id).order("number", { ascending: false }).range(x, y)), loadPeopleLite(supabase, s.id), loadProperties(supabase, s.id), loadAgents(supabase, s.id)]);
   const { data: named } = await supabase.from("realty_people").select("id, name").eq("system_id", s.id).in("id", [...new Set(all.slice(0, 200).map((x) => x.client_id))]), who = new Map([...people, ...(named ?? [])].map((p) => [p.id, p.name])), prop = new Map(props.map((p) => [p.id, p]));

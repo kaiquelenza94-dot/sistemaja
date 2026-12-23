@@ -1,3 +1,5 @@
+import LawFunnel from "@/components/advocacia/Funnel";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyFunnel from "@/components/imobiliaria/Funnel";
 import { studioAdmin } from "@/lib/estudio-admin";
@@ -20,6 +22,7 @@ const MSG: Record<string, (n: string, s: string) => string> = {
 
 export default async function Funil({ params, searchParams }: PageProps<"/s/[slug]/admin/funil">) {
   const { slug } = await params;
+  if (isLaw((await getSystem(slug)).niche_slug)) return <LawFunnel slug={slug} sp={await searchParams} />;
   if (isRealty((await getSystem(slug)).niche_slug)) return <RealtyFunnel slug={slug} sp={await searchParams} />;
   const { s, supabase, a } = await studioAdmin(slug);
   const { data } = await supabase.from("leads").select("*").eq("system_id", s.id).order("next_on", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(500);

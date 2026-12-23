@@ -1,3 +1,4 @@
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -14,11 +15,13 @@ export default async function Ativar({ params, searchParams }: PageProps<"/s/[sl
   const s = await getSystem(slug);
   const clinic = isClinic(s.niche_slug);
   const realty = isRealty(s.niche_slug);
-  if (!isStudio(s.niche_slug) && !clinic && !realty) notFound();
+  const law = isLaw(s.niche_slug);
+  if (!isStudio(s.niche_slug) && !clinic && !realty && !law) notFound();
   const base = await tenantBase(slug);
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/ativar?c=${c}`)}`);
-  const { data: ok } = await supabase.rpc(realty ? "realty_claim" : clinic ? "claim_patient" : "claim_student", { p_system: s.id, p_token: c });
+  const { data: ok } = await supabase.rpc(law ? "law_claim" : realty ? "realty_claim" : clinic ? "claim_patient" : "claim_student", { p_system: s.id, p_token: c });
+  if (ok && law) redirect(`${base}/minha-area?ok=${encodeURIComponent("Acesso ativado! O andamento dos seus processos fica aqui.")}`);
   if (ok && realty) redirect(`${base}/minha-area?ok=${encodeURIComponent("Acesso ativado! Suas visitas, propostas e contratos ficam aqui.")}`);
   if (ok && clinic) redirect(`${base}/consultas?ok=${encodeURIComponent("Acesso ativado! Suas consultas, receitas e exames ficam aqui.")}`);
   if (ok) redirect(`${base}/treinos?ok=${encodeURIComponent("Acesso ativado! Seu treino, suas aulas e mensalidades ficam aqui.")}`);

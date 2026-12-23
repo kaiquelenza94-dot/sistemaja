@@ -1,3 +1,6 @@
+import LawAccesses from "@/components/advocacia/Accesses";
+import { isLaw } from "@/lib/advocacia";
+import { getSystem } from "@/lib/tenant";
 import { clinicAccess } from "@/lib/clinica-dados";
 import { one } from "@/lib/estudio-admin";
 import { dateTime } from "@/lib/format";
@@ -6,6 +9,7 @@ import Link from "next/link";
 
 /** Registro de quem abriu prontuário. Só o dono vê e ninguém apaga. */
 export default async function Acessos({ params, searchParams }: PageProps<"/s/[slug]/admin/acessos">) {
+  if (isLaw((await getSystem((await params).slug)).niche_slug)) return <LawAccesses {...(await params)} sp={await searchParams} />;
   const { s, a, supabase } = await clinicAccess((await params).slug, []), pg = Math.max(1, Number(one((await searchParams).p)) || 1);
   const { data } = await supabase.from("clinic_access_log").select("id, who, action, created_at, patient_id, patients(name)").eq("system_id", s.id).order("id", { ascending: false }).range((pg - 1) * 100, pg * 100);
   const list = (data ?? []).slice(0, 100);

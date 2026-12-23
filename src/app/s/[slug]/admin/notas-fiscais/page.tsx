@@ -1,3 +1,4 @@
+import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { isClinic } from "@/lib/clinica";
@@ -13,6 +14,7 @@ export default async function NotasFiscais({ params }: PageProps<"/s/[slug]/admi
   const s = await getSystem((await params).slug);
   await clinicGate(s, ["financeiro"]);
   await realtyGate(s);
+  await lawGate(s);
   const supabase = await createClient();
   const [{ data: fiscal }, { data: invoices }, { data: cash }] = await Promise.all([
     supabase.from("fiscal_settings").select("*").eq("system_id", s.id).maybeSingle(),

@@ -1,3 +1,6 @@
+import LawDashboard from "@/components/advocacia/Dashboard";
+import { isLaw } from "@/lib/advocacia";
+import { ALL as LAW_ALL, lawAccess } from "@/lib/advocacia-dados";
 import { isRealty } from "@/lib/imobiliaria";
 import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
 import RealtyDashboard from "@/components/imobiliaria/Dashboard";
@@ -19,6 +22,11 @@ type Appt = { id: string; starts_at: string; status: string; services: { name: s
 export default async function Dashboard({ params, searchParams }: PageProps<"/s/[slug]/admin">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isLaw(s.niche_slug)) {
+    const c = await lawAccess(slug, LAW_ALL);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <LawDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
   if (isRealty(s.niche_slug)) {
     const c = await realtyAccess(slug, ALL);
     const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();

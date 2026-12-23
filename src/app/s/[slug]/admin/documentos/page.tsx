@@ -1,3 +1,6 @@
+import LawAllDocs from "@/components/advocacia/AllDocs";
+import { isLaw } from "@/lib/advocacia";
+import { getSystem } from "@/lib/tenant";
 import Link from "next/link";
 import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
 import type { DocRow } from "@/lib/imobiliaria";
@@ -13,6 +16,7 @@ import { Tabs } from "@/components/imobiliaria/bits";
 type D = DocRow & { realty_people: { name: string } | null; realty_properties: { code: string; title: string } | null; realty_contracts: { number: number } | null };
 /** Todos os documentos em um lugar: o que falta, o que conferir e o que vence. */
 export default async function Documentos({ params, searchParams }: PageProps<"/s/[slug]/admin/documentos">) {
+  if (isLaw((await getSystem((await params).slug)).niche_slug)) return <LawAllDocs {...(await params)} sp={await searchParams} />;
   const { s, a, supabase } = await realtyAccess((await params).slug, ALL), sp = await searchParams, f = one(sp.f) || "pendente", q = one(sp.q).trim().toLowerCase(), soon = addDays(todayBR(), 30);
   const all = await allRows<D>((x, y) => supabase.from("realty_docs").select("*, realty_people(name), realty_properties(code, title), realty_contracts(number)").eq("system_id", s.id).order("created_at", { ascending: false }).order("id").range(x, y));
   const due = all.filter((d) => d.valid_until && d.valid_until <= soon), n = (k: string) => all.filter((d) => d.status === k), about = (d: D) => (d.realty_people ? d.realty_people.name : d.realty_properties ? `${d.realty_properties.code} ${d.realty_properties.title}` : `Contrato nº ${d.realty_contracts?.number ?? ""}`);

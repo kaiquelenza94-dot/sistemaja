@@ -1,3 +1,6 @@
+import LawConfig from "@/components/advocacia/Config";
+import { isLaw } from "@/lib/advocacia";
+import { lawGate } from "@/lib/advocacia-dados";
 import RealtyConfig from "@/components/imobiliaria/Config";
 import { isRealty } from "@/lib/imobiliaria";
 import { realtyGate } from "@/lib/imobiliaria-dados";
@@ -19,10 +22,11 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
   const s = await getSystem((await params).slug);
   await clinicGate(s, []);
   await realtyGate(s, []);
+  await lawGate(s, []);
   const supabase = await createClient();
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug);
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug);
   const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
@@ -43,7 +47,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
           <div className="min-w-0"><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="w-full text-sm" /></div>
         </div>
-        {studio || food || clinic || realty ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
+        {studio || food || clinic || realty || law ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
         <h2 className="mt-2 font-bold sm:col-span-2">Programa de fidelidade</h2>
         <div><label className="label">Atendimentos para ganhar a recompensa</label><input type="number" name="loyalty_every" min={3} max={30} defaultValue={s.loyalty_every} className="input" /></div>
         <div><label className="label">Recompensa</label><input name="loyalty_reward" defaultValue={s.loyalty_reward} className="input" /></div>
@@ -51,18 +55,19 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
 
+      {law && <LawConfig slug={s.slug} sp={await searchParams} />}
       {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : <div className="card">
         <h2 className="font-bold">Receber pagamentos dos {studio ? "alunos" : "clientes"}</h2>
         {s.payments_enabled ? (
-          <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. As mensalidades caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
+          <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. {law ? "Os honorários" : "As mensalidades"} caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber as mensalidades dos seus {studio ? "alunos" : "clientes"}. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
+            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber {law ? "os honorários" : "as mensalidades"} dos seus {studio ? "alunos" : "clientes"}. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
             <PaymentsForm systemId={s.id} />
           </>
         )}
       </div>}
-      {!studio && !food && !clinic && !realty && <form action={saveAnamnesisQuestions} className="card space-y-2">
+      {!studio && !food && !clinic && !realty && !law && <form action={saveAnamnesisQuestions} className="card space-y-2">
         <input type="hidden" name="system_id" value={s.id} />
         <h2 className="font-bold">Ficha de anamnese</h2>
         <p className="text-sm text-slate-500">A ficha já vem com {padrao.length} perguntas do seu ramo. Adicione perguntas suas, uma por linha.</p>

@@ -1,3 +1,4 @@
+import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
@@ -25,6 +26,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const s = await getSystem(slug);
   await realtyGate(s);
+  await lawGate(s);
   if (isClinic(s.niche_slug)) return <ClinicAgenda c={await clinicAccess(slug, ["medico", "recepcao", "financeiro"])} sp={sp} />;
   const base = await tenantBase(slug);
   const date = typeof sp.dia === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sp.dia) ? sp.dia : todayBR();

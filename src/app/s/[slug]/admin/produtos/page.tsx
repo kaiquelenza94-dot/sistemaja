@@ -1,3 +1,4 @@
+import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem } from "@/lib/tenant";
@@ -12,6 +13,7 @@ export default async function Produtos({ params }: PageProps<"/s/[slug]/admin/pr
   const s = await getSystem((await params).slug);
   await clinicGate(s);
   await realtyGate(s);
+  await lawGate(s);
   const supabase = await createClient();
   const { data: products } = await supabase.from("products").select("*").eq("system_id", s.id).order("name");
   const low = (products ?? []).filter((p) => p.active && p.stock <= p.min_stock);

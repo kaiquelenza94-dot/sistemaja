@@ -1,3 +1,5 @@
+import LawArea from "@/components/advocacia/Area";
+import { isLaw } from "@/lib/advocacia";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSystem, tenantBase } from "@/lib/tenant";
@@ -18,10 +20,12 @@ const row = "flex flex-wrap items-center gap-3 border-t border-slate-100 py-3 te
 /** Área do cliente: o mesmo lugar serve para quem compra, aluga ou é dono de imóvel. */
 export default async function MinhaArea({ params, searchParams }: PageProps<"/s/[slug]/minha-area">) {
   const s = await getSystem((await params).slug), base = await tenantBase(s.slug);
-  if (!isRealty(s.niche_slug)) notFound();
+  const law = isLaw(s.niche_slug);
+  if (!isRealty(s.niche_slug) && !law) notFound();
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/minha-area`)}`);
   await supabase.rpc("join_system", { p_system: s.id });
+  if (law) return <LawArea s={s} base={base} supabase={supabase} sp={await searchParams} />;
   const [{ data }, { data: news }] = await Promise.all([supabase.rpc("realty_my_area", { p_system: s.id }), supabase.from("announcements").select("id, title, body").eq("system_id", s.id).eq("active", true).order("created_at", { ascending: false }).limit(3)]), me = data as Area | null, today = todayBR(), sp = await searchParams;
   if (!me) return <div className="mx-auto max-w-md space-y-4"><Flash sp={sp} /><div className="card space-y-3 text-center"><h2 className="text-xl font-bold">Falta ligar a sua conta</h2><p className="text-sm text-slate-500">Peça o convite para a {s.name}. Ele liga esta conta às suas visitas, propostas e contratos.</p><div className="flex justify-center gap-2"><WhatsAppButton label="Pedir convite" href={waLink(s.whatsapp, `Olá! Criei a minha conta no site da ${s.name} e quero o convite da área do cliente.`)} /><Link href={`${base}/imoveis`} className="btn-outline">Ver imóveis</Link></div></div></div>;
   const { data: signed } = me.docs.length ? await supabase.storage.from("imoveis-docs").createSignedUrls(me.docs.map((d) => d.path), 600) : { data: [] }, url = new Map((signed ?? []).map((x) => [x.path ?? "", x.signedUrl]));

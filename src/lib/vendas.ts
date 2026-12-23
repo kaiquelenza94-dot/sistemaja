@@ -13,6 +13,8 @@ export const NICHE_FEATURES: Record<string, string[]> = {
     "Entregas próprias com bairros, taxas e acerto do entregador", "Estoque de ingredientes, ficha técnica e lucro de cada produto", "Cupons, fidelidade, clientes e campanhas no WhatsApp", "Pix com QR code do valor certo e relatórios de vendas"],
   clinica: ["Agenda médica por profissional, sala e unidade, com agendamento online", "Prontuário eletrônico com acesso só de quem atende e registro de cada abertura", "Receitas, pedidos de exame, atestados e anamnese prontos para imprimir", "Confirmação por link, lembretes prontos no WhatsApp e controle de retornos", "Odontograma para dentistas e teleconsulta para quem oferece",
     "Contas a pagar e receber, convênios com guias e glosas, recibos e notas", "Acesso separado para quem atende, recepção e financeiro", "Área do paciente com consultas, documentos e exames", "Relatórios de atendimentos, faltas e tempo de espera"],
+  advocacia: ["Processos com fase, partes, equipe e histórico completo", "Prazos contados em dias úteis, com feriados, recesso e alerta antes do vencimento", "Captura de publicações do diário nacional pela OAB", "Andamentos do processo consultados no CNJ", "Agenda de audiências e tarefas distribuídas pela equipe", "Modelos de petições e contratos preenchidos com os dados do cliente",
+    "Honorários fixos, por hora e de êxito, com parcelas e cobrança", "Segredo de justiça restrito à equipe do processo e registro de quem abriu", "Área do cliente com o andamento em linguagem simples", "Apoio de inteligência artificial para resumir e rascunhar, sempre com revisão do advogado", "Relatórios de desempenho e de produtividade"],
   imobiliaria: ["Cadastro de imóveis com fotos, proprietário e disponibilidade", "Site imobiliário com busca, pedido de visita e simulador de financiamento", "Leads do site e dos portais distribuídos entre os corretores", "Funil de vendas e histórico de cada cliente", "Agenda de visitas com confirmação por link", "Propostas, contratos e documentos em um lugar só",
     "Locações com vencimento, multa, repasse ao proprietário e reajuste", "Comissão de quem captou e de quem vendeu", "Arquivo pronto para ZAP, Viva Real e OLX (anúncio contratado à parte)", "Painel de desempenho por corretor e relatórios comerciais", "Atendente automático no site e mensagens prontas no WhatsApp"],
 };
@@ -22,6 +24,7 @@ const NICHE_FOR: Record<string, { lead: string; list: string[] }> = {
   salao: { lead: "Um sistema só, que serve para:", list: ["Salão de beleza", "Clínica de estética", "Manicure e pedicure", "Nail designer", "Sobrancelha e cílios", "Esmalteria"] },
   restaurante: { lead: "Serve para quem vende comida:", list: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"] },
   clinica: { lead: "Um sistema só, que serve para:", list: ["Clínica médica", "Consultório", "Odontologia", "Psicologia", "Fisioterapia", "Nutrição", "Fonoaudiologia"] },
+  advocacia: { lead: "Um sistema só, que serve para:", list: ["Escritório de advocacia", "Advogado autônomo", "Sociedade de advogados", "Departamento jurídico"] },
   imobiliaria: { lead: "Um sistema só, que serve para:", list: ["Imobiliária", "Corretor autônomo", "Administradora de aluguel", "Equipe de vendas", "Loteadora"] },
 };
 const key = (niche: string | null | undefined) => nicheKey(niche ?? "");
@@ -29,10 +32,10 @@ export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[key(nich
 export const nicheForLead = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.lead ?? "";
 
 /** Emoji do nicho nos textos prontos e no app da equipe. */
-const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️", clinica: "🩺", imobiliaria: "🏠" };
+const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️", clinica: "🩺", imobiliaria: "🏠", advocacia: "⚖️" };
 export const nicheEmoji = (niche: string | null | undefined) => EMOJI[key(niche)] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */
-export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "clinica" ? "Clínica Vida Plena" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
+export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "clinica" ? "Clínica Vida Plena" : slug === "advocacia" ? "Andrade & Lima Advocacia" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
 
 export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[key(niche)] ?? BASE;

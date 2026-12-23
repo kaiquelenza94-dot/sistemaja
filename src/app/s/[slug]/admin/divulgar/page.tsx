@@ -1,3 +1,5 @@
+import { isLaw } from "@/lib/advocacia";
+import { lawGate } from "@/lib/advocacia-dados";
 import { isRealty } from "@/lib/imobiliaria";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import QRCode from "qrcode";
@@ -17,13 +19,19 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const s = await getSystem((await params).slug);
   await clinicGate(s, ["recepcao"]);
   await realtyGate(s, ["gerente", "atendimento"]);
+  await lawGate(s, ["socio", "secretaria"]);
   const supabase = await createClient();
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), cta = food ? site : `${site}/${realty ? "imoveis" : studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
-  const textos = realty ? [
+  const textos = law ? [
+    ["Bio do Instagram", `⚖️ ${s.name}\nAdvocacia\nInformações e contato 👇\n${links}`],
+    ["Status do WhatsApp", `A ${s.name} tem um novo canal de contato. Conheça as áreas de atuação e fale com a equipe: ${site}`],
+    ["Resposta automática do WhatsApp", `Olá! Você falou com a ${s.name}. Para agilizar o atendimento, deixe o seu nome e o assunto aqui, sem detalhes sigilosos: ${cta}. Se recebeu uma intimação, diga a data em que ela chegou.`],
+    ["Para quem já é cliente", `Olá! Agora você acompanha o seu processo, os compromissos e os documentos na área do cliente da ${s.name}. Peça o seu convite à equipe. Depois é só entrar em ${site}/entrar`],
+  ] : realty ? [
     ["Bio do Instagram", `🏠 ${s.tagline || s.name}\n🔑 Compra, venda e aluguel\nVeja os imóveis 👇\n${links}`],
     ["Status do WhatsApp", `Procurando imóvel? Veja as fotos e os valores no site da ${s.name} e já escolha o dia da visita: ${cta}`],
     ["Resposta automática do WhatsApp", `Olá! Obrigado por falar com a ${s.name}. Enquanto um corretor te atende, veja os imóveis disponíveis: ${cta}`],
@@ -55,7 +63,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        {[["Seu site", site, realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+        {[["Seu site", site, law ? "Áreas de atuação, advogados com OAB, formulário de contato e área do cliente. Nenhum dado de processo." : realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, law ? "Para a bio do Instagram: contato, WhatsApp, área do cliente e como chegar." : realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
           <div key={t} className="card space-y-2">
             <h2 className="font-bold">{t}</h2>
             <p className="text-sm text-slate-500">{d}</p>
@@ -69,10 +77,10 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
       </div>
       <div className="grid gap-4 lg:grid-cols-[260px_1fr]">
         <div className="card space-y-2 text-center">
-          <h2 className="font-bold">{food ? "QR code do cardápio" : realty ? "QR code dos imóveis" : "QR code para o balcão"}</h2>
+          <h2 className="font-bold">{food ? "QR code do cardápio" : law ? "QR code do contato" : realty ? "QR code dos imóveis" : "QR code para o balcão"}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : realty ? "QR code dos imóveis" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
-          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : realty ? "Imprima e coloque na vitrine, na placa e no panfleto. Leva direto para a busca de imóveis." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
+          <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : law ? "QR code do contato" : realty ? "QR code dos imóveis" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
+          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : law ? "Imprima e coloque na recepção, no cartão ou no papel timbrado. Leva direto para o formulário de contato." : realty ? "Imprima e coloque na vitrine, na placa e no panfleto. Leva direto para a busca de imóveis." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
           <a href={svgDataUrl(qr)} download={`qrcode-${s.slug}.svg`} className="btn-outline px-3 py-1.5 text-xs">Baixar QR code</a>
         </div>
         <div className="card space-y-3">
@@ -85,6 +93,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
           ))}
         </div>
       </div>
+      {law && <p className="card text-sm text-slate-500">Publicidade de advogado segue o Provimento 205/2021 da OAB: só informação, com discrição. Não anuncie preço, desconto, consulta grátis nem resultado de casos, e não mande mensagem em massa para quem não pediu. Os textos acima já seguem isso. Confira também as regras da sua seccional.</p>}
       {clinic && <p className="card text-sm text-slate-500">Antes de anunciar, confira as regras de publicidade do seu conselho (CFM, CFO, CFP e outros). Em geral a divulgação deve trazer nome, registro e especialidade, sem prometer resultado.</p>}
       <form action={saveSystemSocial} className="card grid gap-3 sm:grid-cols-3">
         <input type="hidden" name="system_id" value={s.id} />

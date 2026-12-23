@@ -1,3 +1,5 @@
+import LawClientPage from "@/components/advocacia/ClientPage";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -25,6 +27,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const sp = await searchParams;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  if (isLaw(s.niche_slug)) return <LawClientPage slug={s.slug} id={id} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) redirect(`${base}/admin/clientes`);
   if (isClinic(s.niche_slug)) redirect(`${base}/admin/pacientes`);
   if (isFood(s.niche_slug)) return <FoodCustomer slug={slug} id={id} sp={sp} />;

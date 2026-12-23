@@ -1,3 +1,4 @@
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import "server-only";
 import { redirect } from "next/navigation";
@@ -24,7 +25,7 @@ export async function loadMember(slug: string, path: string) {
   // No estúdio, planos e pagamentos ficam em Mensalidades
   if (isStudio(s.niche_slug) && /^\/(meu-plano|pagamentos|fidelidade)/.test(path)) redirect(`${base}/mensalidades`);
   if (isFood(s.niche_slug) && /^\/(meu-plano|pagamentos|meus-agendamentos)/.test(path)) redirect(`${base}/meus-pedidos`);
-  if (isRealty(s.niche_slug) && /^\/(meu-plano|pagamentos|meus-agendamentos|fidelidade)/.test(path)) redirect(`${base}/minha-area`);
+  if ((isRealty(s.niche_slug) || isLaw(s.niche_slug)) && /^\/(meu-plano|pagamentos|meus-agendamentos|fidelidade)/.test(path)) redirect(`${base}/minha-area`);
   if (isClinic(s.niche_slug) && /^\/(meu-plano|pagamentos|meus-agendamentos|fidelidade)/.test(path)) redirect(`${base}/consultas`);
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}${path}`)}`);
