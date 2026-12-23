@@ -205,3 +205,49 @@ body {
 .tema-escuro .tema-claro .bg-green-50 { background-color: #f0fdf4; }
 .tema-escuro .tema-claro .text-green-800 { color: #166534; }
 .tema-escuro .tema-claro svg line[stroke^="rgba(255"] { stroke: rgba(15,23,42,.1); }
+
+/* ===== Página da plataforma: cartões de nicho e planos ===== */
+.nicho-card, .plano-card, .plano-painel {
+  position: relative; border-radius: 1.5rem; border: 1px solid rgba(255,255,255,.1);
+  background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.012)), #0d1427;
+}
+.nicho-card {
+  display: flex; flex-direction: column; overflow: hidden;
+  background: radial-gradient(420px 260px at 50% 0%, color-mix(in srgb, var(--nc, #a78bfa) 26%, transparent), transparent 75%), #0b1122;
+  transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+.nicho-card:hover { transform: translateY(-4px); border-color: color-mix(in srgb, var(--nc, #a78bfa) 60%, transparent); box-shadow: 0 26px 60px -28px color-mix(in srgb, var(--nc, #a78bfa) 85%, transparent); }
+.nicho-card:focus-visible { outline: 2px solid var(--nc, #a78bfa); outline-offset: 3px; }
+/* A tela do sistema entra cortada, como uma janela saindo do cartão */
+.nicho-tela { height: 13rem; padding: 1.25rem 0 0 1.25rem; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,.08); }
+.nicho-tela img {
+  width: 128%; max-width: none; height: auto; border-radius: .75rem 0 0 0;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 20px 50px -14px #000; transition: transform .5s ease;
+}
+.nicho-card:hover .nicho-tela img { transform: translateY(-6px); }
+.nicho-icone {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem;
+  color: var(--nc, #a78bfa); background: color-mix(in srgb, var(--nc, #a78bfa) 15%, transparent); border: 1px solid color-mix(in srgb, var(--nc, #a78bfa) 32%, transparent);
+}
+.nicho-check { width: 1.1rem; height: 1.1rem; flex: none; margin-top: .1rem; color: var(--nc, #a78bfa); }
+.nicho-cta { flex: none; font-size: .875rem; font-weight: 600; color: var(--nc, #c4b5fd); }
+.nicho-mais { background: radial-gradient(420px 320px at 100% 0%, rgba(124,58,237,.5), transparent 72%), #0d1427; }
+.plano-card { display: flex; flex-direction: column; padding: 1.75rem; }
+.plano-top {
+  border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf6, 0 34px 80px -36px #8b5cf6;
+  background: radial-gradient(460px 300px at 80% 0%, rgba(124,58,237,.42), transparent 72%), #0d1427;
+}
+.plano-selo { position: absolute; top: -.85rem; left: 1.75rem; border-radius: 999px; background: #7c3aed; color: #fff; padding: .3rem .9rem; font-size: .75rem; font-weight: 700; }
+.plano-tabela th, .plano-tabela td { padding: .8rem .5rem; text-align: center; color: #e2e8f0; font-variant-numeric: tabular-nums; }
+.plano-tabela tr > :first-child { text-align: left; padding-left: 1.5rem; }
+.plano-tabela tbody th { font-weight: 500; color: #cbd5e1; }
+.plano-tabela tbody tr { border-top: 1px solid rgba(255,255,255,.08); }
+.plano-tabela .top { background: rgba(124,58,237,.18); color: #fff; font-weight: 700; }
+.plano-faq + .plano-faq { border-top: 1px solid rgba(255,255,255,.08); }
+.plano-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; list-style: none; font-weight: 600; color: #fff; }
+.plano-faq summary::-webkit-details-marker { display: none; }
+.plano-faq summary::after { content: "+"; font-size: 1.35rem; line-height: 1; font-weight: 400; color: #a78bfa; }
+.plano-faq[open] summary::after { content: "−"; }
+.plano-faq p { padding-bottom: 1.1rem; font-size: .9rem; line-height: 1.6; color: #cbd5e1; }
+@media (max-width: 480px) { .plano-tabela { font-size: .78rem; } .plano-tabela th, .plano-tabela td { padding-inline: .3rem; } }
+@media (prefers-reduced-motion: reduce) { .nicho-card, .nicho-tela img { transition: none; } .nicho-card:hover, .nicho-card:hover .nicho-tela img { transform: none; } }
