@@ -2,6 +2,7 @@
 import { nicheKey } from "@/lib/estetica";
 import { isStudio } from "@/lib/estudio";
 import { isClinic } from "@/lib/clinica";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isFood } from "@/lib/restaurante";
 
@@ -278,11 +279,74 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Divulgar.", "Copie o link do site ou da bio.", "Baixe o QR code para a placa e a vitrine.", "Use os textos prontos para captar proprietários."] },
   { id: "imo-avisos", title: "Publicar avisos", desc: "Plantões, lançamentos e mudança de horário.", min: 1, niches: ["imobiliaria"],
     steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Publique.", "O aviso aparece na área do cliente."] },
+  // ---- escritório de advocacia
+  { id: "adv-config", title: "Configurar o escritório", desc: "Dados da sociedade, prazos, multa, juros e valor da hora.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Configurações.", "Preencha nome, WhatsApp, endereço, cor e logo.", "Coloque o nome da sociedade e o registro na OAB.", "Defina a margem dos prazos, a multa, os juros e o valor da hora e salve."] },
+  { id: "adv-equipe", title: "Cadastrar advogados e equipe", desc: "OAB, áreas, função e quem aparece no site.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Advogados e equipe.", "Abra Nova pessoa e escolha a função.", "Preencha a OAB, o WhatsApp e as áreas.", "Marque quem aparece no site e quem tem as publicações acompanhadas."] },
+  { id: "adv-acesso", title: "Dar acesso para a equipe", desc: "Cada função abre só o que precisa.", min: 1, niches: ["advocacia"],
+    steps: ["A pessoa cria a conta pelo link do site.", "Em Advogados e equipe, escolha a conta dela e salve.", "A secretaria cuida de clientes e agenda, sem abrir processo.", "O financeiro vê contratos e pagamentos."] },
+  { id: "adv-cliente", title: "Cadastrar clientes e conferir conflito", desc: "CPF ou CNPJ, contato e conflito de interesses.", min: 1, niches: ["advocacia"],
+    steps: ["Em Clientes, confira o nome em Conflito de interesses.", "Abra Novo cliente e preencha os dados.", "Estado civil, profissão e endereço entram nas peças e contratos.", "A ficha guarda conversas, processos e pagamentos."] },
+  { id: "adv-crm", title: "Usar o CRM de clientes", desc: "Do primeiro contato até o cliente fechar.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em CRM e contatos.", "Chame no WhatsApp e avance o cartão.", "Se a pessoa não fechar, anote o motivo.", "Em Falar hoje fica quem você combinou de chamar."] },
+  { id: "adv-processo", title: "Cadastrar um processo", desc: "Número conferido, partes, vara e responsável.", min: 1, niches: ["advocacia"],
+    steps: ["Em Processos, abra Novo processo.", "Escolha o cliente e digite o número.", "Informe a parte contrária, a vara e o valor.", "Escolha o advogado responsável e cadastre."] },
+  { id: "adv-gestao", title: "Gerir os processos", desc: "Fase, resumo, abas e arquivamento.", min: 1, niches: ["advocacia"],
+    steps: ["Filtre a lista por área, fase ou advogado.", "Abra o processo para ver o que vem agora.", "Mude a fase quando ele andar.", "No fim, arquive com o resultado."] },
+  { id: "adv-sigilo", title: "Proteger segredo de justiça", desc: "Acesso restrito, com motivo e registro.", min: 1, niches: ["advocacia"],
+    steps: ["Marque segredo de justiça no cadastro do processo.", "Só a equipe do caso abre.", "O dono abre por 24 horas, escrevendo o motivo.", "O Registro de acesso mostra quem abriu cada coisa."] },
+  { id: "adv-prazo", title: "Controlar prazos", desc: "Contagem em dias úteis, alerta e baixa.", min: 1, niches: ["advocacia"],
+    steps: ["Em Prazos, abra Novo prazo.", "Diga quando saiu no diário e quantos dias você tem.", "Confira a data que o sistema calculou.", "Protocolou? Anote o número e clique em Cumprido."] },
+  { id: "adv-publicacao", title: "Capturar publicações", desc: "Busca pela OAB no diário nacional.", min: 1, niches: ["advocacia"],
+    steps: ["Marque a OAB em Advogados e equipe.", "Em Publicações, clique em Buscar agora.", "Lance o prazo a partir do texto.", "Descarte o que não for seu ou cole o que chegou por outro caminho."] },
+  { id: "adv-acompanhamento", title: "Acompanhar os andamentos", desc: "Novidade dos processos e aviso ao cliente.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Acompanhamento.", "Atualizar tudo consulta o CNJ, quando a chave está ligada.", "Sem a chave, lance o andamento na mão.", "Escreva em palavras simples e conte ao cliente."] },
+  { id: "adv-audiencia", title: "Agendar audiências", desc: "Audiência, perícia, consulta e confirmação por link.", min: 1, niches: ["advocacia"],
+    steps: ["Em Audiências e agenda, abra Marcar compromisso.", "Escolha o dia, a hora, o processo e quem vai.", "O sistema avisa se o horário já estiver ocupado.", "O cliente confirma a presença pelo link."] },
+  { id: "adv-tarefa", title: "Organizar as tarefas", desc: "Quadro com prioridade, data e kits prontos.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Tarefas e abra Nova tarefa.", "Escolha a prioridade, a data e a pessoa.", "Avance o cartão conforme o trabalho anda.", "Use um kit para criar várias tarefas de uma vez."] },
+  { id: "adv-distribuicao", title: "Distribuir as atividades", desc: "Dividir o trabalho pela carga de cada um.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Distribuição.", "Veja a carga de cada pessoa.", "Entregue uma atividade para alguém.", "Ou clique em Distribuir tudo."] },
+  { id: "adv-documento", title: "Guardar documentos", desc: "Pasta privada, pedidos e o que o cliente vê.", min: 1, niches: ["advocacia"],
+    steps: ["Na ficha do processo, abra Documentos.", "Marque o que falta receber.", "Envie o arquivo quando chegar.", "Escolha o que o cliente pode ver."] },
+  { id: "adv-modelo", title: "Modelos de petições", desc: "Modelos prontos e os seus próprios.", min: 1, niches: ["advocacia"],
+    steps: ["Em Modelos e peças, abra a aba Modelos.", "Mude o texto do seu jeito.", "Crie modelos novos com os campos automáticos.", "Todo modelo precisa da revisão de um advogado."] },
+  { id: "adv-peca", title: "Criar e aprovar uma peça", desc: "Do modelo até a aprovação do advogado.", min: 1, niches: ["advocacia"],
+    steps: ["Escolha o modelo e o processo.", "Complete o que está entre colchetes.", "Envie para revisão.", "Só advogado com OAB aprova. Antes disso ela sai como minuta."] },
+  { id: "adv-ia", title: "Usar o apoio de IA", desc: "Resumo, texto ao cliente, minuta e revisão.", min: 1, niches: ["advocacia"],
+    steps: ["O dono liga a IA em Configurações.", "Escolha a ajuda e o processo.", "Resumo e texto ao cliente funcionam até sem a IA.", "Confira fatos, artigos e julgados antes de usar."] },
+  { id: "adv-contrato", title: "Fazer um contrato", desc: "Valor fixo, mensal, por hora ou de êxito.", min: 1, niches: ["advocacia"],
+    steps: ["Em Contratos, abra Novo contrato.", "Escolha o cliente, o serviço e a forma de cobrança.", "Revise o texto e imprima ou use o link de assinatura.", "Marque como assinado e as parcelas são criadas."] },
+  { id: "adv-honorario", title: "Controlar os honorários", desc: "O que entrou, avulsos, horas e êxito.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Honorários e escolha o período.", "Lance consulta ou serviço avulso.", "Transforme as horas em cobrança.", "Veja o êxito a receber no final."] },
+  { id: "adv-acordo", title: "Receber acordo e prestar contas", desc: "Separar o honorário do dinheiro do cliente.", min: 1, niches: ["advocacia"],
+    steps: ["Em Honorários, abra Recebi acordo ou alvará.", "Informe o valor e o seu percentual.", "O repasse ao cliente vira conta a pagar.", "Imprima a prestação de contas."] },
+  { id: "adv-cobranca", title: "Cobrar e receber", desc: "Pix, multa, juros, baixa e recibo.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Cobranças e veja os atrasados.", "Cobre pelo WhatsApp com o texto pronto.", "Confira o valor e receba.", "Imprima o recibo."] },
+  { id: "adv-automacao", title: "Mensagens automáticas", desc: "Lembretes e cobranças com o texto pronto.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Mensagens automáticas.", "Toque em Enviar para abrir o WhatsApp.", "Depois clique em Já enviei.", "Em Tipos e textos, mude as mensagens."] },
+  { id: "adv-financeiro", title: "Ver o financeiro", desc: "Resultado, contas a pagar e próximas semanas.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Financeiro e escolha o período.", "Veja o dinheiro do cliente separado do seu.", "Lance contas e custas de processo.", "Cobre do cliente as custas que você pagou."] },
+  { id: "adv-caixa", title: "Acompanhar o caixa", desc: "Entradas, saídas e saldo do dia.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Caixa.", "Honorários e contas entram sozinhos na baixa.", "Lance na mão as outras despesas.", "Veja o saldo do período."] },
+  { id: "adv-produtividade", title: "Medir a produtividade", desc: "Horas por processo, metas e tarefas.", min: 1, niches: ["advocacia"],
+    steps: ["No processo, abra Horas e lance o tempo.", "Em Produtividade, veja as horas de cada pessoa.", "Compare com a meta do mês.", "Cada advogado vê só os próprios números."] },
+  { id: "adv-relatorio", title: "Relatórios de desempenho", desc: "Resultado por advogado, área e origem.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Relatórios e escolha o período.", "Veja honorários, processos e prazos.", "Compare o desempenho por pessoa.", "Descubra de onde vêm os clientes."] },
+  { id: "adv-site", title: "Montar o site do escritório", desc: "Áreas, advogados e contato, nas regras da OAB.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Meu site.", "Escreva o título, o texto e as áreas.", "Salve e abra o site.", "Quem escreve por lá cai no CRM."] },
+  { id: "adv-area", title: "Mostrar a área do cliente", desc: "O processo em linguagem simples.", min: 1, niches: ["advocacia"],
+    steps: ["Na ficha do cliente, em Cadastro e acesso, copie o convite.", "Ele cria a conta e entra pelo seu site.", "Ele vê processo, compromissos, parcelas e documentos.", "Só aparece o que você liberou."] },
+  { id: "adv-divulgar", title: "Divulgar dentro das regras", desc: "Links, QR code e textos prontos.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Divulgar e copie os links.", "Baixe o QR code.", "Use os textos prontos, que seguem a OAB.", "Confira as regras da sua seccional."] },
+  { id: "adv-avisos", title: "Publicar avisos", desc: "Recado para todos os clientes.", min: 1, niches: ["advocacia"],
+    steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Publique.", "O aviso aparece na área do cliente."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica, imobiliária...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica, imobiliária, advocacia...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -314,6 +378,8 @@ const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicion
 const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", "cli-salas", "cli-paciente", "cli-agenda", "cli-online", "cli-confirmacao", "cli-atender", "cli-prontuario", "cli-anamnese", "cli-receita", "cli-exame", "cli-odonto", "cli-retorno", "cli-teleconsulta", "cli-receber", "cli-contas", "cli-convenio", "cli-caixa", "cli-nota", "cli-repasse", "cli-relatorio", "cli-privacidade", "cli-divulgar", "cli-avisos"];
 /** Imobiliárias e corretores: só vídeos gravados na própria imobiliária. */
 const ORDEM_IMOBILIARIA = ["imo-config", "imo-equipe", "imo-acesso", "imo-proprietario", "imo-imovel", "imo-disponiveis", "imo-comprador", "imo-locatario", "imo-leads", "imo-distribuicao", "imo-crm", "imo-funil", "imo-visita", "imo-proposta", "imo-contrato", "imo-locacao", "imo-repasse", "imo-comissao", "imo-documentos", "imo-site", "imo-portais", "imo-automacao", "imo-atendente", "imo-cliente", "imo-desempenho", "imo-relatorio", "imo-caixa", "imo-divulgar", "imo-avisos"];
+/** Escritório de advocacia: só vídeos gravados no próprio escritório. */
+const ORDEM_ADVOCACIA = ["adv-config", "adv-equipe", "adv-acesso", "adv-cliente", "adv-crm", "adv-processo", "adv-gestao", "adv-sigilo", "adv-prazo", "adv-publicacao", "adv-acompanhamento", "adv-audiencia", "adv-tarefa", "adv-distribuicao", "adv-documento", "adv-modelo", "adv-peca", "adv-ia", "adv-contrato", "adv-honorario", "adv-acordo", "adv-cobranca", "adv-automacao", "adv-financeiro", "adv-caixa", "adv-produtividade", "adv-relatorio", "adv-site", "adv-area", "adv-divulgar", "adv-avisos"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
@@ -329,6 +395,7 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   const niche = nicheKey(slug);
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
+  if (isLaw(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ADVOCACIA.includes(t.id)), ORDEM_ADVOCACIA);
   if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);
   if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);
   return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)
