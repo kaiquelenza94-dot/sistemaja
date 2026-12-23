@@ -242,7 +242,7 @@ body {
 .plano-tabela tr > :first-child { text-align: left; padding-left: 1.5rem; }
 .plano-tabela tbody th { font-weight: 500; color: #cbd5e1; }
 .plano-tabela tbody tr { border-top: 1px solid rgba(255,255,255,.08); }
-.plano-tabela .top { background: rgba(124,58,237,.18); color: #fff; font-weight: 700; }
+.plano-tabela .dest { background: rgba(124,58,237,.18); color: #fff; font-weight: 700; }
 .plano-faq + .plano-faq { border-top: 1px solid rgba(255,255,255,.08); }
 .plano-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; cursor: pointer; list-style: none; font-weight: 600; color: #fff; }
 .plano-faq summary::-webkit-details-marker { display: none; }

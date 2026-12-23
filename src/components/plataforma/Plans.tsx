@@ -83,9 +83,9 @@ export default function Plans({ plans, examplePrice, fee, stepPrice, stepClients
         <div className="plano-painel overflow-hidden">
           <h3 className="px-5 pt-6 text-lg font-bold text-white sm:px-6">Compare os números</h3>
           <table className="plano-tabela mt-4 w-full text-sm">
-            <thead><tr><td />{plans.map((p) => <th key={p.id} scope="col" className={p.name === RECOMMENDED_PLAN ? "top" : ""}>{p.name}</th>)}</tr></thead>
+            <thead><tr><td />{plans.map((p) => <th key={p.id} scope="col" className={p.name === RECOMMENDED_PLAN ? "dest" : ""}>{p.name}</th>)}</tr></thead>
             <tbody>
-              {rows.map(([l, f]) => <tr key={l}><th scope="row">{l}</th>{plans.map((p) => <td key={p.id} className={p.name === RECOMMENDED_PLAN ? "top" : ""}>{f(p)}</td>)}</tr>)}
+              {rows.map(([l, f]) => <tr key={l}><th scope="row">{l}</th>{plans.map((p) => <td key={p.id} className={p.name === RECOMMENDED_PLAN ? "dest" : ""}>{f(p)}</td>)}</tr>)}
             </tbody>
           </table>
           <p className="px-5 pb-6 pt-4 text-xs text-slate-300 sm:px-6">Conta feita com o cliente pagando {brl(examplePrice)} por mês{fee > 0 ? `, já sem a taxa de ${brl(fee)}` : ""}. Não inclui a tarifa do meio de pagamento. Quem define o preço é você.</p>
