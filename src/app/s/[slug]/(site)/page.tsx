@@ -1,3 +1,5 @@
+import LawHome from "@/components/advocacia/Home";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyHome from "@/components/imobiliaria/Home";
 import Link from "next/link";
@@ -26,6 +28,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   const { user } = await getUser();
   const supabase = await createClient();
   if (isFood(s.niche_slug)) { const { repetir } = await searchParams; return <FoodHome supabase={supabase} s={s} base={base} user={user} repeat={typeof repetir === "string" ? repetir : undefined} />; }
+  if (isLaw(s.niche_slug)) return <LawHome s={s} base={base} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyHome s={s} base={base} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicHome slug={slug} sp={await searchParams} />;
   const [{ data: services }, { data: plans }] = await Promise.all([

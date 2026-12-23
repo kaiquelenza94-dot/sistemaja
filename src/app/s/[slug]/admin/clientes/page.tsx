@@ -1,3 +1,5 @@
+import LawClients from "@/components/advocacia/Clients";
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyPeople from "@/components/imobiliaria/People";
 import { redirect } from "next/navigation";
@@ -20,6 +22,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const sp = await searchParams;
+  if (isLaw(s.niche_slug)) return <LawClients slug={s.slug} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyPeople slug={s.slug} sp={await searchParams} />;
   if (isStudio(s.niche_slug)) redirect(`${base}/admin/alunos`);
   if (isClinic(s.niche_slug)) redirect(`${base}/admin/pacientes`);

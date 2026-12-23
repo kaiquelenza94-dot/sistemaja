@@ -5,15 +5,15 @@ import { createClient } from "@/lib/supabase/client";
 import { savePhotos } from "@/lib/actions/imobiliaria";
 
 /** Reduz a foto no aparelho e envia para a pasta pública de imóveis. */
-async function send(systemId: string, file: File, max: number) {
+async function send(folder: string, file: File, max: number, bucket = "imoveis") {
   const img = await createImageBitmap(file), k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
   c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
   const g = c.getContext("2d")!;
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
   const blob = await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("imagem"))), "image/jpeg", 0.85));
-  const sb = createClient(), path = `${systemId}/${crypto.randomUUID()}.jpg`, { error } = await sb.storage.from("imoveis").upload(path, blob, { contentType: "image/jpeg" });
+  const sb = createClient(), path = `${folder}/${crypto.randomUUID()}.jpg`, { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: "image/jpeg" });
   if (error) throw error;
-  return sb.storage.from("imoveis").getPublicUrl(path).data.publicUrl;
+  return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
 /** Fotos do imóvel: envia várias de uma vez, muda a ordem e escolhe a capa. Cada mudança já fica salva. */
@@ -42,12 +42,12 @@ export default function PhotoUpload({ systemId, id, value }: { systemId: string;
     </div>
   );
 }
-/** Uma foto só, dentro de um formulário: capa do site ou rosto do corretor. */
-export function OnePhoto({ systemId, name, value, face }: { systemId: string; name: string; value: string | null; face?: boolean }) {
+/** Uma foto só, dentro de um formulário: capa do site ou rosto de alguém da equipe. */
+export function OnePhoto({ systemId, name, value, face, bucket }: { systemId: string; name: string; value: string | null; face?: boolean; bucket?: string }) {
   const [url, setUrl] = useState(value ?? ""), [msg, setMsg] = useState("");
-  async function pick(f?: File) { if (!f) return; setMsg("Enviando..."); try { setUrl(await send(systemId, f, face ? 500 : 1800)); setMsg("Foto pronta. Clique em Salvar."); } catch { setMsg("Não foi possível enviar. Tente em JPG ou PNG."); } }
+  async function pick(f?: File) { if (!f) return; setMsg("Enviando..."); try { setUrl(await send(systemId, f, face ? 500 : 1800, bucket)); setMsg("Foto pronta. Clique em Salvar."); } catch { setMsg("Não foi possível enviar. Tente em JPG ou PNG."); } }
   return (
-    <div className="flex flex-wrap items-center gap-3"><input type="hidden" name={name} value={url} />{url ? <img src={url} alt={face ? "Foto do corretor" : "Foto de capa"} className={face ? "h-14 w-14 rounded-full object-cover" : "h-24 w-40 rounded-2xl object-cover"} /> : <span className={`brand-soft flex items-center justify-center ${face ? "h-14 w-14 rounded-full text-xl" : "h-24 w-40 rounded-2xl text-3xl"}`}>{face ? "👤" : "🏠"}</span>}
+    <div className="flex flex-wrap items-center gap-3"><input type="hidden" name={name} value={url} />{url ? <img src={url} alt={face ? "Foto da pessoa" : "Foto de capa"} className={face ? "h-14 w-14 rounded-full object-cover" : "h-24 w-40 rounded-2xl object-cover"} /> : <span className={`brand-soft flex items-center justify-center ${face ? "h-14 w-14 rounded-full text-xl" : "h-24 w-40 rounded-2xl text-3xl"}`}>{face ? "👤" : "🏠"}</span>}
       <label className="btn-outline cursor-pointer px-3 py-1.5 text-xs">{url ? "Trocar foto" : "Enviar foto"}<input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} /></label>{url && <button type="button" className="btn-danger" onClick={() => setUrl("")}>Tirar</button>}<span role="status" className="text-xs text-slate-500">{msg}</span></div>
   );
 }

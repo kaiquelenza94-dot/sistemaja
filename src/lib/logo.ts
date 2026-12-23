@@ -66,6 +66,11 @@ const GLYPHS: Record<string, Glyph[]> = {
     { body: '<path d="M24 41S6 31 6 18.500A9.500 9.500 0 0 1 24 14a9.500 9.500 0 0 1 18 4.500C42 31 24 41 24 41z"/><path d="M6.500 23H17l3.500-6 6 12 3.500-6h11.500"/>' },
     { body: '<path d="M11 6H8v11a10 10 0 0 0 20 0V6h-3M18 27v5a9 9 0 0 0 18 0v-6"/><circle cx="36" cy="21.500" r="4.500"/>' },
   ],
+  advocacia: [
+    { body: '<path d="M24 7v33M15 41h18M9 14h30M9 14L3 28h12zM39 14l-6 14h12z"/><path d="M3 28a6 6 0 0 0 12 0M33 28a6 6 0 0 0 12 0"/>' },
+    { body: '<path d="M5 18L24 7l19 11zM8 41h32M11 36h26M13 22v11M20.500 22v11M27.500 22v11M35 22v11"/>' },
+    { body: '<path d="M24 6l16 6v11c0 10-7 16-16 19C15 39 8 33 8 23V12z"/><path d="M24 15v17M19 32h10M17 19h14"/>' },
+  ],
   imobiliaria: [
     { body: '<path d="M5 24L24 7l19 17M10 20v21h28V20M20 41V29h8v12"/>' },
     { body: '<circle cx="15" cy="24" r="9"/><circle cx="15" cy="24" r="2.500"/><path d="M24 24h19v8M35 24v6"/>' },
@@ -81,6 +86,7 @@ const PALETTES: Record<string, [string, string][]> = {
   personal: [["#14532d", "#bdf5cf"], ["#151922", "#ff8a2b"], ["#1e40af", "#c4dcff"]],
   restaurante: [["#b91c1c", "#ffd9a8"], ["#1f1a17", "#f2a33a"], ["#14532d", "#f7e0a3"]],
   clinica: [["#0e7490", "#c5f1fa"], ["#12386b", "#bcd9ff"], ["#0f5a4a", "#b5f0da"]],
+  advocacia: [["#1b2a4a", "#d8b46a"], ["#3a1620", "#e7c3a0"], ["#12372f", "#dcc48a"]],
   imobiliaria: [["#1d4ed8", "#cfe0ff"], ["#14342b", "#e3c27a"], ["#3b2417", "#f0c39a"]],
 };
 

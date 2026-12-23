@@ -1,3 +1,4 @@
+import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
@@ -31,8 +32,18 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     const { data: p } = await sb.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     name = (p?.full_name || user.email || "Cliente").split(" ")[0].split("@")[0];
   }
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug);
-  const items = realty
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug);
+  const items = law
+    ? [
+        { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
+        { href: `${base}/contato`, label: "Falar com o escritório", icon: "chat", group: "Menu" },
+        ...(user ? [
+          { href: `${base}/minha-area`, label: "Meus processos", icon: "layers", group: "Minha conta" },
+          { href: `${base}/avisos`, label: "Avisos", icon: "bell", group: "Minha conta" },
+          { href: `${base}/perfil`, label: "Meus dados", icon: "user", group: "Minha conta" },
+        ] : [{ href: `${base}/entrar`, label: "Área do cliente", icon: "login", group: "Menu" }]),
+      ]
+    : realty
     ? [
         { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
         { href: `${base}/imoveis`, label: "Imóveis", icon: "search", group: "Menu" },
@@ -101,22 +112,23 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
-      titles={{ [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita" }}
+      titles={{ [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
       systemName={s.name}
-      subtitle={s.tagline ?? (realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : studio ? "App do aluno" : "Agendamento online")}
+      subtitle={s.tagline ?? (law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      bottomNav={realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
+      bottomNav={law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
         : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }
         : studio ? { title: "Conheça o estúdio", text: "Marque uma aula experimental.", href: `${base}/experimental`, label: "Quero experimentar", icon: "gift" }
+        : law ? { title: "Precisa de orientação?", text: "Conte o assunto em poucas palavras.", href: `${base}/contato`, label: "Falar com o escritório", icon: "chat" }
         : realty ? { title: "Tem um imóvel?", text: "Venda ou alugue com a gente.", href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }
         : { title: "Pronto para marcar?", text: clinic ? "Escolha o profissional e o melhor horário." : "Escolha o serviço e o melhor horário.", href: `${base}/agendar`, label: "Agendar agora", icon: "agenda" }}
       userName={name}
       userSub={user
         ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>
-        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty ? "Entre na sua área" : "Entre para agendar"}
+        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty || law ? "Entre na sua área" : "Entre para agendar"}
     >
       {children}
       {s.address && <p className="mt-10 text-center text-xs text-slate-400">{s.name} · {s.address}</p>}

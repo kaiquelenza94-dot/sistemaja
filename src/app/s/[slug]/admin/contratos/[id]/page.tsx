@@ -1,3 +1,6 @@
+import LawContractPage from "@/components/advocacia/ContractPage";
+import { isLaw } from "@/lib/advocacia";
+import { getSystem } from "@/lib/tenant";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { loadAgents, realtyAccess, realtySettings, sellers } from "@/lib/imobiliaria-dados";
@@ -15,6 +18,7 @@ import { AgentSelect, Check, Money } from "@/components/imobiliaria/bits";
 
 /** Contrato: condições, texto, assinatura e o que acontece depois. Assinado não muda mais. */
 export default async function Contrato({ params, searchParams }: PageProps<"/s/[slug]/admin/contratos/[id]">) {
+  if (isLaw((await getSystem((await params).slug)).niche_slug)) return <LawContractPage {...(await params)} sp={await searchParams} />;
   const { slug, id } = await params, c = await realtyAccess(slug, ["gerente", "corretor", "financeiro"]), { s, a, base, supabase } = c;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const { data } = await supabase.from("realty_contracts").select("*").eq("system_id", s.id).eq("id", id).maybeSingle(), x = data as Contract | null;
