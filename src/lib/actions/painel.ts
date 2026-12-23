@@ -70,10 +70,11 @@ export async function createSystem(_: CreateState, form: FormData): Promise<Crea
   redirect(`/painel?criado=${data}`);
 }
 
-export async function startTrial() {
+export async function startTrial(form: FormData) {
   const { supabase } = await requireUser();
   await supabase.rpc("start_trial");
-  redirect("/painel/novo");
+  const niche = String(form.get("nicho") || "");
+  redirect(niche ? `/painel/novo?nicho=${encodeURIComponent(niche)}` : "/painel/novo");
 }
 
 export async function deleteSystem(form: FormData) {

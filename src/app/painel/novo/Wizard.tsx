@@ -21,19 +21,21 @@ function monogram(name: string, color: string) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect x="4" y="4" width="112" height="112" rx="28" fill="${color}"/><text x="60" y="61" dominant-baseline="central" text-anchor="middle" font-family="Arial" font-weight="700" font-size="44" fill="#fff">${ini}</text></svg>`;
 }
 
-export default function NovoSistemaWizard({ niches, root, wildcard }: { niches: Niche[]; root: string; wildcard: boolean }) {
-  const [step, setStep] = useState(1);
-  const [niche, setNiche] = useState<Niche | null>(null);
+export default function NovoSistemaWizard({ niches, initial, root, wildcard }: { niches: Niche[]; initial?: string; root: string; wildcard: boolean }) {
+  // Veio de um cartão da página inicial: o nicho já chega escolhido
+  const first = niches.find((n) => n.slug === initial) ?? null;
+  const [step, setStep] = useState(first ? 2 : 1);
+  const [niche, setNiche] = useState<Niche | null>(first);
   const [name, setName] = useState("");
-  const [tagline, setTagline] = useState("");
+  const [tagline, setTagline] = useState(first?.tagline ?? "");
   const [customSlug, setCustomSlug] = useState<string | null>(null);
   const [checked, setChecked] = useState<{ slug: string; ok: boolean } | null>(null);
-  const [color, setColor] = useState("#7c3aed");
+  const [color, setColor] = useState(first ? brandLogos(first.slug, first.name)[0].color : "#7c3aed");
   const [logoSvg, setLogoSvg] = useState("");
   const [logoFile, setLogoFile] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const clearFile = () => { setLogoFile(null); if (fileRef.current) fileRef.current.value = ""; };
-  const [pick, setPick] = useState<number | null>(null);
+  const [pick, setPick] = useState<number | null>(first ? 0 : null);
   const [hint, setHint] = useState("");
   const [ideas, setIdeas] = useState<{ name: string; tagline: string }[]>([]);
   const [aiUsed, setAiUsed] = useState<boolean | null>(null);

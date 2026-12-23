@@ -1,7 +1,8 @@
 import BrandMark from "@/components/BrandMark";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { brl } from "@/lib/format";
+import NicheCards from "@/components/plataforma/NicheCards";
+import Plans from "@/components/plataforma/Plans";
 
 const FEATURES: [string, string, string][] = [
   ["📅", "Agenda online 24h", "Seus clientes marcam, remarcam e entram na fila de espera sozinhos."],
@@ -14,9 +15,10 @@ const FEATURES: [string, string, string][] = [
 
 export default async function Home() {
   const supabase = await createClient();
-  const [{ data: plans }, { data: niches }] = await Promise.all([
+  const [{ data: plans }, { data: niches }, { data: cfg }] = await Promise.all([
     supabase.from("platform_plans").select("*").eq("active", true).order("sort"),
-    supabase.from("niches").select("slug,name,icon,description").eq("active", true).order("sort"),
+    supabase.from("niches").select("slug,name,icon,description,suggested_price_cents").eq("active", true).order("sort"),
+    supabase.from("platform_settings").select("client_fee_cents,extra_step_cents,extra_step_clients").maybeSingle(),
   ]);
 
   return (
@@ -24,6 +26,7 @@ export default async function Home() {
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <BrandMark className="text-2xl" />
         <nav className="flex items-center gap-2">
+          <a href="#sistemas" className="hidden px-3 text-sm text-slate-400 hover:text-white sm:inline">Sistemas</a>
           <a href="#recursos" className="hidden px-3 text-sm text-slate-400 hover:text-white sm:inline">Recursos</a>
           <a href="#planos" className="hidden px-3 text-sm text-slate-400 hover:text-white sm:inline">Planos</a>
           <Link href="/entrar" className="btn-outline">Entrar</Link>
@@ -60,16 +63,9 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl space-y-6 px-6 py-20">
-        <Title kicker="Nichos" title="Escolha o seu modelo" sub="Cada um já vem com serviços, horários e planos de exemplo." />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {niches?.map((n) => (
-            <div key={n.slug} className="card vitrine-card flex gap-4 p-5">
-              <div className="brand-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl">{n.icon}</div>
-              <div><h3 className="font-bold text-slate-900">{n.name}</h3><p className="text-sm text-slate-500">{n.description}</p></div>
-            </div>
-          ))}
-        </div>
+      <section id="sistemas" className="mx-auto max-w-6xl scroll-mt-6 space-y-10 px-4 py-20 sm:px-6">
+        <Title kicker="Sistemas prontos" title="Escolha o nicho que você quer vender" sub="Cada um já vem completo, com exemplos preenchidos. Você só coloca o nome, a logo e o preço." />
+        <NicheCards niches={niches ?? []} />
       </section>
 
       <section id="recursos" className="mx-auto max-w-6xl space-y-6 px-6 pb-20">
@@ -97,23 +93,15 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="planos" className="mx-auto max-w-6xl space-y-6 px-6 pb-20">
-        <Title kicker="Planos" title="Comece grátis, cresça quando quiser" />
-        <div className="grid gap-4 md:grid-cols-3">
-          {plans?.map((p, i) => (
-            <div key={p.id} className={`card vitrine-card relative flex flex-col p-6 ${i === 1 ? "vitrine-pop" : ""}`}>
-              {i === 1 && <span className="brand-grad absolute -top-3 left-6 rounded-full px-3 py-1 text-xs font-bold text-white">Mais escolhido</span>}
-              <h3 className="text-lg font-bold text-slate-900">{p.name}</h3>
-              <p className="mt-3 text-4xl font-extrabold tracking-tight text-slate-900">{brl(p.price_cents).replace(",00", "")}<span className="text-sm font-medium text-slate-500">/mês</span></p>
-              <div className="vitrine-line my-5" />
-              <ul className="flex-1 space-y-2 text-sm text-slate-600">
-                {(p.features as string[]).map((f) => <li key={f} className="flex gap-2"><span className="brand-text">✓</span>{f}</li>)}
-              </ul>
-              <Link href="/entrar?next=/painel/assinatura" className={`${i === 1 ? "btn" : "btn-outline"} mt-6 w-full`}>Assinar</Link>
-            </div>
-          ))}
-        </div>
-        <p className="text-center text-sm text-slate-500">7 dias grátis para testar. Cancele quando quiser.</p>
+      <section id="planos" className="mx-auto max-w-6xl scroll-mt-6 space-y-10 px-4 pb-20 sm:px-6">
+        <Title kicker="Planos" title="Comece grátis, cresça quando quiser" sub="Todo plano tem o sistema completo. O que muda é quantos sistemas você vende e quantos clientes pode ter." />
+        <Plans
+          plans={plans ?? []}
+          examplePrice={niches?.find((n) => n.slug === "barbearia")?.suggested_price_cents ?? 5990}
+          fee={cfg?.client_fee_cents ?? 499}
+          stepPrice={cfg?.extra_step_cents ?? 4990}
+          stepClients={cfg?.extra_step_clients ?? 100}
+        />
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -132,7 +120,7 @@ function Title({ kicker, title, sub }: { kicker: string; title: string; sub?: st
     <div className="text-center">
       <p className="text-xs font-bold uppercase tracking-[0.2em] brand-text">{kicker}</p>
       <h2 className="font-display mt-1 text-3xl font-bold text-slate-900 sm:text-4xl">{title}</h2>
-      {sub && <p className="mt-2 text-slate-500">{sub}</p>}
+      {sub && <p className="mx-auto mt-3 max-w-2xl text-balance text-slate-500">{sub}</p>}
     </div>
   );
 }

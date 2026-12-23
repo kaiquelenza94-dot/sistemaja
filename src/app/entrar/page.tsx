@@ -15,7 +15,7 @@ export default async function EntrarPage({ searchParams }: PageProps<"/entrar">)
           <BrandMark className="text-2xl" />
           <h1 className="font-display text-gradient mt-8 text-5xl font-bold leading-tight">Crie, personalize e venda seus sistemas</h1>
           <ul className="mt-8 space-y-3 text-slate-300">
-            {["Sistemas prontos para 6 nichos", "Sua marca, seu preço, sua mensalidade", "Agenda, caixa, estoque e relatórios inclusos"].map((t) => (
+            {["Sistemas prontos para 8 nichos", "Sua marca, seu preço, sua mensalidade", "Agenda, caixa, estoque e relatórios inclusos"].map((t) => (
               <li key={t} className="flex items-center gap-3"><span className="brand-grad flex h-6 w-6 items-center justify-center rounded-full text-xs text-white">✓</span>{t}</li>
             ))}
           </ul>
