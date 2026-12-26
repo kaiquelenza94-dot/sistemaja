@@ -154,13 +154,13 @@ create function startia.member_ok(m startia.members) returns boolean language sq
 create function startia.credits_for(m startia.members) returns integer language sql stable security definer set search_path = '' as $$
   select case when exists (select 1 from startia.brands b where b.id = m.brand_id and b.owner_id = m.user_id) then 100 else startia.monthly_credits() end $$;
 
----------- página da marca ---------- */
+/* ---------- página da marca ---------- */
 create function startia.public_brand(p_slug text) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('slug', slug, 'name', name, 'tagline', tagline, 'color', color, 'logo', logo, 'price_cents', price_cents, 'off', off,
     'whatsapp', whatsapp, 'pay_url', pay_url, 'open', status = 'active' and startia.sub_ok(owner_id))
   from startia.brands where slug = p_slug $$;
 
----------- mensalidade de quem revende ---------- */
+/* ---------- mensalidade de quem revende ---------- */
 create function startia.sub_recalc(p_user uuid) returns void language sql security definer set search_path = '' as $$
   update startia.platform_subs s set paid_until = greatest(s.manual_until, (
     select ((max(p.due_on) + interval '1 month')::date + 1)::timestamp at time zone 'America/Sao_Paulo' from startia.platform_payments p where p.user_id = p_user and p.state = 'paid'))
@@ -202,7 +202,7 @@ create function startia.sub_info(p_user uuid) returns jsonb language sql stable 
 create function startia.start_sub() returns void language sql security definer set search_path = '' as $$
   insert into startia.platform_subs(user_id) select startia.ensure_profile() on conflict do nothing $$;
 
----------- quem revende ---------- */
+/* ---------- quem revende ---------- */
 create function startia.my_home() returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('name', p.name, 'is_owner', p.is_owner, 'price_cents', startia.platform_price(),
     'sub', (select jsonb_build_object('ok', startia.sub_ok(p.id), 'paid_until', s.paid_until, 'late', s.paid_until < now(), 'blocked', coalesce(s.blocked, false), 'canceled', coalesce(s.canceled, false),
@@ -266,7 +266,7 @@ begin
   else raise exception 'ação inválida'; end if;
 end $$;
 
----------- dono da plataforma ---------- */
+/* ---------- dono da plataforma ---------- */
 create function startia.owner_overview() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if not startia.is_owner() then raise exception 'sem acesso'; end if;
@@ -302,14 +302,13 @@ begin
   update startia.platform set price_cents = p_price, grace_days = p_grace, start_clients = p_clients where id;
 end $$;
 
----------- cliente final ---------- */
+/* ---------- cliente final ---------- */
 create function startia.join_brand(p_slug text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform startia.ensure_profile();
   insert into startia.members(brand_id, user_id) select id, (select auth.uid()) from startia.brands where slug = p_slug on conflict do nothing;
 end $$;
 
----------- cliente final ---------- */
 create function startia.my_access(p_slug text) returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('status', m.status, 'ok', startia.member_ok(m), 'open', b.status = 'active' and startia.sub_ok(b.owner_id), 'mine', b.owner_id = m.user_id,
     'paid_until', nullif(m.paid_until, 'infinity'), 'monthly', startia.credits_for(m),
@@ -329,7 +328,7 @@ create function startia.conversation_messages(p_conversation uuid) returns jsonb
 create function startia.delete_conversation(p_conversation uuid) returns void language sql security definer set search_path = '' as $$
   delete from startia.conversations c using startia.members m where c.id = p_conversation and m.id = c.member_id and m.user_id = (select auth.uid()) $$;
 
----------- uso das IAs: só o servidor chama ---------- */
+/* ---------- uso das IAs: só o servidor chama ---------- */
 create function startia.ai_begin(p_user uuid, p_slug text, p_conversation uuid, p_model text, p_content text, p_reserve integer, p_unlimited boolean, p_history integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare m startia.members; b startia.brands; c uuid; g uuid; back integer; h jsonb; dono boolean;
