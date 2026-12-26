@@ -6,7 +6,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const titulo = Playfair_Display({ subsets: ["latin"], variable: "--font-titulo" });
 
 export const metadata: Metadata = {
-  title: "IAJá: venda mais de 50 IAs com a sua marca",
+  title: "StartIA: venda inteligência artificial com a sua marca",
   description: "Monte sua plataforma de inteligência artificial com seu nome e sua logo.",
 };
 

@@ -1,5 +1,5 @@
-export function MarcaIaja() {
-  return <span className="mark">IA<i>Já<svg viewBox="0 0 10 14" aria-hidden="true"><path fill="#a78bfa" d="M6.5 0 1 8h3.2L3 14l6-8.5H5.6z" /></svg></i></span>;
+export function MarcaStartia() {
+  return <span className="mark" role="img" aria-label="StartIA"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9.5" fill="var(--ia)" /><path d="M12 9.2v13.6a1 1 0 0 0 1.5.9l11-6.8a1 1 0 0 0 0-1.8l-11-6.8a1 1 0 0 0-1.5.9z" fill="#fff" /></svg><span>Start<i>IA</i></span></span>;
 }
 
 export function Logo({ nome, logo }: { nome: string; logo: string }) {

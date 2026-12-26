@@ -10,5 +10,5 @@ export async function generateMetadata({ params }: LayoutProps<"/m/[slug]">): Pr
 /** Tudo daqui para dentro usa a cor, o nome e a logo de quem revende. */
 export default async function DaMarca({ children, params }: LayoutProps<"/m/[slug]">) {
   const m = await buscarMarca((await params).slug);
-  return <div style={corDaMarca(m.color)}>{children}</div>;
+  return <div className="marca" style={{ ...corDaMarca(m.color), minHeight: "100dvh" }}>{children}</div>;
 }

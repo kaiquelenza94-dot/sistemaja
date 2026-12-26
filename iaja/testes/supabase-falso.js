@@ -19,7 +19,7 @@ http.createServer((q, s) => {
       if (f) {
         const nomes = Object.keys(corpo), vars = {};
         const args = nomes.map((n, i) => { const v = corpo[n]; if (v === null) return `${n} => null`; vars[`a${i}`] = typeof v === 'object' ? JSON.stringify(v) : String(v); return `${n} => :'a${i}'`; });
-        const r = await sql(`begin; set local role ${quem.role}; select set_config('request.jwt.claims', :'claims', true) \\g /dev/null\nselect to_json(${f[1]}(${args.join(', ')})); commit;`, { ...vars, claims: JSON.stringify(quem) });
+        const r = await sql(`begin; set local role ${quem.role}; select set_config('request.jwt.claims', :'claims', true) \\g /dev/null\nselect to_json(${q.headers['content-profile'] === 'startia' ? 'startia' : 'public'}.${f[1]}(${args.join(', ')})); commit;`, { ...vars, claims: JSON.stringify(quem) });
         return manda(r ? JSON.parse(r) : null);
       }
       if (url.pathname === '/auth/v1/token') { const u = url.searchParams.get('grant_type') === 'refresh_token' ? await pessoa(`id = :'i'`, { i: corpo.refresh_token }) : await pessoa(`email = :'e' and pass = :'p'`, { e: corpo.email, p: corpo.password }); return u ? manda(sessao(u)) : manda({ error_code: 'invalid_credentials', msg: 'Invalid login credentials' }, 400); }

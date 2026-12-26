@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
-import { MarcaIaja } from "@/components/Marca";
+import { MarcaStartia } from "@/components/Marca";
 import { CATALOGO, chave, dolar, iasLigadas, type Fornecedor } from "@/lib/ia/catalogo";
 import { brl } from "@/lib/marca";
-import { Marcas, type LinhaMarca } from "./Marcas";
+import { asaasDeTeste, asaasLigado } from "@/lib/asaas";
+import { Tom, type NomeIcone } from "@/components/Desenhos";
+import { Ajustes, Assinantes, Avisos, type Assinante, type Regras } from "./Assinantes";
 
 const FORNECEDORES: [Fornecedor, string][] = [["openai", "OpenAI"], ["anthropic", "Anthropic"], ["google", "Google"], ["xai", "xAI"], ["deepseek", "DeepSeek"], ["fal", "fal.ai"]];
 
@@ -14,16 +16,19 @@ export default async function Dono() {
   const { data } = await supabase.rpc("owner_overview");
   if (!data) redirect("/painel");
   const custo = (micros: number) => brl((micros / 1e6) * dolar() * 100);
-  const marcas = (data.brands as (Omit<LinhaMarca, "custo"> & { cost_micros: number })[]).map(({ cost_micros, ...b }) => ({ ...b, custo: custo(cost_micros) }));
-  const cartoes = [["Marcas", String(marcas.length), `${marcas.filter((b) => b.status === "active").length} ativas`], ["Clientes na ponta", String(marcas.reduce((t, b) => t + b.clients, 0)), "somando todas as marcas"],
-    ["Gasto com IA neste mês", custo(data.cost_micros), `dólar a ${brl(dolar() * 100)}`], ["IAs ligadas", String(iasLigadas().length), `de ${CATALOGO.length}`]];
+  const subs = (data.subs as (Omit<Assinante, "custo"> & { cost_micros: number })[]).map(({ cost_micros, ...b }) => ({ ...b, custo: custo(cost_micros) }));
+  const pagando = subs.filter((s) => s.ok && !s.is_owner).length, ligado = asaasLigado();
+  const cartoes: [string, string, string, NomeIcone, string][] = [["Quem revende", String(subs.filter((s) => s.brand).length), `${pagando} com a mensalidade em dia`, "loja", "var(--bd)"], ["Clientes na ponta", String(subs.reduce((t, b) => t + b.clients, 0)), "somando todas as plataformas", "gente", "#38bdf8"],
+    ["Recebido neste mês", brl(data.received_cents), "mensalidades pagas pelo Asaas", "din", "#34d399"], ["Gasto com IA neste mês", custo(data.cost_micros), `dólar a ${brl(dolar() * 100)}`, "chip", "#fbbf24"]];
   return (
     <main className="wrap" style={{ paddingBlock: 24, display: "grid", gap: 24 }}>
-      <div className="row sp"><MarcaIaja /><Link className="btn sec" href="/painel">Minha marca</Link></div>
-      <h2>Painel do dono</h2>
-      <div className="grid" style={{ "--w": "200px" } as React.CSSProperties}>{cartoes.map(([t, v, h]) => <div className="card" key={t}><p className="mut">{t}</p><p className="num">{v}</p><small>{h}</small></div>)}</div>
-      <section className="card"><h3>Contas das IAs</h3><p className="mut">A chave de cada conta fica guardada na hospedagem, nunca aqui.</p><div className="chips">{FORNECEDORES.map(([id, n]) => <span className={`tag ${chave(id) ? "ok" : "warn"}`} key={id}>{n}: {chave(id) ? "ligada" : "falta a chave"}</span>)}</div></section>
-      <h2>Quem revende</h2><Marcas marcas={marcas} />
+      <div className="row sp"><MarcaStartia /><Link className="btn sec" href="/painel">Minha marca</Link></div>
+      <h1>Painel do dono</h1>
+      <div className="kpis">{cartoes.map(([t, v, h, i, c]) => <div className="card kpi" style={{ "--c": c } as React.CSSProperties} key={t}><div className="row"><Tom n={i} c={c} /><div><p className="mut">{t}</p><p className="num">{v}</p></div></div><small>{h}</small></div>)}</div>
+      <h2>Quem revende</h2><Assinantes lista={subs} />
+      <div className="dois"><Ajustes regras={data.platform as Regras} />
+        <div className="ajeita"><section className="card ajeita"><h3>Recebimento das mensalidades</h3><p><span className={`tag ${ligado ? "ok" : "warn"}`}>Asaas: {ligado ? (asaasDeTeste() ? "ligado no modo de teste" : "ligado") : "falta a chave"}</span></p>{ligado && <Avisos />}</section>
+          <section className="card"><h3>Contas das IAs</h3><p className="mut">{iasLigadas().length} de {CATALOGO.length} IAs ligadas. A chave de cada conta fica guardada na hospedagem, nunca aqui.</p><div className="chips">{FORNECEDORES.map(([id, n]) => <span className={`tag ${chave(id) ? "ok" : "warn"}`} key={id}>{n}: {chave(id) ? "ligada" : "falta a chave"}</span>)}</div></section></div></div>
     </main>
   );
 }
