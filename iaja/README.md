@@ -9,9 +9,10 @@ dono da plataforma > quem revende (nome, cor, logo, preço) > cliente final (cha
 **Estado**: testada só com IAs, login e banco de mentira (`testes/`). Falta testar com as contas reais.
 
 ## Ligar de verdade
-1. **Banco**: criar um projeto Supabase só da IAJá e rodar `supabase/migrations/20261226210000_iaja.sql`.
+1. **Banco**: já criado em 26/12/2026 (Supabase "IAJa Plataforma", `aoratxprloglnlodhubi`), com `supabase/migrations/20261226210000_iaja.sql` aplicada.
    Em Authentication > URL Configuration, pôr o endereço do site em Site URL e `https://ENDERECO/auth/callback**` em Redirect URLs.
-2. **Hospedagem**: projeto novo na Vercel com este repositório e Root Directory = `iaja`. Também roda em VPS (`npm run build` e `node .next/standalone/server.js`).
+2. **Hospedagem**: projeto novo na Vercel com este repositório e Root Directory = `iaja` (Settings > Build and Deployment).
+   Enquanto o PR não entrar na main, Production Branch = `claude/project-thread-xrkh4k` (Settings > Environments > Production). Também roda em VPS (`npm run build` e `node .next/standalone/server.js`).
 3. **Chaves**: na hospedagem, em Settings > Environment Variables, uma por fornecedor. Nunca no código nem em conversa.
 
    | Nome na hospedagem | Onde criar a chave |

@@ -4,10 +4,10 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { caminho, paraEndereco } from "@/lib/marca";
+import { enderecoDoSite } from "@/lib/site";
 
 export type Estado = { erro?: string; certo?: string };
-const site = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
-const volta = (para: string) => `${site()}/auth/callback?next=${encodeURIComponent(para)}`;
+const volta = (para: string) => `${enderecoDoSite()}/auth/callback?next=${encodeURIComponent(para)}`;
 
 /* ---------- conta ---------- */
 export async function conta(_: Estado, f: FormData): Promise<Estado> {
