@@ -16,7 +16,7 @@ Preço, tolerância e quantos clientes uma plataforma nova pode liberar (3 até 
 
 ## Ligar de verdade
 1. **Banco**: tudo fica no esquema `startia`, separado do `public`, então pode dividir o projeto Supabase com o SistemaJá.
-   Rodar as duas migrações de `supabase/migrations/` em ordem. Depois, em Settings > API > Exposed schemas, incluir `startia`.
+   Rodar a migração de `supabase/migrations/`. Depois, em Settings > API > Exposed schemas, incluir `startia`.
    Em Authentication > URL Configuration, pôr `https://ENDERECO/auth/callback**` em Redirect URLs. No banco dividido, o Site URL e os textos dos e-mails são os mesmos do SistemaJá, e quem tem conta em um entra no outro com a mesma senha.
 2. **Hospedagem**: aplicativo Node.js (Next.js), pasta raiz `iaja`. Variáveis em `.env.example`; `NEXT_PUBLIC_SITE_URL` é obrigatória. As que começam com `NEXT_PUBLIC_` precisam existir antes de montar o site.
 3. **Chaves**: na hospedagem, em nas variáveis de ambiente, uma por fornecedor. Nunca no código nem em conversa.

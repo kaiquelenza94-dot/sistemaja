@@ -18,13 +18,15 @@ create table startia.brands (
   slug text not null unique check (slug ~ '^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$'),
   name text not null check (char_length(name) between 2 and 28),
   tagline text not null default 'Todas as IAs em um só lugar' check (char_length(tagline) <= 60),
-  color text not null default '#7c3aed' check (color ~ '^#[0-9a-f]{6}$'),
+  color text not null default '#0f766e' check (color ~ '^#[0-9a-f]{6}$'),
   logo text not null default '' check (logo = '' or (logo ~ '^data:image/png;base64,[A-Za-z0-9+/=]+$' and char_length(logo) <= 200000)),
   price_cents integer not null default 9700 check (price_cents between 2900 and 99900),
   off text[] not null default '{}' check (cardinality(off) <= 200),
-  -- pending: esperando o dono da plataforma liberar. Sem isso, qualquer cadastro gastaria o saldo das IAs.
-  status text not null default 'pending' check (status in ('pending', 'active', 'blocked')),
+  -- blocked: pausa feita pelo dono. Quem não paga é barrado por sub_ok, sem mexer aqui.
+  status text not null default 'active' check (status in ('pending', 'active', 'blocked')),
   max_clients integer not null default 50 check (max_clients between 1 and 100000),
+  whatsapp text not null default '' check (whatsapp ~ '^([0-9]{10,15})?$'),
+  pay_url text not null default '' check (pay_url = '' or (pay_url ~ '^https://[^[:space:]<>"]+$' and char_length(pay_url) <= 400)),
   created_at timestamptz not null default now()
 );
 
@@ -77,13 +79,50 @@ create table startia.messages (
 );
 create index on startia.messages (conversation_id, id);
 
+create table startia.platform (
+  id boolean primary key default true check (id),
+  price_cents integer not null default 12990 check (price_cents between 500 and 999900),
+  -- Dias depois do vencimento antes de bloquear: o boleto demora a cair
+  grace_days integer not null default 3 check (grace_days between 0 and 30),
+  -- Quantos clientes cada marca nova pode liberar. Segura o gasto com IA até o dono aumentar.
+  start_clients integer not null default 3 check (start_clients between 1 and 100000)
+);
+insert into startia.platform default values;
+
+create table startia.platform_subs (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  -- Liberado à mão pelo dono (pagou por fora, cortesia)
+  manual_until timestamptz,
+  -- Calculado: o maior entre o liberado à mão e o que foi pago
+  paid_until timestamptz,
+  blocked boolean not null default false,
+  canceled boolean not null default false,
+  asaas_customer text,
+  asaas_subscription text unique,
+  created_at timestamptz not null default now()
+);
+create table startia.platform_payments (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  state text not null check (state in ('open', 'paid', 'lost')),
+  value_cents integer not null,
+  due_on date not null,
+  paid_on date,
+  url text not null default '',
+  updated_at timestamptz not null default now()
+);
+create index on startia.platform_payments (user_id, due_on);
+-- Ninguém lê nem grava direto nas tabelas
 alter table startia.profiles enable row level security;
 alter table startia.brands enable row level security;
 alter table startia.members enable row level security;
 alter table startia.conversations enable row level security;
 alter table startia.usage enable row level security;
 alter table startia.messages enable row level security;
-revoke all on startia.profiles, startia.brands, startia.members, startia.conversations, startia.usage, startia.messages from anon, authenticated;
+alter table startia.platform enable row level security;
+alter table startia.platform_subs enable row level security;
+alter table startia.platform_payments enable row level security;
+revoke all on all tables in schema startia from anon, authenticated;
 
 -- O perfil nasce no primeiro uso, sem gatilho no cadastro: assim nada daqui interfere em outro sistema que use o mesmo banco.
 create function startia.ensure_profile() returns uuid language plpgsql security definer set search_path = '' as $$
@@ -97,37 +136,101 @@ end $$;
 -- Créditos que entram a cada mês
 create function startia.monthly_credits() returns integer language sql immutable set search_path = '' as $$ select 2000 $$;
 
+create function startia.platform_price() returns integer language sql stable security definer set search_path = '' as $$ select price_cents from startia.platform $$;
+
 create function startia.is_owner() returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((select p.is_owner from startia.profiles p where p.id = (select auth.uid())), false) $$;
 
-create function startia.member_ok(m startia.members) returns boolean language sql stable security definer set search_path = '' as $$
-  select m.status = 'active' and m.paid_until > now() and exists (select 1 from startia.brands b where b.id = m.brand_id and b.status = 'active') $$;
+create function startia.sub_ok(p_user uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from startia.profiles where id = p_user and is_owner)
+    or exists (select 1 from startia.platform_subs s, startia.platform c where s.user_id = p_user and not s.blocked
+      and s.paid_until + case when s.canceled then interval '0' else make_interval(days => c.grace_days) end > now()) $$;
 
-/* ---------- página da marca ---------- */
+create function startia.member_ok(m startia.members) returns boolean language sql stable security definer set search_path = '' as $$
+  select m.status = 'active' and m.paid_until > now()
+    and exists (select 1 from startia.brands b where b.id = m.brand_id and b.status = 'active' and startia.sub_ok(b.owner_id)) $$;
+
+-- Quem revende só testa o próprio chat; o uso cheio é do cliente final
+create function startia.credits_for(m startia.members) returns integer language sql stable security definer set search_path = '' as $$
+  select case when exists (select 1 from startia.brands b where b.id = m.brand_id and b.owner_id = m.user_id) then 100 else startia.monthly_credits() end $$;
+
+---------- página da marca ---------- */
 create function startia.public_brand(p_slug text) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('slug', slug, 'name', name, 'tagline', tagline, 'color', color, 'logo', logo, 'price_cents', price_cents, 'off', off, 'open', status = 'active')
+  select jsonb_build_object('slug', slug, 'name', name, 'tagline', tagline, 'color', color, 'logo', logo, 'price_cents', price_cents, 'off', off,
+    'whatsapp', whatsapp, 'pay_url', pay_url, 'open', status = 'active' and startia.sub_ok(owner_id))
   from startia.brands where slug = p_slug $$;
 
-/* ---------- quem revende ---------- */
+---------- mensalidade de quem revende ---------- */
+create function startia.sub_recalc(p_user uuid) returns void language sql security definer set search_path = '' as $$
+  update startia.platform_subs s set paid_until = greatest(s.manual_until, (
+    select ((max(p.due_on) + interval '1 month')::date + 1)::timestamp at time zone 'America/Sao_Paulo' from startia.platform_payments p where p.user_id = p_user and p.state = 'paid'))
+  where s.user_id = p_user $$;
+
+-- Só o servidor chama. Grava a assinatura criada no Asaas; false = já existia outra
+create function startia.sub_link(p_user uuid, p_customer text, p_subscription text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  insert into startia.platform_subs(user_id) values (p_user) on conflict do nothing;
+  update startia.platform_subs set asaas_customer = p_customer, asaas_subscription = p_subscription, canceled = false
+    where user_id = p_user and asaas_subscription is null and not blocked;
+  return found;
+end $$;
+
+-- Grava a cobrança e refaz a conta do prazo. Pode repetir à vontade; estorno tira o prazo de volta.
+create function startia.sub_payment(p_id text, p_subscription text, p_state text, p_value integer, p_due date, p_paid date, p_url text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare u uuid;
+begin
+  select coalesce((select user_id from startia.platform_subs where asaas_subscription = p_subscription), (select user_id from startia.platform_payments where id = p_id)) into u;
+  if u is null then return false; end if;
+  insert into startia.platform_payments(id, user_id, state, value_cents, due_on, paid_on, url) values (p_id, u, p_state, p_value, p_due, p_paid, coalesce(p_url, ''))
+    on conflict (id) do update set state = excluded.state, value_cents = excluded.value_cents, due_on = excluded.due_on, paid_on = excluded.paid_on, url = excluded.url, updated_at = now();
+  perform startia.sub_recalc(u);
+  return true;
+end $$;
+
+create function startia.sub_end(p_subscription text) returns void language plpgsql security definer set search_path = '' as $$
+declare u uuid;
+begin
+  update startia.platform_subs set asaas_subscription = null, canceled = true where asaas_subscription = p_subscription returning user_id into u;
+  delete from startia.platform_payments where user_id = u and state = 'open';
+end $$;
+
+create function startia.sub_info(p_user uuid) returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('customer', asaas_customer, 'subscription', asaas_subscription, 'blocked', blocked, 'paid_until', paid_until) from startia.platform_subs where user_id = p_user $$;
+
+-- Marca que a pessoa entrou na área de quem revende: aparece para o dono mesmo antes de pagar
+create function startia.start_sub() returns void language sql security definer set search_path = '' as $$
+  insert into startia.platform_subs(user_id) select startia.ensure_profile() on conflict do nothing $$;
+
+---------- quem revende ---------- */
 create function startia.my_home() returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('name', p.name, 'is_owner', p.is_owner, 'brand', (
-    select to_jsonb(b) - 'owner_id' || jsonb_build_object('active_clients', (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)))
-    from startia.brands b where b.owner_id = p.id))
+  select jsonb_build_object('name', p.name, 'is_owner', p.is_owner, 'price_cents', startia.platform_price(),
+    'sub', (select jsonb_build_object('ok', startia.sub_ok(p.id), 'paid_until', s.paid_until, 'late', s.paid_until < now(), 'blocked', coalesce(s.blocked, false), 'canceled', coalesce(s.canceled, false),
+      'linked', s.asaas_subscription is not null,
+      -- O que pagar: a cobrança vencida mais nova; sem vencida, a próxima
+      'pay', (select jsonb_build_object('url', x.url, 'due_on', x.due_on, 'value_cents', x.value_cents) from startia.platform_payments x where x.user_id = p.id and x.state = 'open' and x.url <> ''
+        order by (x.due_on <= (now() at time zone 'America/Sao_Paulo')::date) desc, abs(x.due_on - (now() at time zone 'America/Sao_Paulo')::date) limit 1))
+      from (select 1) um left join startia.platform_subs s on s.user_id = p.id),
+    'brand', (select to_jsonb(b) - 'owner_id' || jsonb_build_object('active_clients', (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)))
+      from startia.brands b where b.owner_id = p.id))
   from startia.profiles p where p.id = (select auth.uid()) $$;
 
-create function startia.create_brand(p_name text, p_slug text) returns void language plpgsql security definer set search_path = '' as $$
-declare b uuid;
+create function startia.create_brand(p jsonb) returns void language plpgsql security definer set search_path = '' as $$
+declare eu uuid := startia.ensure_profile(); b uuid;
 begin
-  if (select auth.uid()) is null then raise exception 'login'; end if;
-  insert into startia.brands(owner_id, name, slug) values ((select auth.uid()), trim(p_name), p_slug) returning id into b;
-  insert into startia.members(brand_id, user_id) values (b, (select auth.uid()));
+  if not startia.sub_ok(eu) then raise exception 'assinatura'; end if;
+  insert into startia.brands(owner_id, name, slug, color, logo, price_cents, max_clients)
+    values (eu, trim(p->>'name'), p->>'slug', coalesce(lower(p->>'color'), '#0f766e'), coalesce(p->>'logo', ''), coalesce((p->>'price_cents')::int, 9700), (select start_clients from startia.platform)) returning id into b;
+  insert into startia.members(brand_id, user_id, status, paid_until, credits, credits_reset_at) values (b, eu, 'active', 'infinity', 100, now() + interval '30 days');
 end $$;
 
 create function startia.save_brand(p jsonb) returns void language plpgsql security definer set search_path = '' as $$
 begin
+  if not startia.sub_ok((select auth.uid())) then raise exception 'assinatura'; end if;
   update startia.brands set
     name = coalesce(trim(p->>'name'), name), tagline = coalesce(trim(p->>'tagline'), tagline), color = coalesce(lower(p->>'color'), color),
     logo = coalesce(p->>'logo', logo), price_cents = coalesce((p->>'price_cents')::int, price_cents),
+    whatsapp = coalesce(p->>'whatsapp', whatsapp), pay_url = coalesce(trim(p->>'pay_url'), pay_url),
     off = case when p ? 'off' then array(select jsonb_array_elements_text(p->'off')) else off end
   where owner_id = (select auth.uid());
   if not found then raise exception 'sem marca'; end if;
@@ -149,7 +252,7 @@ begin
   if m.user_id = b.owner_id then raise exception 'conta de quem revende'; end if;
   if p_action = 'block' then update startia.members set status = 'blocked' where id = m.id;
   elsif p_action = 'release' then
-    if b.status <> 'active' then raise exception 'marca não liberada'; end if;
+    if b.status <> 'active' or not startia.sub_ok(b.owner_id) then raise exception 'marca não liberada'; end if;
     -- Conta também quem já recebeu créditos neste mês: senão, bloquear um e liberar outro daria créditos sem fim
     if not startia.member_ok(m) and (select count(*) from startia.members x where x.brand_id = b.id and x.user_id <> b.owner_id and x.id <> m.id
       and (startia.member_ok(x) or x.credits_reset_at > now())) >= b.max_clients then raise exception 'limite de clientes'; end if;
@@ -163,46 +266,56 @@ begin
   else raise exception 'ação inválida'; end if;
 end $$;
 
-/* ---------- dono da plataforma ---------- */
+---------- dono da plataforma ---------- */
 create function startia.owner_overview() returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if not startia.is_owner() then raise exception 'sem acesso'; end if;
   return jsonb_build_object(
+    'platform', (select to_jsonb(c) - 'id' from startia.platform c),
     'cost_micros', (select coalesce(sum(cost_micros), 0) from startia.usage where created_at >= date_trunc('month', now())),
-    'brands', (select coalesce(jsonb_agg(x order by x.created_at desc), '[]') from (
-      select b.id, b.name, b.slug, b.status, b.max_clients, b.created_at, u.email,
+    'received_cents', (select coalesce(sum(value_cents), 0) from startia.platform_payments where state = 'paid' and paid_on >= date_trunc('month', now() at time zone 'America/Sao_Paulo')::date),
+    'subs', (select coalesce(jsonb_agg(x order by x.created_at desc), '[]') from (
+      select p.id, p.name, u.email, p.is_owner, s.created_at, startia.sub_ok(p.id) as ok, s.paid_until, coalesce(s.blocked, false) as blocked, s.asaas_subscription is not null as linked,
+        b.name as brand, b.slug, b.max_clients,
         (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)) as clients,
         (select coalesce(sum(g.cost_micros), 0) from startia.usage g join startia.members m on m.id = g.member_id where m.brand_id = b.id and g.created_at >= date_trunc('month', now())) as cost_micros
-      from startia.brands b join auth.users u on u.id = b.owner_id) x));
+      from startia.profiles p join auth.users u on u.id = p.id left join startia.platform_subs s on s.user_id = p.id left join startia.brands b on b.owner_id = p.id
+      where s.user_id is not null or b.id is not null) x));
 end $$;
 
-create function startia.set_brand(p_brand uuid, p_status text, p_max integer) returns void language plpgsql security definer set search_path = '' as $$
-declare b startia.brands;
+create function startia.owner_sub(p_user uuid, p_action text, p_value integer) returns void language plpgsql security definer set search_path = '' as $$
 begin
   if not startia.is_owner() then raise exception 'sem acesso'; end if;
-  update startia.brands set status = p_status, max_clients = p_max where id = p_brand returning * into b;
-  if b.id is null then raise exception 'marca não encontrada'; end if;
-  -- Quem revende usa a própria plataforma enquanto a marca estiver ativa
-  if p_status = 'active' then
-    update startia.members set status = 'active', paid_until = 'infinity',
-      credits = case when credits_reset_at > now() then credits else startia.monthly_credits() end,
-      credits_reset_at = case when credits_reset_at > now() then credits_reset_at else now() + interval '30 days' end
-    where brand_id = b.id and user_id = b.owner_id;
-  end if;
+  insert into startia.platform_subs(user_id) values (p_user) on conflict do nothing;
+  if p_action = 'release' then
+    if p_value not between 1 and 400 then raise exception 'dias'; end if;
+    update startia.platform_subs set blocked = false, manual_until = greatest(paid_until, now()) + make_interval(days => p_value) where user_id = p_user;
+    perform startia.sub_recalc(p_user);
+  elsif p_action in ('block', 'unblock') then update startia.platform_subs set blocked = p_action = 'block' where user_id = p_user;
+  elsif p_action = 'limit' then update startia.brands set max_clients = p_value where owner_id = p_user;
+  else raise exception 'ação inválida'; end if;
 end $$;
 
-/* ---------- cliente final ---------- */
+create function startia.owner_platform(p_price integer, p_grace integer, p_clients integer) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not startia.is_owner() then raise exception 'sem acesso'; end if;
+  update startia.platform set price_cents = p_price, grace_days = p_grace, start_clients = p_clients where id;
+end $$;
+
+---------- cliente final ---------- */
 create function startia.join_brand(p_slug text) returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform startia.ensure_profile();
   insert into startia.members(brand_id, user_id) select id, (select auth.uid()) from startia.brands where slug = p_slug on conflict do nothing;
 end $$;
 
+---------- cliente final ---------- */
 create function startia.my_access(p_slug text) returns jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('status', m.status, 'ok', startia.member_ok(m), 'paid_until', nullif(m.paid_until, 'infinity'), 'monthly', startia.monthly_credits(),
-    'credits', case when m.credits_reset_at <= now() and startia.member_ok(m) then startia.monthly_credits() else m.credits end,
-    'conversations', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title) order by c.updated_at desc), '[]')
-      from (select * from startia.conversations where member_id = m.id order by updated_at desc limit 100) c))
+  select jsonb_build_object('status', m.status, 'ok', startia.member_ok(m), 'open', b.status = 'active' and startia.sub_ok(b.owner_id), 'mine', b.owner_id = m.user_id,
+    'paid_until', nullif(m.paid_until, 'infinity'), 'monthly', startia.credits_for(m),
+    'credits', case when m.credits_reset_at <= now() and startia.member_ok(m) then startia.credits_for(m) else m.credits end,
+    'conversations', case when startia.member_ok(m) then (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title) order by c.updated_at desc), '[]')
+      from (select * from startia.conversations where member_id = m.id order by updated_at desc limit 100) c) else '[]' end)
   from startia.members m join startia.brands b on b.id = m.brand_id where b.slug = p_slug and m.user_id = (select auth.uid()) $$;
 
 create function startia.conversation_messages(p_conversation uuid) returns jsonb language sql stable security definer set search_path = '' as $$
@@ -211,20 +324,20 @@ create function startia.conversation_messages(p_conversation uuid) returns jsonb
       from (select * from startia.messages where conversation_id = c.id order by id desc limit 200) x), '[]'),
     'jobs', coalesce((select jsonb_agg(jsonb_build_object('id', g.id, 'model', g.model) order by g.created_at)
       from startia.usage g where g.conversation_id = c.id and g.status = 'reserved' and g.job is not null), '[]'))
-  from startia.conversations c join startia.members m on m.id = c.member_id where c.id = p_conversation and m.user_id = (select auth.uid()) $$;
+  from startia.conversations c join startia.members m on m.id = c.member_id where c.id = p_conversation and m.user_id = (select auth.uid()) and startia.member_ok(m) $$;
 
 create function startia.delete_conversation(p_conversation uuid) returns void language sql security definer set search_path = '' as $$
   delete from startia.conversations c using startia.members m where c.id = p_conversation and m.id = c.member_id and m.user_id = (select auth.uid()) $$;
 
-/* ---------- uso das IAs: só o servidor chama ---------- */
--- Reserva os créditos ANTES de chamar a IA, com a linha do cliente travada, para dois pedidos ao mesmo tempo não gastarem o mesmo saldo.
+---------- uso das IAs: só o servidor chama ---------- */
 create function startia.ai_begin(p_user uuid, p_slug text, p_conversation uuid, p_model text, p_content text, p_reserve integer, p_unlimited boolean, p_history integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare m startia.members; b startia.brands; c uuid; g uuid; back integer; h jsonb;
+declare m startia.members; b startia.brands; c uuid; g uuid; back integer; h jsonb; dono boolean;
 begin
   select * into b from startia.brands where slug = p_slug;
   select * into m from startia.members where brand_id = b.id and user_id = p_user for update;
   if m.id is null or not startia.member_ok(m) then return jsonb_build_object('error', 'access'); end if;
+  dono := m.user_id = b.owner_id;
   if p_model = any (b.off) then return jsonb_build_object('error', 'model'); end if;
   if p_conversation is not null and not exists (select 1 from startia.conversations where id = p_conversation and member_id = m.id) then return jsonb_build_object('error', 'conversation'); end if;
 
@@ -232,15 +345,15 @@ begin
   with x as (update startia.usage set status = 'failed' where member_id = m.id and status = 'reserved' and job is null and created_at < now() - interval '15 minutes' returning reserved)
   select coalesce(sum(reserved), 0) into back from x;
   m.credits := m.credits + back;
-  if m.credits_reset_at <= now() then m.credits := startia.monthly_credits(); m.credits_reset_at := now() + interval '30 days'; end if;
+  if m.credits_reset_at <= now() then m.credits := startia.credits_for(m); m.credits_reset_at := now() + interval '30 days'; end if;
   update startia.members set credits = m.credits, credits_reset_at = m.credits_reset_at where id = m.id;
 
   if (select count(*) from startia.usage where member_id = m.id and created_at > now() - interval '1 minute') >= 15
     or (select count(*) from startia.usage where member_id = m.id and created_at > now() - interval '1 hour') >= 200
     or (select count(*) from startia.usage where member_id = m.id and status = 'reserved' and created_at > now() - interval '15 minutes') >= 3
     or (p_unlimited and (select count(*) from startia.usage where member_id = m.id and unlimited and created_at > now() - interval '1 day') >= 300)
-    -- Uso justo das ilimitadas: 3.000 por mês. Segura o prejuízo se alguém usar robô
-    or (p_unlimited and (select count(*) from startia.usage where member_id = m.id and unlimited and created_at > now() - interval '30 days') >= 3000)
+    -- Uso justo das ilimitadas: 3.000 por mês para o cliente e 100 para o teste de quem revende
+    or (p_unlimited and (select count(*) from startia.usage where member_id = m.id and unlimited and created_at > now() - interval '30 days') >= case when dono then 100 else 3000 end)
   then return jsonb_build_object('error', 'rate'); end if;
   if not p_unlimited and m.credits < p_reserve then return jsonb_build_object('error', 'credits', 'credits', m.credits); end if;
 
@@ -296,9 +409,10 @@ end $$;
 
 /* ---------- permissões ---------- */
 revoke execute on all functions in schema startia from public, anon, authenticated;
-grant execute on function startia.public_brand(text) to anon, authenticated;
-grant execute on function startia.my_home(), startia.create_brand(text, text), startia.save_brand(jsonb), startia.brand_members(), startia.set_member(uuid, text),
-  startia.owner_overview(), startia.set_brand(uuid, text, integer), startia.join_brand(text), startia.my_access(text), startia.conversation_messages(uuid),
-  startia.delete_conversation(uuid) to authenticated;
+grant execute on function startia.public_brand(text), startia.platform_price() to anon, authenticated;
+grant execute on function startia.my_home(), startia.start_sub(), startia.create_brand(jsonb), startia.save_brand(jsonb), startia.brand_members(), startia.set_member(uuid, text),
+  startia.owner_overview(), startia.owner_sub(uuid, text, integer), startia.owner_platform(integer, integer, integer), startia.join_brand(text), startia.my_access(text),
+  startia.conversation_messages(uuid), startia.delete_conversation(uuid) to authenticated;
+grant execute on function startia.sub_link(uuid, text, text), startia.sub_payment(text, text, text, integer, date, date, text), startia.sub_end(text), startia.sub_info(uuid), startia.platform_price() to service_role;
 grant execute on function startia.public_brand(text), startia.ai_begin(uuid, text, uuid, text, text, integer, boolean, integer), startia.ai_job(uuid, jsonb), startia.ai_get_job(uuid, uuid),
   startia.ai_finish(uuid, integer, bigint, text, jsonb), startia.ai_fail(uuid) to service_role;
