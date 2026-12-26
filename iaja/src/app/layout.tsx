@@ -7,6 +7,7 @@ const titulo = Playfair_Display({ subsets: ["latin"], variable: "--font-titulo" 
 
 export const metadata: Metadata = {
   title: "StartIA: venda inteligência artificial com a sua marca",
+  icons: "/icone.png",
   description: "Monte sua plataforma de inteligência artificial com seu nome e sua logo.",
 };
 

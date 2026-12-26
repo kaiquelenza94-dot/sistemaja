@@ -18,6 +18,6 @@ export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 NEXT_PUBLIC_SUPABASE_PUBL
 export OPENAI_API_KEY=teste-openai ANTHROPIC_API_KEY=teste-anthropic GEMINI_API_KEY=teste-google XAI_API_KEY=teste-xai DEEPSEEK_API_KEY=teste-deepseek FAL_KEY=teste-fal
 [ "$1" = "so-banco" ] && exit 0
 npx next build >/tmp/iaja-build.log 2>&1 || { tail -40 /tmp/iaja-build.log; exit 1; }
-cp -r .next/static .next/standalone/.next/static
+cp -r .next/static .next/standalone/.next/static; cp -r public .next/standalone/public
 PORT=3100 HOSTNAME=localhost node .next/standalone/server.js >/tmp/iaja-site.log 2>&1 & echo $! >/tmp/iaja-site.pid
 for i in $(seq 40); do curl -s -o /dev/null http://localhost:3100/ && break; sleep .5; done; echo pronto
