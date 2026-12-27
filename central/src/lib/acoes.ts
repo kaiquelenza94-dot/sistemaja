@@ -59,7 +59,7 @@ export const criarSistema = async (_: Estado, f: FormData) => comoDono(async () 
 });
 export const salvarSistema = async (_: Estado, f: FormData) => comoDono(async () => {
   const propria = f.get("propria") === "on", m = marca(f);
-  await pega(banco().from("sistemas").update({ nome: m.nome, cor: propria ? m.cor || "#087443" : "", logo: propria ? m.logo : "" }).eq("id", id(f)));
+  await pega(banco().from("sistemas").update({ nome: m.nome, cor: propria ? m.cor || "#0c1510" : "", logo: propria ? m.logo : "" }).eq("id", id(f)));
   return { certo: "Salvo." };
 });
 export const salvarLigacao = async (_: Estado, f: FormData) => comoDono(async () => {
@@ -124,7 +124,7 @@ export const reenviarAviso = async (_: Estado, f: FormData) => comoDono(async ()
 
 export const salvarMarca = async (_: Estado, f: FormData) => comoDono(async () => {
   const m = marca(f);
-  await pega(banco().from("config").update({ nome: m.nome, cor: m.cor || "#087443", logo: m.logo, recebedor: t(f, "recebedor").slice(0, 100) }).eq("id", true));
+  await pega(banco().from("config").update({ nome: m.nome, cor: m.cor || "#0c1510", logo: m.logo, recebedor: t(f, "recebedor").slice(0, 100) }).eq("id", true));
   return { certo: "Marca salva." };
 });
 export const salvarRegras = async (_: Estado, f: FormData) => comoDono(async () => {

@@ -27,7 +27,7 @@ await entra('dono@teste.test', 'senha-de-teste'); await d.getByText('Comece cada
 await d.goto(S + '/painel/ajustes');
 await d.getByLabel('Nome', { exact: true }).fill('Lenza Pagamentos'); await d.getByLabel('Roxo').click(); await d.getByLabel('Nome que aparece no banco').fill('Kaique Lenza Tecnologia');
 const png = await d.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#7c3aed'; x.font = 'bold 110px sans-serif'; x.fillText('LENZA', 20, 118); return c.toDataURL().split(',')[1]; });
-ok('já vem com a PagLiber', sql(`select nome||cor from central.config`) === 'PagLiber#087443'); await d.getByRole('button', { name: 'Tirar a logo' }).click(); await d.getByLabel('Logo (PNG').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await d.getByRole('button', { name: 'Tirar a logo' }).waitFor();
+ok('já vem com a PagLiber', sql(`select nome||cor from central.config`) === 'PagLiber#0c1510'); await d.getByRole('button', { name: 'Tirar a logo' }).click(); await d.getByLabel('Logo (PNG').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await d.getByRole('button', { name: 'Tirar a logo' }).waitFor();
 await d.getByRole('button', { name: 'Salvar marca' }).click(); await d.getByText('Marca salva.').waitFor(); ok('marca salva', sql(`select nome||cor||(length(logo) > 100) from central.config`) === 'Lenza Pagamentos#7c3aedtrue');
 await d.getByRole('button', { name: 'Ligar os avisos' }).click(); await d.getByText('Avisos ligados').waitFor(); await d.getByRole('button', { name: 'Ligar os avisos' }).click(); await d.waitForTimeout(400);
 let fin = await asaas(); ok('aviso cadastrado uma vez só', fin.avisos.length === 1 && fin.avisos[0].authToken.length >= 32 && fin.avisos[0].events.length === 15);
@@ -98,6 +98,14 @@ await asaas(`/quieto/${nov.id}`); await c.goto(um.link); await c.getByText('Venc
 await ate('sistema recebeu liberar de novo', () => chegou.filter((a) => a.evento === 'acesso.liberado').length === 2);
 await asaas(`/${nov.id}/REFUNDED`); ok('estorno de um mês não tira o outro já pago', (await C.acesso({ ref: 'cliente-1' })).liberado); await asaas(`/${cob1}/REFUNDED`); await ate('estorno bloqueia', () => chegou.filter((a) => a.evento === 'acesso.bloqueado').length === 2);
 await asaas(`/${cob1}/RECEIVED`); await ate('pagou de novo, liberou', () => chegou.filter((a) => a.evento === 'acesso.liberado').length === 3);
+
+// ---------- mês curto: assinou dia 31, pagou 28/02, a próxima vence 31/03 ----------
+const fimDe = (...meses) => sql(`begin; insert into central.assinaturas(id, sistema_id, plano_id, nome, email, centavos, asaas_assinatura) select '99999999-0000-4000-8000-000000000000', sistema_id, id, 'x', 'x@x.x', 500, 'sub_mes' from central.planos limit 1;
+  do $$ begin ${meses.map(([v, e]) => `perform central.grava_pagamento('m${v}', 'sub_mes', '${e}', 500, 500, 0, '', '${v}', null, '');`).join(' ')} perform central.confere_acesso('99999999-0000-4000-8000-000000000000'); end $$;
+  select (pago_ate at time zone 'America/Sao_Paulo')::date from central.assinaturas where asaas_assinatura = 'sub_mes'; rollback`);
+ok('dia 31: vale até a próxima cobrança', fimDe(['2027-02-28', 'paga'], ['2027-03-31', 'aberta']) === '2027-04-01');
+ok('dia 31: cobrança perdida não estica', fimDe(['2027-02-28', 'paga'], ['2027-03-31', 'perdida']) === '2027-03-29');
+ok('dia comum não muda', fimDe(['2027-02-10', 'paga'], ['2027-03-10', 'aberta']) === '2027-03-11');
 
 // ---------- venda por revendedor ----------
 await c.goto(S + '/assinar/startia/revenda?r=rita-souza'); await foto(c, 'link-de-venda'); const compra = async (nome, email, doc) => { await c.getByLabel('Nome completo').fill(nome); await c.getByLabel('E-mail').fill(email); await c.getByLabel('CPF ou CNPJ').fill(doc); await c.getByRole('button', { name: 'Continuar' }).click(); };
