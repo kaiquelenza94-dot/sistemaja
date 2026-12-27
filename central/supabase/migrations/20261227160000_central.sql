@@ -232,6 +232,7 @@ create function central.resumo(p_mes date, p_sistema uuid default null) returns 
     'vendido', (select coalesce(sum(centavos), 0) from pg), 'liquido', (select coalesce(sum(liquido), 0) from pg), 'comissao', (select coalesce(sum(comissao), 0) from pg), 'vendas', (select count(*) from pg),
     'em_dia', (select count(*) from asn where liberado and not cancelada and not atrasada),
     'atrasadas', (select count(*) from asn where atrasada and not cancelada and pago_ate is not null),
+    'dias', (select jsonb_agg(coalesce(x.total, 0) order by d) from generate_series(p_mes, (p_mes + interval '1 month')::date - 1, interval '1 day') d left join (select pago_em, sum(centavos) as total from pg group by pago_em) x on x.pago_em = d::date),
     'sistemas', (select coalesce(jsonb_agg(x order by x.vendido desc, x.nome), '[]') from (
       select s.id, s.nome, coalesce(sum(pg.centavos), 0) as vendido, coalesce(sum(pg.liquido - pg.comissao), 0) as fica, count(pg.id) as vendas
       from central.sistemas s left join pg on pg.sistema_id = s.id where p_sistema is null or s.id = p_sistema group by s.id) x),
