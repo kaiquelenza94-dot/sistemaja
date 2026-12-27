@@ -3,16 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { measureLabel, n0, n1, portion, SOURCE_LABEL, type Food, type Item, type Measure } from "@/lib/nutricao";
+import { measureLabel, n0, n1, portion, SOURCE_LABEL, type Food, type Item, type Measure, type Saved } from "@/lib/nutricao";
 import type { SaveResult } from "@/lib/actions/nutricao";
 
-type Saved = { id: string; name: string; items: { n: string; g: number }[] };
 const GRAM: Measure = { n: "gramas", g: 1 };
 
 /** Janela para achar um alimento, escolher a quantidade e anotar. Serve para o diário do cliente e para o plano que a equipe monta. */
-export default function AddFood({ systemId, title, save, recent = [], saved = [], logSaved, foodsHref, withNote, label = "Adicionar" }: {
+export default function AddFood({ systemId, title, save, recent = [], saved = [], logSaved, foodsHref, withNote, label = "Adicionar", pick: onPick }: {
   systemId: string; title: string; label?: string; recent?: Food[]; saved?: Saved[]; foodsHref?: string; withNote?: boolean;
-  save: (items: Item[], note?: string) => Promise<SaveResult>; logSaved?: (id: string) => Promise<SaveResult>;
+  /** Com "pick", o alimento volta para quem abriu a janela, sem gravar nada. */
+  pick?: (food: Food, item: Item) => void;
+  save?: (items: Item[], note?: string) => Promise<SaveResult>; logSaved?: (id: string) => Promise<SaveResult>;
 }) {
   const [open, setOpen] = useState(false), [tab, setTab] = useState<"busca" | "salvas">("busca");
   const [q, setQ] = useState(""), [found, setFound] = useState<Food[] | null>(null), [fail, setFail] = useState(false);
@@ -50,7 +51,12 @@ export default function AddFood({ systemId, title, save, recent = [], saved = []
     } catch { setMsg({ ok: false, text: "Sem conexão. Confira a internet e tente de novo." }); }
     setBusy(false);
   }
-  const add = () => food && valid && run(() => save([{ f: food.id, g, l: measure === GRAM ? (g === Number(food.grams) ? food.label ?? null : null) : measureLabel(amount, measure) }], note), `${food.name} anotado. Pode adicionar outro.`);
+  function add() {
+    if (!food || !valid) return;
+    const item: Item = { f: food.id, g, l: measure === GRAM ? (g === Number(food.grams) ? food.label ?? null : null) : measureLabel(amount, measure) };
+    if (onPick) { onPick(food, item); setMsg({ ok: true, text: `${food.name} entrou no prato. Pode adicionar outro.` }); setFood(null); setQ(""); setFound(null); }
+    else if (save) void run(() => save([item], note), `${food.name} anotado. Pode adicionar outro.`);
+  }
   const step = (d: number) => { const s = measure === GRAM ? 10 : 0.5, v = Math.max(s, Math.round(((Number.isFinite(amount) ? amount : 0) + d * s) * 10) / 10); setQty(String(v).replace(".", ",")); };
 
   const list = term.length < 2 ? recent : found;
@@ -68,7 +74,7 @@ export default function AddFood({ systemId, title, save, recent = [], saved = []
             {msg && <p role="status" className={`rounded-xl px-3 py-2 text-sm font-medium ${msg.ok ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>{msg.text}</p>}
             {!food && logSaved && (
               <div className="flex gap-2" role="tablist">
-                {([["busca", "Alimentos"], ["salvas", "Salvas"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tab === k ? "btn" : "btn-outline"} px-4 py-2`}>{l}</button>)}
+                {([["busca", "Alimentos"], ["salvas", "Meus pratos"]] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`${tab === k ? "btn" : "btn-outline"} px-4 py-2`}>{l}</button>)}
               </div>
             )}
             {!food && tab === "busca" && (
@@ -94,7 +100,7 @@ export default function AddFood({ systemId, title, save, recent = [], saved = []
             )}
             {!food && tab === "salvas" && logSaved && (
               <div className="flex-1 overflow-y-auto">
-                {saved.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Anote uma refeição no diário e toque em Salvar refeição. Depois ela entra aqui com um toque.</p>}
+                {saved.length === 0 && <p className="py-6 text-center text-sm text-slate-500">Monte um prato em Meus pratos, no menu, ou salve uma refeição do diário. Depois ele entra aqui com um toque.</p>}
                 <ul className="divide-y divide-slate-100">
                   {saved.map((s) => <li key={s.id} className="flex items-center justify-between gap-3 py-3"><span className="min-w-0"><span className="block font-semibold text-slate-900">{s.name}</span><span className="line-clamp-2 text-xs text-slate-500">{s.items.map((i) => i.n).join(", ")}</span></span><button type="button" disabled={busy} onClick={() => run(() => logSaved(s.id), `${s.name} anotado.`)} className="btn shrink-0 px-3 py-2">Usar</button></li>)}
                 </ul>

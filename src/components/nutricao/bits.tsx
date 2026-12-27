@@ -1,7 +1,10 @@
-import { n0, type Goals } from "@/lib/nutricao";
+import Link from "next/link";
+import { drink } from "@/lib/actions/nutricao";
+import { bmi, FIBER_REF, MICROS, n0, n1, SODIUM_MAX, sumMicro, type Goals, type Micro } from "@/lib/nutricao";
+import { Hidden } from "@/components/clinica/bits";
+import { Bar, TONE } from "./bits-chart";
+export { Bar, TONE };
 
-/** Cores fixas de cada nutriente em todas as telas. */
-export const TONE = { protein: "#34d399", carb: "#fbbf24", fat: "#60a5fa" } as const;
 
 /** O que falta ou passou, sem tom de bronca. */
 export function status(v: number, goal: number | null, unit: string) {
@@ -22,15 +25,6 @@ export function Ring({ value, goal, label, unit, color }: { value: number; goal:
       </svg>
       <p className="mt-1 font-semibold text-slate-900">{label}</p>
       <p className="text-xs text-slate-500">{status(value, goal, unit)}</p>
-    </div>
-  );
-}
-
-export function Bar({ value, goal, label, unit = "g", color }: { value: number; goal: number | null; label: string; unit?: string; color: string }) {
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold text-slate-900">{label}</span><span className="text-slate-500"><b className="text-slate-900">{n0(value)}</b>{goal ? ` de ${n0(goal)}` : ""} {unit}</span></div>
-      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${goal ? Math.min(100, (value / goal) * 100) : 0}%`, background: color }} /></div>
     </div>
   );
 }
@@ -85,5 +79,64 @@ export function WeightChart({ points }: { points: { day: string; kg: number }[] 
       <text x="14" y={h + 21} fontSize="14" fill="currentColor" className="text-slate-500">{br(points[0].day)}</text>
       <text x={w - 14} y={h + 21} textAnchor="end" fontSize="14" fill="currentColor" className="text-slate-500">{br(points[points.length - 1].day)}</text>
     </svg>
+  );
+}
+
+/** Vitaminas, minerais e fibra perto do valor de referência. Diz quando falta dado, para ninguém ler ausência como carência. */
+export function MicroPanel({ list, days = 1, open = true }: { list: { fiber?: number | null; sodium?: number | null; micro?: Micro | null }[]; days?: number; open?: boolean }) {
+  const { total, missing } = sumMicro(list), div = Math.max(1, days), t = (k: "fiber" | "sodium") => list.reduce((a, x) => a + Number(x[k] ?? 0), 0) / div;
+  const rows: [string, string, string, number, number, number][] = [...MICROS.map(([k, l, u, ref]): [string, string, string, number, number, number] => [k, l, u, ref, (total[k] ?? 0) / div, days === 1 ? missing[k] ?? 0 : 0]), ["fibra", "Fibra", "g", FIBER_REF, t("fiber"), 0]];
+  const show = (v: number) => (v >= 10 ? n0(v) : n1(v)), sodium = t("sodium");
+  const body = (
+    <>
+      <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
+        {rows.map(([k, l, u, ref, v, miss]) => { const pct = Math.round((v / ref) * 100); return (
+          <div key={k} data-micro={k}>
+            <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold text-slate-900">{l}</span><b className="text-slate-900">{pct}%</b></div>
+            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: pct >= 100 ? "var(--brand-d, var(--brand))" : "#a78bfa" }} /></div>
+            <p className="mt-1 text-xs text-slate-500">{show(v)} de {show(ref)} {u}{miss > 0 && <span className="block">{miss} {miss === 1 ? "alimento" : "alimentos"} sem esse dado</span>}</p>
+          </div>); })}
+      </div>
+      <p className={`mt-4 text-sm ${sodium > SODIUM_MAX ? "text-amber-600" : "text-slate-500"}`}>Sódio: <b className="text-slate-900">{n0(sodium)} mg</b>. {sodium > SODIUM_MAX ? "Passou do limite de" : "O limite é de"} {n0(SODIUM_MAX)} mg por dia. O sal que você põe no preparo não entra na conta.</p>
+      <p className="mt-1 text-xs text-slate-500">Porcentagem do valor diário de referência para adultos (Anvisa). A tabela brasileira não mede tudo em todos os alimentos, e não traz as vitaminas D e B12, então o valor real pode ser maior. Barra baixa em um dia não quer dizer falta de vitamina.</p>
+    </>
+  );
+  const title = `Vitaminas e minerais${days > 1 ? ", média por dia" : ""}`;
+  return open ? <section className="card" aria-label="Vitaminas e minerais"><h3 className="font-bold text-slate-900">{title}</h3>{body}</section>
+    : <details className="card" aria-label="Vitaminas e minerais"><summary className="cursor-pointer font-bold text-slate-900">{title}</summary>{body}</details>;
+}
+
+/** Peso, IMC e a faixa indicada para a altura, em uma régua. */
+export function BmiCard({ kg, height, birthday, today, href }: { kg: number | null; height: number | null; birthday: string | null; today: string; href?: string }) {
+  const b = bmi(kg, height ? Number(height) : null, birthday, today);
+  if (!b) return (
+    <section className="card" aria-label="Peso e IMC"><h3 className="font-bold text-slate-900">Peso e altura</h3><p className="mt-1 text-sm text-slate-500">{kg && height && birthday ? "Antes dos 18 anos o IMC é avaliado por outra conta, com um profissional de saúde." : "Falta altura, peso ou nascimento para calcular o IMC."}</p>{href && !(kg && height && birthday) && <Link href={href} className="btn mt-3">Completar os dados</Link>}</section>
+  );
+  const from = 14, to = 40, x = (v: number) => `${(Math.min(to, Math.max(from, v)) - from) / (to - from) * 100}%`, tone = { baixo: "#fbbf24", ideal: "#34d399", acima: "#fb923c" }[b.status], diff = b.status === "baixo" ? b.min - kg! : b.status === "acima" ? kg! - b.max : 0;
+  return (
+    <section className="card" aria-label="Peso e IMC" data-bmi={b.status}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><h3 className="text-sm text-slate-500">Peso e IMC</h3><p className="text-2xl font-bold text-slate-900">{n1(kg!)} kg <span className="text-base font-normal text-slate-500">IMC {n1(b.value)}</span></p></div>
+        <p className="flex items-center gap-2 font-semibold text-slate-900"><span className="h-3 w-3 shrink-0 rounded-full" style={{ background: tone }} />{b.label}</p>
+      </div>
+      <div className="relative mt-5 h-3 rounded-full" style={{ background: `linear-gradient(90deg, #fbbf24 0 ${x(b.lo)}, #34d399 ${x(b.lo)} ${x(b.hi)}, #fb923c ${x(b.hi)} 100%)` }}><span className="absolute -top-1.5 h-6 w-1.5 -translate-x-1/2 rounded-full bg-slate-900 ring-2 ring-white" style={{ left: x(b.value) }} /></div>
+      <div className="relative mt-2 h-4 text-xs text-slate-500"><span className="absolute -translate-x-1/2" style={{ left: x(b.lo) }}>{n1(b.lo)}</span><span className="absolute -translate-x-1/2" style={{ left: x(b.hi) }}>{n1(b.hi)}</span></div>
+      <p className="mt-2 text-sm text-slate-600">Para a sua altura, a faixa indicada vai de <b className="text-slate-900">{n1(b.min)} a {n1(b.max)} kg</b>.{diff > 0 && <> {b.status === "baixo" ? "Faltam" : "São"} {n1(diff)} kg {b.status === "baixo" ? "para entrar nela" : "acima dela"}.</>}</p>
+      <p className="mt-1 text-xs text-slate-500">O IMC não separa músculo de gordura: quem treina pesado pode passar da faixa sem ter gordura a mais. {b.senior ? "Faixa para 60 anos ou mais. " : ""}Não vale para gestantes.</p>
+    </section>
+  );
+}
+
+export function WaterCard({ water, goal, kg, hid }: { water: number; goal: number; kg?: number | null; hid: Record<string, string> }) {
+  const cups = Math.ceil(Math.max(0, goal - water) / 250);
+  return (
+    <section className="card" aria-label="Água">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h3 className="font-bold text-slate-900">Água</h3><p className="text-sm text-slate-500"><b className="text-slate-900">{n0(water)} ml</b> de {n0(goal)} ml{cups > 0 ? ` · faltam ${cups} ${cups === 1 ? "copo" : "copos"}` : " · meta alcançada"}</p></div>
+        <form action={drink} className="flex gap-2"><Hidden v={hid} />{water > 0 && <button name="ml" value="-250" aria-label="Tirar 250 ml" className="btn-outline px-3">−</button>}<button name="ml" value="250" className="btn-outline px-3">+ 1 copo (250 ml)</button><button name="ml" value="500" className="btn-outline px-3">+ 500 ml</button></form>
+      </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (water / goal) * 100)}%` }} /></div>
+      {kg && <p className="mt-2 text-xs text-slate-500">Referência: 35 ml por quilo de peso, cerca de {n0(Math.min(4000, Math.round((kg * 35) / 250) * 250))} ml para você. Quem tem doença do coração ou dos rins segue a orientação do médico.</p>}
+    </section>
   );
 }

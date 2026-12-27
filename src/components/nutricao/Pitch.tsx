@@ -7,8 +7,8 @@ export default function NutriPitch({ base }: { base: string }) {
     <section className="vitrine-hero grid items-center gap-8 rounded-3xl p-7 lg:grid-cols-2 lg:p-10">
       <div>
         <h1 className="font-display text-4xl font-bold leading-tight text-slate-900 sm:text-5xl">Quanta proteína você comeu hoje?</h1>
-        <p className="mt-4 max-w-md text-slate-600">Escreva o que tem no prato, escolha a quantidade e veja na hora proteína, calorias, carboidrato e gordura.</p>
-        <div className="mt-6 flex flex-wrap gap-3"><Link href={`${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/diario`)}`} className="btn px-6 py-3 text-base">Começar o meu diário</Link><Link href={`${base}/entrar?next=${encodeURIComponent(`${base}/diario`)}`} className="btn-outline px-6 py-3 text-base">Já tenho conta</Link></div>
+        <p className="mt-4 max-w-md text-slate-600">Diga o seu peso, a altura e o objetivo. O diário calcula a sua meta, sugere as refeições e soma proteína, carboidrato, gordura e vitaminas do que você comer.</p>
+        <div className="mt-6 flex flex-wrap gap-3"><Link href={`${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/painel`)}`} className="btn px-6 py-3 text-base">Começar o meu diário</Link><Link href={`${base}/entrar?next=${encodeURIComponent(`${base}/painel`)}`} className="btn-outline px-6 py-3 text-base">Já tenho conta</Link></div>
       </div>
       <div className="card space-y-4">
         <p className="text-sm text-slate-500">Exemplo: arroz, feijão, frango grelhado e salada no almoço</p>

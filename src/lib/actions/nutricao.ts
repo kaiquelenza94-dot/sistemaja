@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { dec, done, friendly, int, opt, str } from "@/lib/form";
 import { isDate } from "@/lib/estudio";
-import type { Item } from "@/lib/nutricao";
+import { MICROS, type Item } from "@/lib/nutricao";
 
 /** As regras de quem pode o quê ficam no banco (RLS e funções nutri_*). Aqui só lê o formulário e devolve a mensagem. */
 async function db() {
@@ -55,20 +55,37 @@ export async function copyDay(f: FormData) {
   const { error } = await supabase.rpc("nutri_copy", { p_system: str(f, "system_id"), p_from: str(f, "from"), p_to: str(f, "to"), p_meal: opt(f, "meal") });
   done(f, error, "Copiado. Ajuste o que mudou.");
 }
-export async function followPlan(f: FormData) {
+/** O "comi" do plano e dos pratos: anota os itens que vieram no formulário. O banco confere cada um. */
+export async function ate(f: FormData) {
   const { supabase } = await db();
-  const { error } = await supabase.rpc("nutri_use_plan", { p_system: str(f, "system_id"), p_day: str(f, "day"), p_meal: str(f, "meal") });
-  done(f, error, "Refeição do plano anotada.");
+  let items: Item[] = [];
+  try { items = JSON.parse(str(f, "items")); } catch { done(f, { message: "Escolha pelo menos um alimento" }); }
+  const { error } = await supabase.rpc("nutri_add", { p_system: str(f, "system_id"), p_day: str(f, "day"), p_meal: str(f, "meal"), p_items: items });
+  done(f, error, "Anotado no diário.");
+}
+export async function savePlate(systemId: string, id: string | null, name: string, meal: string | null, items: Item[]): Promise<SaveResult> {
+  const { supabase } = await db();
+  return back((await supabase.rpc("nutri_plate", { p_system: systemId, p_id: id, p_name: name, p_meal: meal, p_items: items })).error);
+}
+export async function saveBody(f: FormData) {
+  const { supabase } = await db();
+  const systemId = str(f, "system_id"), birthday = str(f, "birthday"), kg = dec(f, "kg");
+  const { error } = await supabase.rpc("nutri_body", { p_system: systemId, p_sex: str(f, "sex"), p_birthday: isDate(birthday) ? birthday : null, p_height: dec(f, "height_cm") });
+  if (!error && kg) {
+    const w = await supabase.rpc("nutri_weigh", { p_system: systemId, p_day: str(f, "day"), p_kg: kg });
+    if (w.error) done(f, w.error);
+  }
+  done(f, error, "Dados salvos.");
 }
 export async function saveMeal(f: FormData) {
   const { supabase } = await db();
   const { error } = await supabase.rpc("nutri_save_meal", { p_system: str(f, "system_id"), p_day: str(f, "day"), p_meal: str(f, "meal"), p_name: str(f, "name") });
-  done(f, error, "Refeição salva. Ela aparece em Adicionar, na aba Salvas.");
+  done(f, error, "Refeição salva. Ela aparece em Adicionar, na aba Meus pratos.");
 }
 export async function deleteSaved(f: FormData) {
   const { supabase, user } = await db();
   const { error } = await supabase.from("nutri_saved").delete().eq("id", str(f, "id")).eq("client_id", user.id);
-  done(f, error, "Refeição salva apagada.");
+  done(f, error, "Prato apagado.");
 }
 export async function drink(f: FormData) {
   const { supabase } = await db();
@@ -127,10 +144,11 @@ export async function saveFood(f: FormData) {
   if (str(f, "name").length < 2) done(f, { message: "Dê um nome para o alimento" });
   if (kcal === null || protein === null || carb === null || fat === null) done(f, { message: "Preencha calorias, proteína, carboidrato e gordura" });
   if ([kcal, protein, carb, fat].some((v) => v < 0) || protein + carb + fat > 101 || kcal > 950) done(f, { message: "Os valores não fecham com a porção. Confira o rótulo." });
+  const micro = Object.fromEntries(MICROS.flatMap(([k]) => { const v = per(`micro_${k}`); return v === null || v < 0 ? [] : [[k, v]]; }));
   const unit = str(f, "measure").slice(0, 40), unitG = dec(f, "measure_g");
   const row = {
     name: str(f, "name").slice(0, 120), brand: opt(f, "brand", 60), category: team ? opt(f, "category", 60) ?? "Da equipe" : "Meus alimentos",
-    kcal, protein, carb, fat, fiber: per("fiber"), sodium: per("sodium"), measures: unit && unitG && unitG > 0 && unitG <= 5000 ? [{ n: unit, g: unitG }] : [],
+    kcal, protein, carb, fat, fiber: per("fiber"), sodium: per("sodium"), micro, measures: unit && unitG && unitG > 0 && unitG <= 5000 ? [{ n: unit, g: unitG }] : [],
   };
   const id = opt(f, "id");
   const { data, error } = id

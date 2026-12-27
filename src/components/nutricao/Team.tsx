@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { loadDay, loadHistory, loadOverview, loadPlan, nutriTeam, pickDay } from "@/lib/nutricao-dados";
+import { lastWeight, loadDay, loadHistory, loadOverview, loadPlan, nutriTeam, pickDay } from "@/lib/nutricao-dados";
 import { br, diffDays } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
@@ -16,7 +16,7 @@ import AddFood from "./AddFood";
 import { DayNav, EntryRow } from "./Diary";
 import FoodsPanel from "./FoodsPanel";
 import GoalForm from "./GoalForm";
-import { DaySummary } from "./bits";
+import { BmiCard, DaySummary, MicroPanel } from "./bits";
 import { GoalTiles, HistoryView, PeriodTabs, PlanMeal, planTotals } from "./Pages";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -97,15 +97,17 @@ export async function ClientFile({ slug, id, sp, area }: { slug: string; id: str
 type T = { supabase: SupabaseClient; sid: string; id: string; m: NutriProfile };
 
 async function DayTab({ supabase, sid, id, m, here, sp }: T & { here: string; sp: SP }) {
-  const today = todayBR(), day = pickDay(sp.dia), { entries, water } = await loadDay(supabase, sid, id, day);
+  const today = todayBR(), day = pickDay(sp.dia), [{ entries, water }, kg] = await Promise.all([loadDay(supabase, sid, id, day), lastWeight(supabase, sid, id)]);
   return (
     <>
       <DayNav day={day} today={today} href={(d) => (d === today ? here : `${here}?dia=${d}`)} />
       <DaySummary t={sum(entries)} goals={m} />
       <div className="grid items-start gap-4 lg:grid-cols-[1.6fr_1fr]">
         <section className="card">{!entries.length ? <Empty>Nada anotado neste dia.</Empty> : MEALS.map(([k, l]) => { const list = entries.filter((e) => e.meal === k), t = sum(list); return list.length > 0 && <div key={k} className="border-t border-slate-100 pt-3 first:border-0 first:pt-0"><h3 className="font-bold text-slate-900">{l} <span className="text-sm font-normal text-slate-500">{n1(t.protein)} g de proteína · {n0(t.kcal)} kcal</span></h3><ul className="divide-y divide-slate-100">{list.map((e) => <EntryRow key={e.id} e={e} />)}</ul></div>; })}<p className="border-t border-slate-100 pt-3 text-sm text-slate-500">Água: <b className="text-slate-900">{n0(water)} ml</b> de {n0(m.water_ml)} ml</p></section>
-        <form action={sendMessage} className="card space-y-3"><Hidden v={{ system_id: sid, client_id: id, back: day === today ? here : `${here}?dia=${day}` }} /><div><h3 className="font-bold text-slate-900">Recado para o cliente</h3><p className="text-sm text-slate-500">Aparece no topo do diário dele até você trocar.</p></div><textarea name="message" rows={5} maxLength={600} defaultValue={m.message ?? ""} aria-label="Recado" placeholder="Ex.: Ótima semana! Vamos caprichar na proteína do café." className="input" /><button className="btn">Publicar recado</button>{m.message && m.message_at && <p className="text-xs text-slate-500">Publicado em {br(new Date(m.message_at).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))}. Para retirar, apague o texto e publique.</p>}</form>
+        <div className="space-y-4"><form action={sendMessage} className="card space-y-3"><Hidden v={{ system_id: sid, client_id: id, back: day === today ? here : `${here}?dia=${day}` }} /><div><h3 className="font-bold text-slate-900">Recado para o cliente</h3><p className="text-sm text-slate-500">Aparece no topo do diário dele até você trocar.</p></div><textarea name="message" rows={5} maxLength={600} defaultValue={m.message ?? ""} aria-label="Recado" placeholder="Ex.: Ótima semana! Vamos caprichar na proteína do café." className="input" /><button className="btn">Publicar recado</button>{m.message && m.message_at && <p className="text-xs text-slate-500">Publicado em {br(new Date(m.message_at).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))}. Para retirar, apague o texto e publique.</p>}</form>
+        <BmiCard kg={kg} height={m.height_cm} birthday={m.birthday} today={today} /></div>
       </div>
+      <MicroPanel list={entries} />
     </>
   );
 }
@@ -120,11 +122,11 @@ async function PlanTab({ supabase, sid, id, m, back }: T & { back: string }) {
   );
 }
 async function GoalTab({ supabase, sid, id, m, birthday, back }: T & { birthday: string | null; back: string }) {
-  const { data: w } = await supabase.from("nutri_weights").select("kg").eq("system_id", sid).eq("client_id", id).order("day", { ascending: false }).limit(1).maybeSingle();
+  const kg = await lastWeight(supabase, sid, id);
   return (
     <>
       <section className="card space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-slate-900">Meta atual <span className="badge ml-1 bg-slate-100 text-slate-600">{m.set_by === "equipe" ? "Definida pela equipe" : "Definida pelo cliente"}</span></h3>{m.set_by === "equipe" && <form action={releaseGoal}><Hidden v={{ system_id: sid, client_id: id, back }} /><button className={small}>Deixar o cliente mudar</button></form>}</div><GoalTiles g={m} /></section>
-      <GoalForm key={`${m.kcal}-${m.protein}-${m.carb}-${m.fat}`} systemId={sid} clientId={id} me={m} kg={w ? Number(w.kg) : null} birthday={birthday} today={todayBR()} back={back} />
+      <GoalForm key={`${m.kcal}-${m.protein}-${m.carb}-${m.fat}`} systemId={sid} clientId={id} me={m} kg={kg} birthday={birthday} today={todayBR()} back={back} />
     </>
   );
 }

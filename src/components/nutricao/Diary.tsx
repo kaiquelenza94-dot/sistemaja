@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { addDays } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
-import { currentEater, loadDay, loadPlan, pickDay } from "@/lib/nutricao-dados";
-import { addToDiary, changeEntry, copyDay, drink, followPlan, logSavedMeal, saveMeal } from "@/lib/actions/nutricao";
+import { currentEater, loadDay, loadPlan, loadPlates, pickDay } from "@/lib/nutricao-dados";
+import { addToDiary, changeEntry, copyDay, logSavedMeal, saveMeal } from "@/lib/actions/nutricao";
 import { MEALS, n0, n1, sum, type Entry, type Food } from "@/lib/nutricao";
 import Flash from "@/components/estudio/Flash";
 import { Hidden } from "@/components/clinica/bits";
 import AddFood from "./AddFood";
 import Consent from "./Consent";
-import { DaySummary } from "./bits";
+import Planned from "./Planned";
+import { DaySummary, MicroPanel, WaterCard } from "./bits";
 
 type SP = Record<string, string | string[] | undefined>;
 export const dayTitle = (day: string, today: string) => {
@@ -55,9 +56,9 @@ export default async function Diary({ slug, sp }: { slug: string; sp: SP }) {
   const c = await currentEater(slug, "/diario"), here = `${c.base}/diario`;
   if (!c.me) return <Consent systemId={c.s.id} business={c.s.name} name={c.name} back={here} sp={sp} />;
   const today = todayBR(), day = pickDay(sp.dia), url = day === today ? here : `${here}?dia=${day}`, sid = c.s.id;
-  const [{ entries, water }, plan, { data: recent }, { data: saved }, { count: before }] = await Promise.all([
-    loadDay(c.supabase, sid, c.userId, day), loadPlan(c.supabase, sid, c.userId),
-    c.supabase.rpc("nutri_recent", { p_system: sid }), c.supabase.from("nutri_saved").select("id, name, items").eq("client_id", c.userId).eq("system_id", sid).order("name"),
+  const [{ entries, water }, plan, plates, { data: recent }, { count: before }] = await Promise.all([
+    loadDay(c.supabase, sid, c.userId, day), loadPlan(c.supabase, sid, c.userId), loadPlates(c.supabase, sid, c.userId),
+    c.supabase.rpc("nutri_recent", { p_system: sid }),
     c.supabase.from("nutri_entries").select("id", { count: "exact", head: true }).eq("system_id", sid).eq("client_id", c.userId).eq("day", addDays(day, -1)),
   ]);
   const t = sum(entries), hid = { system_id: sid, day, back: url }, freshMessage = day === today && c.me.message;
@@ -70,19 +71,15 @@ export default async function Diary({ slug, sp }: { slug: string; sp: SP }) {
       {freshMessage && <section className="brand-soft rounded-2xl p-4"><p className="text-xs font-semibold brand-text">Recado da equipe</p><p className="mt-1 whitespace-pre-line text-sm text-slate-900">{c.me.message}</p></section>}
 
       {MEALS.map(([k, label]) => {
-        const list = entries.filter((e) => e.meal === k), m = sum(list), planned = plan.filter((p) => p.meal === k);
+        const list = entries.filter((e) => e.meal === k), m = sum(list);
         return (
           <section key={k} className="card" aria-label={label} data-meal={k}>
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0"><h3 className="font-bold text-slate-900">{label}</h3><p className="text-sm text-slate-500">{list.length ? <>{n1(m.protein)} g de proteína · {n0(m.kcal)} kcal</> : "Nada anotado"}</p></div>
-              <AddFood systemId={sid} title={label} save={addToDiary.bind(null, sid, day, k)} recent={(recent ?? []) as Food[]} saved={saved ?? []} logSaved={logSavedMeal.bind(null, day, k)} foodsHref={`${c.base}/meus-alimentos`} />
+              <AddFood systemId={sid} title={label} save={addToDiary.bind(null, sid, day, k)} recent={(recent ?? []) as Food[]} saved={plates} logSaved={logSavedMeal.bind(null, day, k)} foodsHref={`${c.base}/meus-alimentos`} />
             </div>
             {list.length > 0 && <ul className="mt-2 divide-y divide-slate-100">{list.map((e) => <EntryRow key={e.id} e={e} edit={{ back: url }} />)}</ul>}
-            {list.length === 0 && planned.length > 0 && (
-              <form action={followPlan} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-300 p-3">
-                <Hidden v={{ ...hid, meal: k }} /><p className="min-w-0 flex-1 text-sm text-slate-500"><b className="text-slate-900">No seu plano:</b> {planned.map((p) => p.nutri_foods?.name).filter(Boolean).join(", ")}</p><button className="btn-outline px-3 py-2">Comi o do plano</button>
-              </form>
-            )}
+            <Planned meal={k} plan={plan} plates={plates} list={list} hid={hid} />
             {list.length > 1 && (
               <details className="mt-1 text-sm"><summary className="cursor-pointer list-none text-slate-500 hover:underline [&::-webkit-details-marker]:hidden">Salvar refeição para usar de novo</summary>
                 <form action={saveMeal} className="mt-2 flex gap-2"><Hidden v={{ ...hid, meal: k }} /><input name="name" required minLength={2} maxLength={60} placeholder="Ex.: Almoço de sempre" aria-label="Nome da refeição" className="input" /><button className="btn">Salvar</button></form>
@@ -96,13 +93,8 @@ export default async function Diary({ slug, sp }: { slug: string; sp: SP }) {
         <form action={copyDay} className="text-center"><Hidden v={{ system_id: sid, from: addDays(day, -1), to: day, back: url }} /><button className="btn-outline">Repetir tudo do dia anterior</button></form>
       )}
 
-      <section className="card" aria-label="Água">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h3 className="font-bold text-slate-900">Água</h3><p className="text-sm text-slate-500"><b className="text-slate-900">{n0(water)} ml</b> de {n0(c.me.water_ml)} ml</p></div>
-          <form action={drink} className="flex gap-2"><Hidden v={hid} />{water > 0 && <button name="ml" value="-250" aria-label="Tirar 250 ml" className="btn-outline px-3">−</button>}<button name="ml" value="250" className="btn-outline px-3">+ 1 copo (250 ml)</button><button name="ml" value="500" className="btn-outline px-3">+ 500 ml</button></form>
-        </div>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (water / c.me.water_ml) * 100)}%` }} /></div>
-      </section>
+      <WaterCard water={water} goal={c.me.water_ml} hid={hid} />
+      <MicroPanel list={entries} open={false} />
     </div>
   );
 }

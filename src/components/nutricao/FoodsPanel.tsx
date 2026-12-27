@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { archiveFood, saveFood } from "@/lib/actions/nutricao";
-import { CREDIT, n0, n1, SOURCE_LABEL, type Food } from "@/lib/nutricao";
+import { CREDIT, MICROS, n0, n1, SOURCE_LABEL, type Food } from "@/lib/nutricao";
 import { Empty, Field, Hidden, small } from "@/components/clinica/bits";
 import ConfirmButton from "@/components/ConfirmButton";
 
-const COLS = "id, name, brand, category, source, kcal, protein, carb, fat, fiber, sodium, measures";
+const COLS = "id, name, brand, category, source, kcal, protein, carb, fat, fiber, sodium, micro, measures";
 /** Cadastro pelo rótulo e consulta à tabela. Sem ownerId, é a lista da equipe, que vale para todos os clientes. */
 export default async function FoodsPanel({ supabase, systemId, ownerId, back, sp }: { supabase: SupabaseClient; systemId: string; ownerId?: string; back: string; sp: Record<string, string | string[] | undefined> }) {
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
@@ -29,6 +29,7 @@ export default async function FoodsPanel({ supabase, systemId, ownerId, back, sp
             {field("fiber", "Fibra (g, opcional)", val(ed?.fiber))}{field("sodium", "Sódio (mg, opcional)", val(ed?.sodium))}
             <Field label="Medida (opcional)"><input name="measure" maxLength={40} defaultValue={m?.n} placeholder="Ex.: pote, dosador" className="input" /></Field>{field("measure_g", "Gramas dessa medida", val(m?.g))}
           </div>
+          <details><summary className="cursor-pointer text-sm font-semibold text-slate-900">Vitaminas e minerais do rótulo (opcional)</summary><p className="mt-1 text-xs text-slate-500">Na mesma porção acima. O que ficar vazio conta como “sem dado”.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{MICROS.map(([k, l, u]) => <Field key={k} label={`${l} (${u})`}><input name={`micro_${k}`} inputMode="decimal" defaultValue={val(ed?.micro?.[k])} className="input" /></Field>)}</div></details>
           <div className="flex gap-2"><button className="btn">Salvar alimento</button>{ed && <Link href={back} className="btn-outline">Cancelar</Link>}</div>
         </form>
         <section className="card"><h2 className="font-bold text-slate-900">{ownerId ? "Meus alimentos" : "Alimentos da equipe"}</h2>

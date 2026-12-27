@@ -37,10 +37,13 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug);
   const items = nutri && user
     ? [
+        { href: `${base}/painel`, label: "Meu painel", icon: "dash", group: "Menu" },
         { href: `${base}/diario`, label: "Meu diário", icon: "menubook", group: "Menu" },
+        { href: `${base}/sugestoes`, label: "Sugestões", icon: "flame", group: "Menu" },
+        { href: `${base}/meus-pratos`, label: "Meus pratos", icon: "table", group: "Menu" },
         { href: `${base}/plano-alimentar`, label: "Plano alimentar", icon: "list", group: "Menu" },
         { href: `${base}/historico`, label: "Histórico e peso", icon: "chart", group: "Menu" },
-        { href: `${base}/metas`, label: "Metas", icon: "ruler", group: "Menu" },
+        { href: `${base}/metas`, label: "Meus dados e metas", icon: "ruler", group: "Menu" },
         { href: `${base}/meus-alimentos`, label: "Meus alimentos", icon: "box", group: "Menu" },
         { href: `${base}/agendar`, label: "Marcar consulta", icon: "agenda", group: "Minha conta" },
         { href: `${base}/meus-agendamentos`, label: "Minhas consultas", icon: "list", group: "Minha conta" },
@@ -134,7 +137,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
       subtitle={s.tagline ?? (nutri ? "Diário alimentar" : law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      bottomNav={nutri && user ? [{ href: `${base}/diario`, label: "Diário", icon: "menubook" }, { href: `${base}/historico`, label: "Histórico", icon: "chart" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
+      bottomNav={nutri && user ? [{ href: `${base}/painel`, label: "Painel", icon: "dash" }, { href: `${base}/diario`, label: "Diário", icon: "menubook" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
         : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }

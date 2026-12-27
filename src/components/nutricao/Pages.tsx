@@ -1,31 +1,34 @@
 import Link from "next/link";
-import { currentEater, loadHistory, loadPlan } from "@/lib/nutricao-dados";
+import { currentEater, lastWeight, loadHistory, loadPlan } from "@/lib/nutricao-dados";
 import { todayBR } from "@/lib/format";
 import { addDays, br } from "@/lib/estudio";
-import { deleteSaved, deleteWeight, eraseDiary, weigh } from "@/lib/actions/nutricao";
+import { deleteWeight, eraseDiary, saveBody, weigh } from "@/lib/actions/nutricao";
 import { MEALS, n0, n1, portion, sum, type DayTotal, type Goals, type PlanItem } from "@/lib/nutricao";
 import ConfirmButton from "@/components/ConfirmButton";
 import Flash from "@/components/estudio/Flash";
-import { Empty, Hidden } from "@/components/clinica/bits";
+import { Hidden } from "@/components/clinica/bits";
 import Consent from "./Consent";
 import FoodsPanel from "./FoodsPanel";
 import GoalForm from "./GoalForm";
-import { DayBars, TONE, WeightChart } from "./bits";
+import { BmiCard, DayBars, MicroPanel, TONE, WeightChart } from "./bits";
 
 type SP = Record<string, string | string[] | undefined>;
 
 export async function GoalsPage({ slug, sp }: { slug: string; sp: SP }) {
   const c = await currentEater(slug, "/metas"), here = `${c.base}/metas`;
   if (!c.me) return <Consent systemId={c.s.id} business={c.s.name} name={c.name} back={here} sp={sp} />;
-  const { data: w } = await c.supabase.from("nutri_weights").select("kg").eq("system_id", c.s.id).eq("client_id", c.userId).order("day", { ascending: false }).limit(1).maybeSingle();
+  const kg = await lastWeight(c.supabase, c.s.id, c.userId), today = todayBR(), born = c.me.birthday ?? c.birthday;
   return (
     <div className="space-y-4">
       <Flash sp={sp} />
       {c.me.set_by === "equipe" ? (
-        <section className="card space-y-3"><h2 className="font-bold text-slate-900">Metas definidas pela equipe</h2><GoalTiles g={c.me} /><p className="text-sm text-slate-500">Quer mudar alguma coisa? Fale com a equipe da {c.s.name}.</p></section>
-      ) : <GoalForm systemId={c.s.id} me={c.me} kg={w ? Number(w.kg) : null} birthday={c.birthday} today={todayBR()} back={here} />}
+        <><section className="card space-y-3"><h2 className="font-bold text-slate-900">Metas definidas pela equipe</h2><GoalTiles g={c.me} /><p className="text-sm text-slate-500">Quer mudar alguma coisa? Fale com a equipe da {c.s.name}.</p></section>
+        <form action={saveBody} className="card grid grid-cols-2 items-end gap-3 lg:grid-cols-5"><Hidden v={{ system_id: c.s.id, back: here, day: today }} /><h2 className="col-span-2 font-bold text-slate-900 lg:col-span-5">Meus dados</h2>
+          <label><span className="label">Altura (cm)</span><input name="height_cm" required inputMode="decimal" defaultValue={c.me.height_cm ? String(Number(c.me.height_cm)).replace(".", ",") : ""} className="input" /></label><label><span className="label">Peso atual (kg)</span><input name="kg" inputMode="decimal" defaultValue={kg ? String(kg).replace(".", ",") : ""} className="input" /></label><label><span className="label">Nascimento</span><input type="date" name="birthday" required max={today} defaultValue={born ?? ""} className="input" /></label><label><span className="label">Sexo biológico</span><select name="sex" defaultValue={c.me.sex ?? ""} className="input"><option value="">Escolha</option><option value="F">Feminino</option><option value="M">Masculino</option></select></label><button className="btn col-span-2 lg:col-span-1">Salvar dados</button></form>
+        <BmiCard kg={kg} height={c.me.height_cm} birthday={born} today={today} /></>
+      ) : <GoalForm systemId={c.s.id} me={c.me} kg={kg} birthday={c.birthday} today={today} back={here} />}
       <details className="card text-sm"><summary className="cursor-pointer font-semibold text-slate-900">Meus dados e privacidade</summary>
-        <p className="mt-2 text-slate-500">Você aceitou guardar essas informações em {br(c.me.consent_at!.slice(0, 10))}. Apagar remove diário, água, peso, metas, plano, refeições salvas e os seus alimentos. Não dá para desfazer.</p>
+        <p className="mt-2 text-slate-500">Você aceitou guardar essas informações em {br(c.me.consent_at!.slice(0, 10))}. Apagar remove diário, água, peso, metas, plano, pratos e os seus alimentos. Não dá para desfazer.</p>
         <form action={eraseDiary} className="mt-3"><Hidden v={{ system_id: c.s.id, back: here }} /><ConfirmButton message="Apagar todo o seu diário? Não dá para desfazer.">Apagar tudo</ConfirmButton></form>
       </details>
     </div>
@@ -52,6 +55,7 @@ export function HistoryView({ totals, from, today, days, goals, weights }: { tot
         <section className="card"><h3 className="mb-3 font-bold text-slate-900">Calorias por dia</h3><DayBars label="Calorias" unit="kcal" color="var(--brand-d, var(--brand))" goal={goals?.kcal ?? null} days={list.map((d) => ({ day: d, v: by.has(d) ? Number(by.get(d)!.kcal) : null }))} /></section>
       </div>
       <p className="text-xs text-slate-500">As médias contam só os dias com anotação e não incluem hoje. Média de carboidrato {show(avg("carb"), "g")}, gordura {show(avg("fat"), "g")} e fibra {show(avg("fiber"), "g")}.</p>
+      {closed.length > 0 && <MicroPanel list={closed} days={closed.length} />}
       <section className="card"><h3 className="mb-3 font-bold text-slate-900">Peso nos últimos 6 meses</h3><WeightChart points={weights} /></section>
     </>
   );
@@ -92,7 +96,7 @@ export async function PlanPage({ slug, sp }: { slug: string; sp: SP }) {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <Flash sp={sp} />
-      <p className="card text-sm text-slate-500">Seguindo o plano inteiro: <b className="text-slate-900">{n0(t.protein)} g de proteína</b> e <b className="text-slate-900">{n0(t.kcal)} kcal</b> no dia. No diário, toque em “Comi o do plano” para anotar.</p>
+      <p className="card text-sm text-slate-500">Seguindo o plano inteiro: <b className="text-slate-900">{n0(t.protein)} g de proteína</b> e <b className="text-slate-900">{n0(t.kcal)} kcal</b> no dia. No diário, toque em “Comi” no que comeu ou em “Comi o do plano” para anotar tudo.</p>
       {MEALS.map(([k, l]) => { const items = plan.filter((p) => p.meal === k); return items.length > 0 && <section key={k} className="card"><h3 className="font-bold text-slate-900">{l}</h3><PlanMeal items={items} /></section>; })}
       <Link href={`${c.base}/diario`} className="btn w-full py-3">Ir para o diário</Link>
     </div>
@@ -102,14 +106,10 @@ export async function PlanPage({ slug, sp }: { slug: string; sp: SP }) {
 export async function MyFoodsPage({ slug, sp }: { slug: string; sp: SP }) {
   const c = await currentEater(slug, "/meus-alimentos"), here = `${c.base}/meus-alimentos`;
   if (!c.me) return <Consent systemId={c.s.id} business={c.s.name} name={c.name} back={here} sp={sp} />;
-  const { data: saved } = await c.supabase.from("nutri_saved").select("id, name, items").eq("system_id", c.s.id).eq("client_id", c.userId).order("name");
   return (
     <div className="space-y-4">
       <Flash sp={sp} />
       <FoodsPanel supabase={c.supabase} systemId={c.s.id} ownerId={c.userId} back={here} sp={sp} />
-      <section className="card"><h2 className="font-bold text-slate-900">Refeições salvas</h2>
-        {!saved?.length ? <Empty>No diário, toque em “Salvar refeição para usar de novo”.</Empty> : <ul className="mt-2 divide-y divide-slate-100">{saved.map((s) => <li key={s.id} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0"><b className="text-slate-900">{s.name}</b><span className="block truncate text-xs text-slate-500">{(s.items as { n: string }[]).map((i) => i.n).join(", ")}</span></span><form action={deleteSaved}><Hidden v={{ id: s.id, back: here }} /><button className="btn-danger">Apagar</button></form></li>)}</ul>}
-      </section>
     </div>
   );
 }

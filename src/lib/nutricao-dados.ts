@@ -5,7 +5,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
 import { addDays, isDate } from "@/lib/estudio";
-import { isNutri, type DayTotal, type Entry, type NutriProfile, type Overview, type PlanItem } from "@/lib/nutricao";
+import { isNutri, type DayTotal, type Entry, type NutriProfile, type Overview, type PlanItem, type Saved } from "@/lib/nutricao";
 
 export type NutriCtx = { s: Awaited<ReturnType<typeof getSystem>>; base: string; supabase: SupabaseClient; userId: string };
 
@@ -39,14 +39,21 @@ export const pickDay = (v: unknown) => { const t = todayBR(); return isDate(v) &
 
 export async function loadDay(supabase: SupabaseClient, systemId: string, clientId: string, day: string) {
   const [{ data: entries }, { data: water }] = await Promise.all([
-    supabase.from("nutri_entries").select("id, meal, food_id, name, label, grams, kcal, protein, carb, fat, fiber, sodium").eq("system_id", systemId).eq("client_id", clientId).eq("day", day).order("created_at"),
+    supabase.from("nutri_entries").select("id, meal, food_id, name, label, grams, kcal, protein, carb, fat, fiber, sodium, micro").eq("system_id", systemId).eq("client_id", clientId).eq("day", day).order("created_at"),
     supabase.from("nutri_water").select("ml").eq("system_id", systemId).eq("client_id", clientId).eq("day", day).maybeSingle(),
   ]);
   return { entries: (entries ?? []) as Entry[], water: (water?.ml ?? 0) as number };
 }
 export async function loadPlan(supabase: SupabaseClient, systemId: string, clientId: string) {
-  const { data } = await supabase.from("nutri_plan_items").select("id, meal, food_id, grams, label, note, nutri_foods(name, kcal, protein, carb, fat)").eq("system_id", systemId).eq("client_id", clientId).order("created_at");
+  const { data } = await supabase.from("nutri_plan_items").select("id, meal, food_id, grams, label, note, nutri_foods(name, kcal, protein, carb, fat, micro)").eq("system_id", systemId).eq("client_id", clientId).order("created_at");
   return (data ?? []) as unknown as PlanItem[];
+}
+export async function loadPlates(supabase: SupabaseClient, systemId: string, clientId: string) {
+  return ((await supabase.from("nutri_saved").select("id, name, meal, items").eq("system_id", systemId).eq("client_id", clientId).order("name")).data ?? []) as Saved[];
+}
+export async function lastWeight(supabase: SupabaseClient, systemId: string, clientId: string) {
+  const { data } = await supabase.from("nutri_weights").select("kg").eq("system_id", systemId).eq("client_id", clientId).order("day", { ascending: false }).limit(1).maybeSingle();
+  return data ? Number(data.kg) : null;
 }
 export async function loadHistory(supabase: SupabaseClient, systemId: string, clientId: string, days: number) {
   const today = todayBR(), from = addDays(today, 1 - days);

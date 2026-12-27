@@ -35,7 +35,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   if (isRealty(s.niche_slug)) return <RealtyHome s={s} base={base} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicHome slug={slug} sp={await searchParams} />;
   const nutri = isNutri(s.niche_slug);
-  if (nutri && user) redirect(`${base}/diario`);
+  if (nutri && user) redirect(`${base}/painel`);
   const [{ data: services }, { data: plans }] = await Promise.all([
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),

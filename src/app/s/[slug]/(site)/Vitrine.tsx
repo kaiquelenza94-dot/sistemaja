@@ -84,7 +84,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
   const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
   const cta = studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
-  const fixed = isNutri(s.niche_slug) ? { href: `${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/diario`)}`, label: "Começar o meu diário" } : cta;
+  const fixed = isNutri(s.niche_slug) ? { href: `${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/painel`)}`, label: "Começar o meu diário" } : cta;
   const minPrice = services.filter((x) => x.price_cents > 0).reduce((m, x) => Math.min(m, x.price_cents), Infinity);
   const minPlan = plans.length ? brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "") : "—";
   const nums: [string, string][] = studio ? [

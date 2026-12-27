@@ -10,15 +10,15 @@ export default function Consent({ systemId, business, name, back, sp }: { system
       <Flash sp={sp} />
       <section className="hero-grad rounded-3xl border border-slate-200 p-7">
         <h2 className="text-3xl font-bold text-slate-900">Olá, {name}!</h2>
-        <p className="mt-2 text-slate-600">Anote o que comeu e veja na hora a proteína, as calorias, o carboidrato e a gordura do seu dia.</p>
+        <p className="mt-2 text-slate-600">Calcule a sua meta, receba sugestões de refeição e veja na hora a proteína, o carboidrato, a gordura e as vitaminas do que comeu.</p>
       </section>
       <form action={startDiary} className="card space-y-4">
         <Hidden v={{ system_id: systemId, back }} />
         <h3 className="font-bold text-slate-900">Antes de começar</h3>
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
-          <li>Guardamos o que você anotar: alimentos, água, peso e metas.</li>
+          <li>Guardamos o que você anotar: altura, idade, peso, alimentos, água e metas.</li>
           <li>Só você e a equipe da {business} veem essas informações.</li>
-          <li>Você pode apagar tudo quando quiser, em Metas.</li>
+          <li>Você pode apagar tudo quando quiser, em Meus dados e metas.</li>
           <li>Os números são uma estimativa e não substituem consulta. Gestantes, menores de 18 anos e quem tem doença ou histórico de transtorno alimentar devem usar com acompanhamento profissional.</li>
         </ul>
         <label className="flex items-start gap-3 text-sm font-medium text-slate-900"><input type="checkbox" name="aceito" required className="mt-0.5 h-5 w-5 shrink-0" />Concordo que a {business} guarde essas informações para o meu acompanhamento (Lei Geral de Proteção de Dados).</label>
