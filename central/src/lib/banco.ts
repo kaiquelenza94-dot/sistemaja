@@ -14,7 +14,7 @@ export async function pega<T>(consulta: PromiseLike<{ data: unknown; error: { me
   return data as T;
 }
 
-export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean; taxa: number };
+export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean; taxa: number; antecipar: boolean; taxa_antecipacao: number; suporte: string };
 export type Sistema = { id: string; slug: string; nome: string; cor: string; logo: string; avisos_url: string; avisos_segredo: string; volta_url: string; ativo: boolean };
 export type Plano = { id: string; sistema_id: string; codigo: string; nome: string; centavos: number; ativo: boolean; revendedor_id: string | null; cor: string; logo: string; volta_url: string };
 export type Vaga = { sistema_id: string; nome: string; quantos: number; usados: number };
@@ -24,6 +24,6 @@ export type Assinatura = {
   comissao_tipo: "percentual" | "fixo" | null; comissao_valor: number | null; asaas_cliente: string | null; asaas_assinatura: string | null;
   cancelada: boolean; pago_ate: string | null; liberado: boolean; alerta: string; criado_em: string;
 };
-export type Pagamento = { id: string; assinatura_id: string; estado: "aberta" | "paga" | "perdida"; centavos: number; liquido: number; comissao: number; forma: string; vence: string; pago_em: string | null; url: string };
+export type Pagamento = { id: string; assinatura_id: string; estado: "aberta" | "paga" | "perdida"; centavos: number; liquido: number; comissao: number; forma: string; vence: string; pago_em: string | null; antecipacao: string; url: string };
 
 export const config = () => pega<Config>(banco().from("config").select("*").single());

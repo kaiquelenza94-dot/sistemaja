@@ -6,7 +6,7 @@ import { abre } from "@/lib/cofre";
 import { brl } from "@/lib/formato";
 
 type Transferencia = { id: string; dateCreated: string; value: number; status: string; externalReference?: string | null };
-export type Pendente = { total: number; dias: { dia: string | null; forma: string; vendas: number; valor: number }[] };
+export type Pendente = { total: number; dias: { dia: string | null; forma: string; antecipada: boolean; vendas: number; valor: number }[] };
 export type Saque = { id: string; dia: string; centavos: number; estado: string };
 /** De quem é o dinheiro: a conta Asaas do dono (id vazio) ou a de um revendedor. Sem chave = saque ainda não ligado. */
 export type Conta = { id: string | null; quem: string; chave: () => string | null };

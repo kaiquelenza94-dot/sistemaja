@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { asaasLigado, confereAntecipacoes } from "@/lib/asaas";
 import { banco, pega } from "@/lib/banco";
 import { enderecoDoSite } from "@/lib/site";
 
@@ -14,6 +15,7 @@ export function assina(corpo: string, segredo: string, t = Math.floor(Date.now()
 export async function rodaTarefas() {
   const db = banco();
   await pega(db.rpc("passa_o_tempo"));
+  if (asaasLigado()) await confereAntecipacoes().catch((e) => console.error("antecipações", e instanceof Error ? e.message : e));
   const fila = await pega<Aviso[]>(db.rpc("pega_avisos", { p_max: 20 }));
   const certos = await Promise.all(fila.map(async (a) => {
     let erro = "";

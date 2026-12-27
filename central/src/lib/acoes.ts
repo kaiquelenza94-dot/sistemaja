@@ -141,6 +141,21 @@ export const salvarRegras = async (_: Estado, f: FormData) => comoDono(async () 
   after(rodaDepois);
   return { certo: "Salvo." };
 });
+/** Liga ou desliga no Asaas a antecipação automática do cartão. Vale para as vendas seguintes. */
+export const salvarAntecipacao = async (_: Estado, f: FormData) => comoDono(async () => {
+  const antecipar = f.get("antecipar") === "on", taxa = centavos(f.get("taxa_antecipacao")) / 100;
+  if (!(taxa >= 0 && taxa <= 20)) throw new Aviso("A taxa vai de 0 a 20% ao mês.");
+  await asaas("/anticipations/configurations", { metodo: "PUT", corpo: { creditCardAutomaticEnabled: antecipar } });
+  await pega(banco().from("config").update({ antecipar, taxa_antecipacao: taxa }).eq("id", true));
+  return { certo: antecipar ? "Antecipação ligada. Vale para as próximas vendas que o Asaas aprovar." : "Antecipação desligada. O que já foi antecipado não muda." };
+});
+/** WhatsApp ou e-mail que os revendedores chamam. */
+export const salvarSuporte = async (_: Estado, f: FormData) => comoDono(async () => {
+  const v = t(f, "suporte").slice(0, 200), n = v.replace(/\D/g, "").replace(/^0+/, ""), email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+  if (v && !email && (n.length < 10 || n.length > 13)) throw new Aviso("Escreva o WhatsApp com DDD ou um e-mail.");
+  await pega(banco().from("config").update({ suporte: !v || email ? v : n.length <= 11 ? `55${n}` : n }).eq("id", true));
+  return { certo: v ? "Salvo. O botão já aparece para os revendedores." : "Salvo. O botão de suporte saiu do painel deles." };
+});
 /** Cadastra no Asaas o endereço que recebe os avisos de pagamento. */
 export const ligarAvisos = async () => comoDono(async () => {
   if (!asaasLigado()) throw new Aviso("Falta a chave do Asaas ou a senha dos avisos na hospedagem.");
