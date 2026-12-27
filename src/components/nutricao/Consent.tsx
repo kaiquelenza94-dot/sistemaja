@@ -18,7 +18,7 @@ export default function Consent({ systemId, business, name, back, sp }: { system
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
           <li>Guardamos o que você anotar: altura, idade, peso, alimentos, água e metas.</li>
           <li>Só você e a equipe da {business} veem essas informações.</li>
-          <li>Você pode apagar tudo quando quiser, em Meus dados e metas.</li>
+          <li>Você pode apagar tudo quando quiser, em Meu perfil e metas.</li>
           <li>Os números são uma estimativa e não substituem consulta. Gestantes, menores de 18 anos e quem tem doença ou histórico de transtorno alimentar devem usar com acompanhamento profissional.</li>
         </ul>
         <label className="flex items-start gap-3 text-sm font-medium text-slate-900"><input type="checkbox" name="aceito" required className="mt-0.5 h-5 w-5 shrink-0" />Concordo que a {business} guarde essas informações para o meu acompanhamento (Lei Geral de Proteção de Dados).</label>

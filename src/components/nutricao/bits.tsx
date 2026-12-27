@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { drink } from "@/lib/actions/nutricao";
-import { bmi, FIBER_REF, MICROS, n0, n1, SODIUM_MAX, sumMicro, type Goals, type Micro } from "@/lib/nutricao";
+import { bmi, dailyRefs, energy, forecast, goalBase, kcalOf, limits, MICROS, n0, n1, shares, SODIUM_MAX, suggest, sumMicro, UPPER, VITAMINS, type Goals, type Micro, type NutriProfile } from "@/lib/nutricao";
 import { Hidden } from "@/components/clinica/bits";
-import { Bar, TONE } from "./bits-chart";
+import { Bar, EnergyBox, TONE } from "./bits-chart";
 export { Bar, TONE };
 
 
@@ -23,25 +23,99 @@ export function Ring({ value, goal, label, unit, color }: { value: number; goal:
         <text x="64" y="66" textAnchor="middle" fill="currentColor" className="text-slate-900" fontSize="27" fontWeight="700">{n0(value)}</text>
         <text x="64" y="84" textAnchor="middle" fill="currentColor" className="text-slate-500" fontSize="11.500">{goal ? `de ${n0(goal)} ${unit}` : unit}</text>
       </svg>
-      <p className="mt-1 font-semibold text-slate-900">{label}</p>
+      <p className="mt-1 font-semibold text-slate-900">{label}{goal ? <span className="font-normal text-slate-500"> {n0((value / goal) * 100)}%</span> : null}</p>
       <p className="text-xs text-slate-500">{status(value, goal, unit)}</p>
     </div>
   );
 }
 
-/** Resumo do dia: proteína e calorias em destaque, o resto em barras. */
-export function DaySummary({ t, goals }: { t: { kcal: number; protein: number; carb: number; fat: number; fiber: number; sodium: number }; goals: Goals | null }) {
+type Nutrients = { fiber?: number | null; sodium?: number | null; micro?: Micro | null };
+/** Sexo e nascimento de quem come, para as referências por dia. */
+export type Who = { sex: string | null; birthday: string | null; today: string };
+/** Fibra para alcançar; açúcar, gorduras saturada e trans e sódio para acompanhar. Sem nenhum dado, diz que não está disponível. */
+export function LabelExtras({ list, days = 1, goals, who }: { list: Nutrients[]; days?: number; goals?: Goals | null; who?: Who }) {
+  const { total, missing } = sumMicro(list), none = (k: "fiber" | "sodium") => list.filter((x) => x[k] === null || x[k] === undefined).length, add = (k: "fiber" | "sodium") => list.reduce((a, x) => a + Number(x[k] ?? 0), 0), div = Math.max(1, days);
+  const lim = limits(goals?.kcal ?? null), micro = (k: "sug" | "add" | "sat" | "trans") => ({ v: total[k] ?? 0, miss: missing[k] ?? 0 });
+  const rows = [
+    { k: "fibra", l: "Fibra", u: "g", v: add("fiber"), ref: goals?.fiber ?? dailyRefs(who ?? null, who?.today ?? "").fiber, max: false, miss: none("fiber") },
+    { k: "sug", l: "Açúcar total", u: "g", ...micro("sug"), ref: null, max: false },
+    { k: "add", l: "Açúcar adicionado", u: "g", ...micro("add"), ref: lim.add, max: true },
+    { k: "sat", l: "Gordura saturada", u: "g", ...micro("sat"), ref: lim.sat, max: true },
+    { k: "trans", l: "Gordura trans", u: "g", ...micro("trans"), ref: lim.trans, max: true },
+    { k: "sodio", l: "Sódio", u: "mg", v: add("sodium"), ref: SODIUM_MAX, max: true, miss: none("sodium") },
+  ];
+  const f = (v: number) => (v < 10 ? n1(v) : n0(v));
   return (
-    <section className="card grid items-center gap-6 md:grid-cols-[auto_1fr]" aria-label="Resumo do dia">
-      <div className="flex justify-center gap-4 sm:gap-8">
+    <>
+      <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">{rows.map((r) => { const v = r.v / div, over = r.max && v > r.ref!, off = list.length > 0 && r.miss === list.length; return (
+        <div key={r.k} data-extra={r.k}>
+          <p className="text-sm font-semibold text-slate-900">{r.l}</p>
+          {off ? <p className="text-sm text-slate-500">Indisponível: sem esse dado nos alimentos anotados</p> : <>
+          <p className="text-sm text-slate-500"><b className="text-slate-900">{f(v)}</b>{r.ref ? ` de ${f(r.ref)}` : ""} {r.u}{r.ref ? ` · ${n0((v / r.ref) * 100)}%` : ""}</p>
+          {r.ref && <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${Math.min(100, (v / r.ref) * 100)}%`, background: over ? "#fb923c" : r.max ? "#94a3b8" : TONE.protein }} /></div>}
+          <p className={`mt-1 text-xs ${over ? "font-semibold text-amber-600" : "text-slate-500"}`}>{!r.ref ? "Inclui o natural das frutas e do leite" : over ? `Passou do limite em ${f(v - r.ref)} ${r.u}` : r.max ? `Ainda cabem ${f(r.ref - v)} ${r.u}` : v >= r.ref ? "Meta alcançada" : `Faltam ${f(r.ref - v)} ${r.u}`}</p>
+          {days === 1 && r.miss > 0 && <p className="text-xs text-slate-500">{r.miss} {r.miss === 1 ? "alimento" : "alimentos"} sem esse dado</p>}</>}
+        </div>); })}</div>
+      <p className="mt-3 text-xs text-slate-500">Fibra é para alcançar; os outros são limites. O sal do preparo não entra no sódio, e o açúcar é uma estimativa.</p>
+    </>
+  );
+}
+
+/** De onde vêm as calorias do dia. */
+export function MacroShare({ t }: { t: { protein: number; carb: number; fat: number } }) {
+  const s = shares(t);
+  if (!s) return null;
+  const parts = [["protein", "Proteína"], ["carb", "Carboidrato"], ["fat", "Gordura"]] as const, total = kcalOf(t.protein, t.carb, t.fat);
+  return (
+    <div data-share>
+      <p className="mb-2 text-sm font-semibold text-slate-900">De onde vêm as calorias</p>
+      <div className="flex h-4 gap-0.5 overflow-hidden rounded-full" role="img" aria-label={parts.map(([k, l]) => `${l} ${n0(s[k])}%`).join(", ")}>{parts.map(([k]) => <span key={k} style={{ width: `${s[k]}%`, background: TONE[k] }} />)}</div>
+      <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-500">{parts.map(([k, l]) => <li key={k} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: TONE[k] }} />{l} <b className="text-slate-900">{n0(s[k])}%</b> <span className="text-xs">{n0((s[k] * total) / 100)} kcal</span></li>)}</ul>
+    </div>
+  );
+}
+
+/** Resumo do dia: calorias, proteína, carboidrato e gordura com o mesmo destaque. */
+export function DaySummary({ t, goals, list, who }: { t: { kcal: number; protein: number; carb: number; fat: number }; goals: Goals | null; list?: Nutrients[]; who?: Who }) {
+  return (
+    <section className="card" aria-label="Resumo do dia">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-5 md:grid-cols-4">
+        <Ring label="Calorias" unit="kcal" value={t.kcal} goal={goals?.kcal ?? null} color={TONE.kcal} />
         <Ring label="Proteína" unit="g" value={t.protein} goal={goals?.protein ?? null} color={TONE.protein} />
-        <Ring label="Calorias" unit="kcal" value={t.kcal} goal={goals?.kcal ?? null} color="var(--brand-d, var(--brand))" />
+        <Ring label="Carboidrato" unit="g" value={t.carb} goal={goals?.carb ?? null} color={TONE.carb} />
+        <Ring label="Gordura" unit="g" value={t.fat} goal={goals?.fat ?? null} color={TONE.fat} />
       </div>
-      <div className="space-y-4">
-        <Bar label="Carboidrato" value={t.carb} goal={goals?.carb ?? null} color={TONE.carb} />
-        <Bar label="Gordura" value={t.fat} goal={goals?.fat ?? null} color={TONE.fat} />
-        <p className="text-sm text-slate-500">Fibra <b className="text-slate-900">{n0(t.fiber)} g</b> · Sódio <b className="text-slate-900">{n0(t.sodium)} mg</b></p>
-      </div>
+      {t.kcal > 0 && <div className="mt-5 border-t border-slate-100 pt-4"><MacroShare t={t} /></div>}
+      {list && <div className="mt-5 border-t border-slate-100 pt-4"><LabelExtras list={list} goals={goals} who={who} /></div>}
+    </section>
+  );
+}
+
+/** Peso desejado: quanto falta e quando deve chegar com a meta de calorias salva. */
+export function TargetCard({ me, kg, birthday, today, href }: { me: NutriProfile; kg: number | null; birthday: string | null; today: string; href?: string }) {
+  const target = me.target_kg ? Number(me.target_kg) : null;
+  if (!target || !kg) return null;
+  const s = me.sex && me.activity && me.height_cm && birthday ? suggest({ sex: me.sex, birthday, height_cm: Number(me.height_cm), kg, activity: me.activity, goal: "manter" }, today) : null;
+  const f = s?.ok && me.kcal ? forecast(kg, target, me.kcal, s.spend, today) : null, left = Math.abs(target - kg), br = (d: string) => d.split("-").reverse().join("/"), hit = left < 0.1;
+  return (
+    <section className="card" aria-label="Peso desejado" data-target={target}>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h3 className="text-sm text-slate-500">Peso desejado</h3><p className="text-2xl font-bold text-slate-900">{n1(target)} kg <span className="text-base font-normal text-slate-500">{hit ? "alcançado" : `${left < 0.1 ? "" : target < kg ? "faltam perder" : "faltam ganhar"} ${n1(left)} kg`}</span></p></div>{href && <Link href={href} className="text-sm underline">Mudar</Link>}</div>
+      {!hit && (f ? <p className="mt-2 text-sm text-slate-600">Com a meta de calorias atual, a previsão é chegar por volta de <b className="text-slate-900">{br(f.day)}</b>, a cerca de {n0(f.week * 1000)} g por semana.</p> : s?.ok && me.kcal ? <p className="mt-2 text-sm text-slate-600">{goalBase(me.goal) === "manter" ? "O objetivo atual mantém o peso." : "A meta de calorias atual não leva a esse peso."} Para chegar lá, mude o objetivo ou use a sugestão em Perfil.</p> : null)}
+      {!hit && me.target_date && f && f.day > me.target_date && <p className="mt-1 text-sm text-amber-600">O seu prazo é {br(me.target_date)}. Para o ritmo ser seguro, pode levar mais tempo.</p>}
+      <p className="mt-1 text-xs text-slate-500">Previsão por conta simples de energia. O corpo varia, então o peso real pode andar em outro ritmo.</p>
+    </section>
+  );
+}
+
+/** Calorias para manter, emagrecer e ganhar, com os dados já salvos. */
+export function EnergyCard({ me, kg, birthday, today, team }: { me: NutriProfile; kg: number | null; birthday: string | null; today: string; team?: boolean }) {
+  const e = kg && me.sex && me.activity && me.height_cm && birthday ? energy({ sex: me.sex, birthday, height_cm: Number(me.height_cm), kg, activity: me.activity }, today) : null;
+  if (!e) return null;
+  return (
+    <section className="card" aria-label="Calorias por dia">
+      <h3 className="mb-3 font-bold text-slate-900">Quantas calorias por dia</h3>
+      <EnergyBox e={e} goal={me.goal} team={team} />
+      <p className="mt-1 text-xs text-slate-500">Estimativa pela altura, idade, peso, sexo e atividade física.{me.kcal ? ` A meta salva é de ${n0(me.kcal)} kcal.` : ""} Acompanhe o peso por algumas semanas e ajuste.</p>
     </section>
   );
 }
@@ -64,14 +138,24 @@ export function DayBars({ days, goal, unit, color, label }: { days: { day: strin
   );
 }
 
-export function WeightChart({ points }: { points: { day: string; kg: number }[] }) {
+/** Os quatro gráficos por dia, na mesma ordem dos círculos. */
+export function MacroCharts({ totals, days, goals }: { totals: { day: string; kcal: number; protein: number; carb: number; fat: number }[]; days: string[]; goals: Goals | null }) {
+  const by = new Map(totals.map((t) => [t.day, t]));
+  return (
+    <div className="grid gap-4 md:grid-cols-2">{([["kcal", "Calorias", "kcal"], ["protein", "Proteína", "g"], ["carb", "Carboidrato", "g"], ["fat", "Gordura", "g"]] as const).map(([k, l, u]) => (
+      <section key={k} className="card" data-chart={k}><h3 className="mb-3 font-bold text-slate-900">{l} por dia</h3><DayBars label={l} unit={u} color={TONE[k]} goal={goals?.[k] ?? null} days={days.map((d) => ({ day: d, v: by.has(d) ? Number(by.get(d)![k]) : null }))} /></section>))}</div>
+  );
+}
+
+export function WeightChart({ points, target }: { points: { day: string; kg: number }[]; target?: number | null }) {
   if (points.length < 2) return <p className="py-6 text-center text-sm text-slate-500">Anote o peso em pelo menos dois dias para ver o gráfico.</p>;
   const w = 640, h = 170, t = (d: string) => new Date(`${d}T12:00:00Z`).getTime(), t0 = t(points[0].day), t1 = t(points[points.length - 1].day);
-  const vals = points.map((p) => Number(p.kg)), lo = Math.min(...vals) - 0.8, hi = Math.max(...vals) + 0.8;
+  const vals = points.map((p) => Number(p.kg)), near = target && Math.abs(target - vals[vals.length - 1]) <= 15 ? [target] : [], lo = Math.min(...vals, ...near) - 0.8, hi = Math.max(...vals, ...near) + 0.8, ty = near.length ? h - ((target! - lo) / (hi - lo)) * h : null;
   const xy = points.map((p) => [14 + ((t(p.day) - t0) / (t1 - t0)) * (w - 28), h - ((Number(p.kg) - lo) / (hi - lo)) * h] as const), last = xy[xy.length - 1];
   const br = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`, kg = (v: number) => `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} kg`;
   return (
     <svg viewBox={`0 0 ${w} ${h + 26}`} className="w-full" role="img" aria-label={`Peso de ${kg(vals[0])} em ${br(points[0].day)} para ${kg(vals[vals.length - 1])} em ${br(points[points.length - 1].day)}`}>
+      {ty !== null && <><line x1="0" x2={w} y1={ty} y2={ty} stroke="currentColor" className="text-slate-900" strokeDasharray="6 5" strokeWidth="1.500" opacity="0.7" /><text x={w / 2} y={ty > h / 2 ? ty - 7 : ty + 17} textAnchor="middle" fontSize="14" fill="currentColor" className="text-slate-500">Desejado: {kg(target!)}</text></>}
       <polyline points={xy.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--brand-d, var(--brand))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       {xy.map(([x, y], i) => <circle key={points[i].day} cx={x} cy={y} r="4.500" fill="var(--brand-d, var(--brand))"><title>{`${br(points[i].day)}: ${kg(vals[i])}`}</title></circle>)}
       <text x={xy[0][0]} y={Math.max(14, xy[0][1] - 12)} fontSize="14" fill="currentColor" className="text-slate-600">{kg(vals[0])}</text>
@@ -82,23 +166,25 @@ export function WeightChart({ points }: { points: { day: string; kg: number }[] 
   );
 }
 
-/** Vitaminas, minerais e fibra perto do valor de referência. Diz quando falta dado, para ninguém ler ausência como carência. */
-export function MicroPanel({ list, days = 1, open = true }: { list: { fiber?: number | null; sodium?: number | null; micro?: Micro | null }[]; days?: number; open?: boolean }) {
-  const { total, missing } = sumMicro(list), div = Math.max(1, days), t = (k: "fiber" | "sodium") => list.reduce((a, x) => a + Number(x[k] ?? 0), 0) / div;
-  const rows: [string, string, string, number, number, number][] = [...MICROS.map(([k, l, u, ref]): [string, string, string, number, number, number] => [k, l, u, ref, (total[k] ?? 0) / div, days === 1 ? missing[k] ?? 0 : 0]), ["fibra", "Fibra", "g", FIBER_REF, t("fiber"), 0]];
-  const show = (v: number) => (v >= 10 ? n0(v) : n1(v)), sodium = t("sodium");
+/** Vitaminas e minerais perto do valor de referência para o sexo e a idade. Diz quando falta dado, para ninguém ler ausência como carência. */
+export function MicroPanel({ list, days = 1, open = true, who }: { list: Nutrients[]; days?: number; open?: boolean; who?: Who }) {
+  const { total, missing } = sumMicro(list), div = Math.max(1, days), { ref: refs, own } = dailyRefs(who ?? null, who?.today ?? "");
+  const show = (v: number) => (v >= 10 ? n0(v) : n1(v));
+  const group = (rows: readonly (typeof MICROS)[number][]) => (
+    <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
+      {rows.map(([k, l, u]) => { const ref = refs[k], miss = missing[k] ?? 0, off = total[k] === undefined, v = (total[k] ?? 0) / div, pct = Math.round((v / ref) * 100), high = UPPER[k] !== undefined && v > UPPER[k]!; return (
+        <div key={k} data-micro={k} data-state={off ? "indisponivel" : high ? "alto" : pct >= 100 ? "ok" : "baixo"}>
+          <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold text-slate-900">{l}</span>{!off && <b className="text-slate-900">{pct}%</b>}</div>
+          <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100">{!off && <div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: high ? "#fb923c" : pct >= 100 ? "var(--brand-d, var(--brand))" : "#a78bfa" }} />}</div>
+          <p className="mt-1 text-xs text-slate-500">{off ? (list.length ? "Indisponível nos alimentos anotados" : `Referência: ${show(ref)} ${u}`) : <>{show(v)} de {show(ref)} {u}{pct < 98 ? `, faltam ${show(ref - v)}` : ""}</>}{!off && days === 1 && miss > 0 && <span className="block">{miss} {miss === 1 ? "alimento" : "alimentos"} sem esse dado</span>}{high && <span className="block font-semibold text-amber-600">Acima do máximo por dia ({show(UPPER[k]!)} {u})</span>}</p>
+        </div>); })}
+    </div>
+  );
   const body = (
     <>
-      <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
-        {rows.map(([k, l, u, ref, v, miss]) => { const pct = Math.round((v / ref) * 100); return (
-          <div key={k} data-micro={k}>
-            <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-semibold text-slate-900">{l}</span><b className="text-slate-900">{pct}%</b></div>
-            <div className="mt-1 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full" style={{ width: `${Math.min(100, pct)}%`, background: pct >= 100 ? "var(--brand-d, var(--brand))" : "#a78bfa" }} /></div>
-            <p className="mt-1 text-xs text-slate-500">{show(v)} de {show(ref)} {u}{miss > 0 && <span className="block">{miss} {miss === 1 ? "alimento" : "alimentos"} sem esse dado</span>}</p>
-          </div>); })}
-      </div>
-      <p className={`mt-4 text-sm ${sodium > SODIUM_MAX ? "text-amber-600" : "text-slate-500"}`}>Sódio: <b className="text-slate-900">{n0(sodium)} mg</b>. {sodium > SODIUM_MAX ? "Passou do limite de" : "O limite é de"} {n0(SODIUM_MAX)} mg por dia. O sal que você põe no preparo não entra na conta.</p>
-      <p className="mt-1 text-xs text-slate-500">Porcentagem do valor diário de referência para adultos (Anvisa). A tabela brasileira não mede tudo em todos os alimentos, e não traz as vitaminas D e B12, então o valor real pode ser maior. Barra baixa em um dia não quer dizer falta de vitamina.</p>
+      <h4 className="mt-4 text-sm font-semibold text-slate-500">Vitaminas</h4>{group(MICROS.slice(0, VITAMINS))}
+      <h4 className="mt-5 text-sm font-semibold text-slate-500">Minerais</h4>{group(MICROS.slice(VITAMINS))}
+      <p className="mt-4 text-xs text-slate-500">{own ? "Referência por dia para o sexo e a idade (Dietary Reference Intakes, National Academies). Não vale para gestantes e quem amamenta." : "Referência por dia para adultos (Anvisa). Com sexo e nascimento preenchidos, ela fica própria para a pessoa."} Nem todo alimento tem todos os dados, então o valor real pode ser maior. Barra baixa não quer dizer falta de vitamina: isso só um exame e um profissional de saúde dizem.</p>
     </>
   );
   const title = `Vitaminas e minerais${days > 1 ? ", média por dia" : ""}`;

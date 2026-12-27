@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { archiveFood, saveFood } from "@/lib/actions/nutricao";
-import { CREDIT, MICROS, n0, n1, SOURCE_LABEL, type Food } from "@/lib/nutricao";
+import { CREDIT, LABEL_EXTRAS, MICROS, n0, n1, SOURCE_LABEL, type Food } from "@/lib/nutricao";
 import { Empty, Field, Hidden, small } from "@/components/clinica/bits";
 import ConfirmButton from "@/components/ConfirmButton";
 
@@ -27,6 +27,7 @@ export default async function FoodsPanel({ supabase, systemId, ownerId, back, sp
             {field("protein", "Proteína (g)", val(ed?.protein), true)}{field("kcal", "Calorias (kcal)", val(ed?.kcal), true)}
             {field("carb", "Carboidrato (g)", val(ed?.carb), true)}{field("fat", "Gordura total (g)", val(ed?.fat), true)}
             {field("fiber", "Fibra (g, opcional)", val(ed?.fiber))}{field("sodium", "Sódio (mg, opcional)", val(ed?.sodium))}
+            {LABEL_EXTRAS.map(([k, l]) => <Field key={k} label={`${l} (g, opcional)`}><input name={`micro_${k}`} inputMode="decimal" defaultValue={val(ed?.micro?.[k])} className="input" /></Field>)}
             <Field label="Medida (opcional)"><input name="measure" maxLength={40} defaultValue={m?.n} placeholder="Ex.: pote, dosador" className="input" /></Field>{field("measure_g", "Gramas dessa medida", val(m?.g))}
           </div>
           <details><summary className="cursor-pointer text-sm font-semibold text-slate-900">Vitaminas e minerais do rótulo (opcional)</summary><p className="mt-1 text-xs text-slate-500">Na mesma porção acima. O que ficar vazio conta como “sem dado”.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{MICROS.map(([k, l, u]) => <Field key={k} label={`${l} (${u})`}><input name={`micro_${k}`} inputMode="decimal" defaultValue={val(ed?.micro?.[k])} className="input" /></Field>)}</div></details>
@@ -38,7 +39,7 @@ export default async function FoodsPanel({ supabase, systemId, ownerId, back, sp
       </div>
       <section className="card space-y-3" id="tabela"><h2 className="font-bold text-slate-900">Consultar a tabela de alimentos</h2>
         <form className="flex gap-2"><input type="search" name="q" defaultValue={q} minLength={2} placeholder="Ex.: feijão, banana, salmão" aria-label="Buscar na tabela" className="input" /><button className="btn">Buscar</button></form>
-        {hits && (hits.length === 0 ? <Empty>Nada com esse nome. Tente uma palavra só.</Empty> : <div className="overflow-x-auto"><table className="w-full min-w-[34rem] text-sm"><thead className="text-left text-slate-500"><tr><th className="p-2">Em 100 g</th><th className="p-2 text-right">Proteína</th><th className="p-2 text-right">Calorias</th><th className="p-2 text-right">Carbo</th><th className="p-2 text-right">Gordura</th><th className="p-2 text-right">Fibra</th></tr></thead><tbody>{(hits as Food[]).map((f) => <tr key={f.id} className="border-t border-slate-100"><td className="p-2 font-medium text-slate-900">{f.name}<span className="block text-xs font-normal text-slate-500">{SOURCE_LABEL[f.source]}</span></td><td className="p-2 text-right">{n1(f.protein)} g</td><td className="p-2 text-right">{n0(f.kcal)}</td><td className="p-2 text-right">{n1(f.carb)} g</td><td className="p-2 text-right">{n1(f.fat)} g</td><td className="p-2 text-right">{f.fiber === null ? "sem dado" : `${n1(f.fiber)} g`}</td></tr>)}</tbody></table></div>)}
+        {hits && (hits.length === 0 ? <Empty>Nada com esse nome. Tente uma palavra só.</Empty> : <div className="overflow-x-auto"><table className="w-full min-w-[40rem] text-sm"><thead className="text-left text-slate-500"><tr><th className="p-2">Em 100 g</th><th className="p-2 text-right">Proteína</th><th className="p-2 text-right">Calorias</th><th className="p-2 text-right">Carbo</th><th className="p-2 text-right">Gordura</th><th className="p-2 text-right">Fibra</th><th className="p-2 text-right">Açúcar</th></tr></thead><tbody>{(hits as Food[]).map((f) => <tr key={f.id} className="border-t border-slate-100"><td className="p-2 font-medium text-slate-900">{f.name}<span className="block text-xs font-normal text-slate-500">{SOURCE_LABEL[f.source]}</span></td><td className="p-2 text-right">{n1(f.protein)} g</td><td className="p-2 text-right">{n0(f.kcal)}</td><td className="p-2 text-right">{n1(f.carb)} g</td><td className="p-2 text-right">{n1(f.fat)} g</td><td className="p-2 text-right">{f.fiber === null ? "sem dado" : `${n1(f.fiber)} g`}</td><td className="p-2 text-right">{f.micro?.sug === undefined ? "sem dado" : `${n1(f.micro.sug)} g`}</td></tr>)}</tbody></table></div>)}
         <p className="text-xs text-slate-500">{CREDIT} As medidas caseiras, como colher e fatia, são aproximadas: para precisão, use gramas.</p>
       </section>
     </>

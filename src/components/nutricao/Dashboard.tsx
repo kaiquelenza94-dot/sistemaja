@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { currentEater, lastWeight, loadDay, loadHistory, loadPlan, loadPlates } from "@/lib/nutricao-dados";
+import { currentEater, hourBR, lastWeight, loadDay, loadHistory, loadPlan, loadPlates } from "@/lib/nutricao-dados";
 import { todayBR } from "@/lib/format";
 import { addDays } from "@/lib/estudio";
 import { deleteSaved } from "@/lib/actions/nutricao";
-import { goalLabel, GOAL_WHY, MEALS, mealLabel, n0, portion, sum, type Food } from "@/lib/nutricao";
+import { goalLabel, GOAL_WHY, mealByHour, MEALS, mealLabel, n0, n1, portion, sum, type Food } from "@/lib/nutricao";
 import { IDEA_CODES, type IdeaFood } from "@/lib/nutricao-ideias";
 import ConfirmButton from "@/components/ConfirmButton";
 import Flash from "@/components/estudio/Flash";
@@ -11,12 +11,12 @@ import { Empty, Hidden, small } from "@/components/clinica/bits";
 import Consent from "./Consent";
 import GoalForm from "./GoalForm";
 import Ideas from "./Ideas";
+import { Icon } from "@/components/AdminShell";
 import Planned from "./Planned";
 import PlateForm, { type PlateRow } from "./PlateForm";
-import { BmiCard, DayBars, DaySummary, MicroPanel, TONE, WaterCard } from "./bits";
+import { BmiCard, DaySummary, EnergyCard, MacroCharts, MicroPanel, TargetCard, WaterCard } from "./bits";
 
 type SP = Record<string, string | string[] | undefined>;
-const hourBR = () => Number(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }));
 
 /** Painel do cliente: tudo o que ele acompanha no dia, em uma tela. */
 export async function Dashboard({ slug, sp }: { slug: string; sp: SP }) {
@@ -30,28 +30,38 @@ export async function Dashboard({ slug, sp }: { slug: string; sp: SP }) {
     </div>
   );
   const [{ entries, water }, plan, plates, h] = await Promise.all([loadDay(c.supabase, sid, c.userId, today), loadPlan(c.supabase, sid, c.userId), loadPlates(c.supabase, sid, c.userId), loadHistory(c.supabase, sid, c.userId, 7)]);
-  const kg = h.weights.length ? Number(h.weights[h.weights.length - 1].kg) : await lastWeight(c.supabase, sid, c.userId), hid = { system_id: sid, day: today, back: here }, by = new Map(h.totals.map((t) => [t.day, t]));
+  const kg = h.weights.length ? Number(h.weights[h.weights.length - 1].kg) : await lastWeight(c.supabase, sid, c.userId), hid = { system_id: sid, day: today, back: here }, who = { sex: c.me.sex, birthday: c.me.birthday ?? c.birthday, today };
+  const about = c.me.about ?? {}, logged = new Set(entries.map((e) => e.meal)).size, date = new Date(`${today}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+  const go: [string, string, string][] = [[`${c.base}/adicionar`, "Adicionar refeição", "plus"], [`${c.base}/adicionar#agua`, "Anotar água", "drop"], [`${c.base}/historico#peso`, "Anotar peso", "ruler"], [`${c.base}/diario`, "Ver o diário", "menubook"], [`${c.base}/plano-alimentar`, "Plano alimentar", "list"], [`${c.base}/historico`, "Ver evolução", "chart"]];
   // A próxima refeição pela hora; se ela já foi anotada, a primeira seguinte que está vazia.
-  const hour = hourBR(), from = hour < 9 ? 0 : hour < 11 ? 1 : hour < 15 ? 2 : hour < 18 ? 3 : hour < 21 ? 4 : 5, next = MEALS.slice(from).find(([k]) => !entries.some((e) => e.meal === k));
+  const from = MEALS.findIndex(([k]) => k === mealByHour(hourBR())), next = MEALS.slice(from).find(([k]) => !entries.some((e) => e.meal === k));
   const planned = next && (plan.some((p) => p.meal === next[0]) || plates.some((p) => p.meal === next[0]));
   return (
     <div className="space-y-4">
       <Flash sp={sp} />
-      <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-2xl font-bold text-slate-900">Olá, {c.name}!</h2><p className="text-sm text-slate-500">Objetivo: {goalLabel(c.me.goal).toLowerCase()} · <Link href={`${c.base}/metas`} className="underline">mudar</Link></p></div><Link href={`${c.base}/diario`} className="btn px-5 py-3">Anotar o que comi</Link></div>
+      <section className="hero-grad rounded-3xl border border-slate-200 p-5 sm:p-6" aria-label="Hoje">
+        <p className="text-sm text-slate-500">{date.charAt(0).toUpperCase() + date.slice(1)}</p><h2 className="text-2xl font-bold text-slate-900">Olá, {c.name}!</h2>
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">{([["Objetivo", goalLabel(c.me.goal)], ["Peso atual", kg ? `${n1(kg)} kg` : "não anotado"], ...(c.me.target_kg ? [["Peso desejado", `${n1(Number(c.me.target_kg))} kg`]] : []), ["Refeições de hoje", about.meals ? `${logged} de ${about.meals}` : String(logged)]] as [string, string][]).map(([l, v]) => <div key={l}><dt className="text-slate-500">{l}</dt><dd className="font-semibold text-slate-900">{v}</dd></div>)}</dl>
+      </section>
+      <nav aria-label="Atalhos do painel" className="grid grid-cols-3 gap-2 sm:grid-cols-6">{go.map(([h, l, i]) => <Link key={l} href={h} className="card flex flex-col items-center gap-1.5 p-3 text-center text-xs font-semibold text-slate-900 hover:brightness-110"><span className="brand-text"><Icon name={i} /></span>{l}</Link>)}</nav>
+      {!Object.keys(about).length && <Link href={`${c.base}/metas#sobre`} className="card block text-sm text-slate-600"><b className="text-slate-900">Complete o seu perfil.</b> Conte a sua rotina, alergias e o que não come. As sugestões passam a respeitar isso. →</Link>}
       {c.me.message && <section className="brand-soft rounded-2xl p-4"><p className="text-xs font-semibold brand-text">Recado da equipe</p><p className="mt-1 whitespace-pre-line text-sm text-slate-900">{c.me.message}</p></section>}
-      <DaySummary t={sum(entries)} goals={c.me} />
+      <DaySummary t={sum(entries)} goals={c.me} list={entries} who={who} />
       {next && (
         <section className="card" aria-label="Próxima refeição">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">Próxima refeição</p><h3 className="font-bold text-slate-900">{next[1]}</h3></div><Link href={`${c.base}/sugestoes`} className="btn-outline px-3 py-2">Ver sugestões</Link></div>
           {planned ? <Planned meal={next[0]} plan={plan} plates={plates} list={entries} hid={hid} /> : <p className="mt-2 text-sm text-slate-500">Nada previsto. Veja uma sugestão para a sua meta ou <Link href={`${c.base}/meus-pratos`} className="underline">monte o seu prato</Link>.</p>}
         </section>
       )}
+      <TargetCard me={c.me} kg={kg} birthday={who.birthday} today={today} href={`${c.base}/metas`} />
+      <EnergyCard me={c.me} kg={kg} birthday={c.me.birthday ?? c.birthday} today={today} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <WaterCard water={water} goal={c.me.water_ml} kg={kg} hid={hid} />
         <BmiCard kg={kg} height={c.me.height_cm} birthday={c.me.birthday ?? c.birthday} today={today} href={`${c.base}/metas`} />
       </div>
-      <MicroPanel list={entries} />
-      <section className="card"><div className="mb-3 flex items-center justify-between gap-3"><h3 className="font-bold text-slate-900">Proteína nos últimos 7 dias</h3><Link href={`${c.base}/historico`} className="text-sm underline">Ver histórico e peso</Link></div><DayBars label="Proteína" unit="g" color={TONE.protein} goal={c.me.protein} days={Array.from({ length: 7 }, (_, i) => addDays(h.from, i)).map((d) => ({ day: d, v: by.has(d) ? Number(by.get(d)!.protein) : null }))} /></section>
+      <MicroPanel list={entries} who={who} />
+      <div className="flex items-center justify-between gap-3 pt-2"><h3 className="text-lg font-bold text-slate-900">Últimos 7 dias</h3><Link href={`${c.base}/historico`} className="text-sm underline">Ver histórico e peso</Link></div>
+      <MacroCharts totals={h.totals} days={Array.from({ length: 7 }, (_, i) => addDays(h.from, i))} goals={c.me} />
     </div>
   );
 }
@@ -65,9 +75,10 @@ export async function IdeasPage({ slug, sp }: { slug: string; sp: SP }) {
     <div className="space-y-4">
       <Flash sp={sp} />
       <section className="hero-grad rounded-3xl border border-slate-200 p-6"><h2 className="text-2xl font-bold text-slate-900">Sugestões para {me.goal ? goalLabel(me.goal).toLowerCase() : "a sua meta"}</h2><p className="mt-1 text-slate-600">{GOAL_WHY[me.goal ?? ""] ?? "Quantidades calculadas para a sua meta do dia."} <Link href={`${c.base}/metas`} className="underline">Mudar objetivo</Link></p></section>
+      {me.about?.allergy && <p className="card border-amber-500/40 text-sm text-slate-600"><b className="text-slate-900">Você contou que tem alergia: {me.about.allergy}.</b> O filtro só tira os ingredientes marcados abaixo. Confira cada refeição e a embalagem antes de comer.</p>}
       {plan.length > 0 && <p className="card text-sm text-slate-600"><b className="text-slate-900">Você tem um plano da equipe.</b> Ele vem primeiro. Use as sugestões para variar e combine as trocas com a equipe. <Link href={`${c.base}/plano-alimentar`} className="underline">Ver o meu plano</Link></p>}
-      <Ideas systemId={sid} today={today} goals={{ kcal: me.kcal, protein: me.protein, carb: me.carb, fat: me.fat, water_ml: me.water_ml }} objective={me.goal} foods={(data ?? []) as unknown as IdeaFood[]} done={[...new Set(entries.map((e) => e.meal))]} />
-      <p className="text-xs text-slate-500">São ideias de refeição, não uma dieta prescrita. Se você tem alergia, diabetes, doença dos rins, está grávida ou amamentando, siga o seu profissional de saúde. “Sem leite” tira leite e derivados dos ingredientes, mas não confere traços na embalagem.</p>
+      <Ideas systemId={sid} today={today} goals={{ kcal: me.kcal, protein: me.protein, carb: me.carb, fat: me.fat, water_ml: me.water_ml }} objective={me.goal} foods={(data ?? []) as unknown as IdeaFood[]} done={[...new Set(entries.map((e) => e.meal))]} avoid={me.about?.avoid ?? []} />
+      <p className="text-xs text-slate-500">São ideias de refeição, não uma dieta prescrita. Se você tem alergia, diabetes, doença dos rins, está grávida ou amamentando, siga o seu profissional de saúde. Os filtros tiram os ingredientes marcados, mas não conferem traços na embalagem.</p>
     </div>
   );
 }

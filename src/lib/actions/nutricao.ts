@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { dec, done, friendly, int, opt, str } from "@/lib/form";
 import { isDate } from "@/lib/estudio";
-import { MICROS, type Item } from "@/lib/nutricao";
+import { MICRO_KEYS, type Item } from "@/lib/nutricao";
 
 /** As regras de quem pode o quê ficam no banco (RLS e funções nutri_*). Aqui só lê o formulário e devolve a mensagem. */
 async function db() {
@@ -77,6 +77,13 @@ export async function saveBody(f: FormData) {
   }
   done(f, error, "Dados salvos.");
 }
+/** Rotina, sono, preferências, restrições e alergias. */
+export async function saveAbout(f: FormData) {
+  const { supabase } = await db();
+  const p = { kind: opt(f, "kind"), routine: opt(f, "routine"), likes: opt(f, "likes"), dislikes: opt(f, "dislikes"), allergy: opt(f, "allergy"), freq: dec(f, "freq"), sleep: dec(f, "sleep"), meals: dec(f, "meals"), water: dec(f, "water"), avoid: f.getAll("avoid").map(String) };
+  const { error } = await supabase.rpc("nutri_about", { p_system: str(f, "system_id"), p });
+  done(f, error, "Rotina e alimentação salvas.");
+}
 export async function saveMeal(f: FormData) {
   const { supabase } = await db();
   const { error } = await supabase.rpc("nutri_save_meal", { p_system: str(f, "system_id"), p_day: str(f, "day"), p_meal: str(f, "meal"), p_name: str(f, "name") });
@@ -110,6 +117,7 @@ export async function saveGoal(f: FormData) {
   const p = {
     kcal: int(f, "kcal", 0, 9999, 0), protein: int(f, "protein", 0, 500, 0), carb: int(f, "carb", 0, 1200, 0), fat: int(f, "fat", 0, 400, 0), water_ml: int(f, "water_ml", 500, 8000, 2000),
     sex: opt(f, "sex"), birthday: isDate(birthday) ? birthday : null, height_cm: dec(f, "height_cm"), activity: opt(f, "activity"), goal: opt(f, "goal"),
+    fiber: int(f, "fiber", 5, 100, 25), target_kg: dec(f, "target_kg"), target_date: isDate(str(f, "target_date")) ? str(f, "target_date") : null,
   };
   const { error } = await supabase.rpc("nutri_set_goal", { p_system: systemId, p_client: client, p });
   if (!error && !client && kg) {
@@ -144,7 +152,7 @@ export async function saveFood(f: FormData) {
   if (str(f, "name").length < 2) done(f, { message: "Dê um nome para o alimento" });
   if (kcal === null || protein === null || carb === null || fat === null) done(f, { message: "Preencha calorias, proteína, carboidrato e gordura" });
   if ([kcal, protein, carb, fat].some((v) => v < 0) || protein + carb + fat > 101 || kcal > 950) done(f, { message: "Os valores não fecham com a porção. Confira o rótulo." });
-  const micro = Object.fromEntries(MICROS.flatMap(([k]) => { const v = per(`micro_${k}`); return v === null || v < 0 ? [] : [[k, v]]; }));
+  const micro = Object.fromEntries(MICRO_KEYS.flatMap((k) => { const v = per(`micro_${k}`); return v === null || v < 0 ? [] : [[k, v]]; }));
   const unit = str(f, "measure").slice(0, 40), unitG = dec(f, "measure_g");
   const row = {
     name: str(f, "name").slice(0, 120), brand: opt(f, "brand", 60), category: team ? opt(f, "category", 60) ?? "Da equipe" : "Meus alimentos",

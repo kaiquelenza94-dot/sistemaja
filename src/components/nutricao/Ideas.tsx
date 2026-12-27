@@ -3,15 +3,15 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { addToDiary, savePlate, type SaveResult } from "@/lib/actions/nutricao";
-import { MEALS, n0, sum, type Goals, type MealKey } from "@/lib/nutricao";
+import { AVOID, MEALS, n0, sum, type Goals, type MealKey } from "@/lib/nutricao";
 import { dishes, type Dish, type IdeaFood } from "@/lib/nutricao-ideias";
 import { Bar, TONE } from "./bits-chart";
 
 /** Um dia de sugestões na medida da meta. A pessoa troca cada refeição, anota o que comeu ou guarda o prato. */
-export default function Ideas({ systemId, today, goals, objective, foods, done: already }: { systemId: string; today: string; goals: Goals; objective: string | null; foods: IdeaFood[]; done: MealKey[] }) {
-  const [meat, setMeat] = useState(false), [milk, setMilk] = useState(false), [pick, setPick] = useState<Partial<Record<MealKey, number>>>({});
+export default function Ideas({ systemId, today, goals, objective, foods, done: already, avoid: initial }: { systemId: string; today: string; goals: Goals; objective: string | null; foods: IdeaFood[]; done: MealKey[]; avoid: string[] }) {
+  const [avoid, setAvoid] = useState(initial), [pick, setPick] = useState<Partial<Record<MealKey, number>>>({});
   const [msg, setMsg] = useState<Partial<Record<MealKey, { ok: boolean; text: string }>>>({}), [busy, setBusy] = useState(false), router = useRouter();
-  const all = useMemo(() => dishes(foods, { kcal: goals.kcal!, protein: goals.protein!, fat: goals.fat! }, objective, { meat, milk }), [foods, goals, objective, meat, milk]);
+  const all = useMemo(() => dishes(foods, { kcal: goals.kcal!, protein: goals.protein!, fat: goals.fat! }, objective, avoid), [foods, goals, objective, avoid]);
   const day = MEALS.map(([k, label]) => { const list = all.filter((d) => d.meal === k); return { k, label, list, dish: list[(pick[k] ?? 0) % Math.max(1, list.length)] as Dish | undefined }; });
   const t = sum(day.flatMap((d) => d.dish ?? []));
   async function run(k: MealKey, job: () => Promise<SaveResult>, text: string) {
@@ -20,16 +20,16 @@ export default function Ideas({ systemId, today, goals, objective, foods, done: 
     catch { setMsg({ ...msg, [k]: { ok: false, text: "Sem conexão. Tente de novo." } }); }
     setBusy(false);
   }
-  const toggle = (on: boolean, set: (v: boolean) => void, label: string) => <button type="button" aria-pressed={on} onClick={() => { set(!on); setPick({}); setMsg({}); }} className={`${on ? "btn" : "btn-outline"} py-2`}>{label}</button>;
+  const toggle = (k: string) => { setAvoid(avoid.includes(k) ? avoid.filter((x) => x !== k) : [...avoid, k]); setPick({}); setMsg({}); };
   return (
     <>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtros">{toggle(meat, setMeat, "Sem carne")}{toggle(milk, setMilk, "Sem leite")}</div>
+      <fieldset><legend className="mb-2 text-sm font-semibold text-slate-900">Tirar das sugestões</legend><div className="flex flex-wrap gap-2">{AVOID.map(([k, l]) => <button key={k} type="button" aria-pressed={avoid.includes(k)} onClick={() => toggle(k)} className={`${avoid.includes(k) ? "btn" : "btn-outline"} px-3 py-2`}>{l}</button>)}</div></fieldset>
       <section className="card" aria-label="Soma das sugestões">
         <h3 className="mb-3 font-bold text-slate-900">Seguindo este dia</h3>
         <div className="grid gap-4 sm:grid-cols-2"><Bar label="Proteína" value={t.protein} goal={goals.protein} color={TONE.protein} /><Bar label="Carboidrato" value={t.carb} goal={goals.carb} color={TONE.carb} /><Bar label="Gordura" value={t.fat} goal={goals.fat} color={TONE.fat} /><Bar label="Calorias" unit="kcal" value={t.kcal} goal={goals.kcal} color="var(--brand-d, var(--brand))" /></div>
       </section>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        {day.map(({ k, label, list, dish }) => dish && (
+        {day.map(({ k, label, list, dish }) => !dish ? <section key={k} className="card" data-idea={k}><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-sm text-slate-600">Nenhuma sugestão sem esses ingredientes. Monte o seu em Meus pratos.</p></section> : (
           <section key={k} className="card flex flex-col gap-3" data-idea={k} aria-label={label}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0"><p className="text-sm text-slate-500">{label}</p><h3 className="font-bold text-slate-900">{dish.name}</h3></div>

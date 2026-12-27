@@ -35,6 +35,7 @@ export async function nutriTeam(slug: string, area: "admin" | "pro") {
   return { s, base, root, supabase, userId: user.id };
 }
 
+export const hourBR = () => Number(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }));
 export const pickDay = (v: unknown) => { const t = todayBR(); return isDate(v) && v <= t && v >= addDays(t, -90) ? v : t; };
 
 export async function loadDay(supabase: SupabaseClient, systemId: string, clientId: string, day: string) {

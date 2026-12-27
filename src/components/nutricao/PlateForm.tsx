@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { savePlate } from "@/lib/actions/nutricao";
-import { MEALS, n0, n1, portion, sum, type Food, type Item, type MealKey, type Micro } from "@/lib/nutricao";
+import { ALL_MEALS, n0, n1, portion, sum, type Food, type Item, type MealKey, type Micro } from "@/lib/nutricao";
 import AddFood from "./AddFood";
 
 export type PlateRow = Item & { n: string; per: { kcal: number; protein: number; carb: number; fat: number; micro?: Micro } };
@@ -30,7 +30,7 @@ export default function PlateForm({ systemId, plate, rows: initial, recent, food
       <div><h2 className="font-bold text-slate-900">{plate ? `Editar ${plate.name}` : "Montar um prato"}</h2><p className="text-sm text-slate-500">Pode ser uma receita sua ou a refeição que o nutricionista passou.</p></div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label><span className="label">Nome do prato</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Ex.: Almoço do nutricionista" className="input" /></label>
-        <label><span className="label">Mostrar no diário em</span><select value={meal} onChange={(e) => setMeal(e.target.value)} className="input"><option value="">Só quando eu procurar</option>{MEALS.map(([k, l]) => <option key={k} value={k}>{l}, todos os dias</option>)}</select></label>
+        <label><span className="label">Mostrar no diário em</span><select value={meal} onChange={(e) => setMeal(e.target.value)} className="input"><option value="">Só quando eu procurar</option>{ALL_MEALS.map(([k, l]) => <option key={k} value={k}>{l}, todos os dias</option>)}</select></label>
       </div>
       {rows.length > 0 && <ul className="divide-y divide-slate-100 border-y border-slate-100">{rows.map((r, i) => (
         <li key={`${r.f}-${i}`} className="flex items-center gap-3 py-2.5">
