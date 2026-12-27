@@ -12,7 +12,7 @@ export default function HowTo({ name, look = "thumb" }: { name: string; look?: "
     <>
       {look === "button" ? <button type="button" onClick={() => setOpen(true)} className="btn-outline px-3 py-1.5 text-xs">▶ Como fazer</button>
         : look === "card" ? (
-          <button type="button" onClick={() => setOpen(true)} className="card overflow-hidden p-0 text-left transition hover:-translate-y-0.5">
+          <button type="button" onClick={() => setOpen(true)} className="card flex flex-col overflow-hidden p-0 text-left transition hover:-translate-y-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={poster} alt="" loading="lazy" className="aspect-square w-full object-cover" />
             <span className="block p-3"><b className="block text-sm">{g.name}</b><span className="text-xs text-slate-500">Pega em: {g.hit.toLowerCase()}</span></span>
