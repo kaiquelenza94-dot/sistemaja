@@ -12,11 +12,11 @@ const I: Record<string, string> = {
   conta: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0", relatorios: "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7", ajustes: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
 const MENUS = {
-  dono: [["/painel", "Vendas", "vendas"], ["/painel/relatorios", "Relatórios", "relatorios"], ["/painel/assinaturas", "Clientes", "clientes"], ["/painel/sistemas", "Sistemas", "sistemas"], ["/painel/revendedores", "Revendedores", "revendedores"], ["/painel/avisos", "Avisos", "avisos"], ["/painel/ajustes", "Ajustes", "ajustes"]],
+  dono: [["/painel", "Vendas", "vendas"], ["/painel/financeiro", "Financeiro", "financeiro"], ["/painel/relatorios", "Relatórios", "relatorios"], ["/painel/assinaturas", "Clientes", "clientes"], ["/painel/sistemas", "Sistemas", "sistemas"], ["/painel/revendedores", "Revendedores", "revendedores"], ["/painel/avisos", "Avisos", "avisos"], ["/painel/ajustes", "Ajustes", "ajustes"]],
   revendedor: [["/revendedor", "Minhas vendas", "vendas"], ["/revendedor/financeiro", "Financeiro", "financeiro"], ["/revendedor/clientes", "Meus clientes", "clientes"], ["/revendedor/produtos", "Meus produtos", "sistemas"], ["/revendedor/conta", "Minha conta", "conta"]],
 };
 /** Os que ficam na barra de baixo do celular, à mão. */
-const BAIXO = { dono: ["/painel", "/painel/relatorios", "/painel/assinaturas", "/painel/revendedores"], revendedor: ["/revendedor", "/revendedor/financeiro", "/revendedor/produtos", "/revendedor/clientes"] };
+const BAIXO = { dono: ["/painel", "/painel/financeiro", "/painel/relatorios", "/painel/assinaturas"], revendedor: ["/revendedor", "/revendedor/financeiro", "/revendedor/produtos", "/revendedor/clientes"] };
 const Icone = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 /** Menu na lateral esquerda. No celular ele fica guardado e abre pelo botão, por cima da página. */

@@ -86,16 +86,16 @@ create table central.limites (
   primary key (revendedor_id, sistema_id)
 );
 
--- Saques pedidos pelo revendedor. O dinheiro sai da conta dele para o Pix dele; aqui fica só o pedido, para não repetir. O recusado é apagado
+-- Saques pedidos pelo painel. O dinheiro sai da conta de quem pediu para o Pix dele (revendedor vazio = o dono); aqui fica só o pedido, para não repetir. O recusado é apagado
 create table central.saques (
   id uuid primary key,
-  revendedor_id uuid not null references central.revendedores(id) on delete cascade,
+  revendedor_id uuid references central.revendedores(id) on delete cascade,
   centavos integer not null check (centavos >= 100),
   estado text not null default 'enviando' check (estado in ('enviando', 'enviado')),
   asaas_id text,
   criado_em timestamptz not null default now()
 );
-create unique index um_saque_por_vez on central.saques (revendedor_id) where estado = 'enviando';
+create unique index um_saque_por_vez on central.saques (coalesce(revendedor_id, '00000000-0000-0000-0000-000000000000')) where estado = 'enviando';
 
 create table central.assinaturas (
   id uuid primary key default gen_random_uuid(),
@@ -331,10 +331,10 @@ create function central.relatorio(p_de date, p_ate date, p_tipo text default nul
     'a_receber', (select coalesce(sum(p.centavos), 0) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.estado = 'aberta' and asn.pago_ate is not null and p.vence between central.hoje() and central.hoje() + 30),
     'atrasado', (select coalesce(sum(p.centavos), 0) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.estado = 'aberta' and asn.pago_ate is not null and p.vence < central.hoje())) $$;
 
--- O que o revendedor já vendeu e ainda não virou saldo, pelo dia em que libera
+-- O que já foi pago e ainda não virou saldo, pelo dia em que libera. Com revendedor, a parte dele; sem, o que fica com o dono
 create function central.pendente(p_rev uuid) returns jsonb language sql stable set search_path = '' as $$
-  with l as (select p.libera_em as dia, p.forma, count(*) as vendas, sum(p.comissao) as valor from central.pagamentos p join central.assinaturas a on a.id = p.assinatura_id
-    where a.revendedor_id = p_rev and p.estado = 'paga' and not p.creditado and p.comissao > 0 group by 1, 2)
+  with l as (select p.libera_em as dia, p.forma, count(*) as vendas, sum(case when p_rev is null then p.liquido - p.comissao else p.comissao end) as valor from central.pagamentos p join central.assinaturas a on a.id = p.assinatura_id
+    where (p_rev is null or (a.revendedor_id = p_rev and p.comissao > 0)) and p.estado = 'paga' and not p.creditado group by 1, 2)
   select jsonb_build_object('total', coalesce(sum(valor), 0), 'dias', coalesce(jsonb_agg(l order by dia, forma), '[]')) from l $$;
 
 -- Ninguém além do servidor

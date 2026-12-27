@@ -1,6 +1,6 @@
 // Imita o Asaas: clientes, assinaturas com divisão, cobranças, Pix, boleto e avisos. Nada sai daqui.
 // POST /teste/<cobrança>/<SITUAÇÃO> muda uma cobrança e manda o aviso. POST /teste/quieto/<cobrança> paga sem avisar. POST /teste/nova/<assinatura>/<dia> gera outra.
-const http = require('http'), fs = require('fs'); let n = 0; const clientes = [], assin = new Map(), cob = new Map(), avisos = [], marca = [], saques = [], conta = { saldo: 939.48, trava: '' };
+const http = require('http'), fs = require('fs'); let n = 0; const clientes = [], assin = new Map(), cob = new Map(), avisos = [], marca = [], saques = [], conta = { saldo: 939.48, trava: '' }, saquesDono = [];
 const QR = fs.readFileSync(__dirname + '/qr-exemplo.png').toString('base64');
 const avisa = (event, extra) => fetch('http://localhost:3200/api/asaas/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'asaas-access-token': process.env.ASAAS_WEBHOOK_TOKEN }, body: JSON.stringify({ id: `evt_${++n}`, event, ...extra }) }).then((r) => r.status);
 const nova = (sub, dueDate, value, split) => { const c = { id: `pay_${++n}`, subscription: sub, status: 'PENDING', billingType: 'UNDEFINED', value, netValue: Math.round((value - 1.99) * 100) / 100, dueDate, split, invoiceUrl: `http://127.0.0.1:4021/i/${n}` }; cob.set(c.id, c); return c; };
@@ -9,7 +9,7 @@ http.createServer((q, s) => {
     const url = new URL(q.url, 'http://x'), u = url.pathname, cru = Buffer.concat(p).toString(), manda = (o, c = 200) => { s.writeHead(c, { 'content-type': 'application/json' }); s.end(JSON.stringify(o)); };
     if (u.startsWith('/i/')) { s.writeHead(200, { 'content-type': 'text/html' }); return s.end('<h1>Fatura de teste</h1>'); }
     if (u === '/teste') return manda({ clientes, assin: [...assin.values()], cob: [...cob.values()], avisos, marca });
-    if (u === '/teste/conta') { Object.assign(conta, Object.fromEntries(url.searchParams)); conta.saldo = Number(conta.saldo); return manda({ ...conta, saques }); }
+    if (u === '/teste/conta') { Object.assign(conta, Object.fromEntries(url.searchParams)); conta.saldo = Number(conta.saldo); return manda({ ...conta, saques, saquesDono }); }
     let m = u.match(/^\/teste\/nova\/(\w+)\/([\d-]+)$/); if (m) { const a = assin.get(m[1]), c = nova(a.id, m[2], a.value, a.split); return manda({ ...c, aviso: await avisa('PAYMENT_CREATED', { payment: { id: c.id, subscription: a.id } }) }); }
     if ((m = u.match(/^\/teste\/quieto\/(\w+)$/))) { Object.assign(cob.get(m[1]), { status: 'RECEIVED', billingType: 'PIX', clientPaymentDate: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) }); return manda({}); }
     if ((m = u.match(/^\/teste\/(\w+)\/(\w+)$/))) { const c = cob.get(m[1]); c.status = m[2]; if (/RECEIVED|CONFIRMED/.test(m[2])) { c.billingType = url.searchParams.get('forma') || 'PIX'; c.clientPaymentDate = url.searchParams.get('dia') || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); } return manda({ aviso: await avisa('PAYMENT_UPDATED', { payment: { id: c.id, subscription: c.subscription } }) }); }
@@ -27,6 +27,9 @@ http.createServer((q, s) => {
       return manda({}, 404);
     }
     if (q.headers.access_token !== 'teste-asaas') return manda({ errors: [{ description: 'chave errada' }] }, 401);
+    if (u === '/finance/balance') return manda({ balance: 2450.1 - saquesDono.reduce((x, t) => x + t.value, 0) });
+    if (u === '/myAccount/commercialInfo/') return manda({ cpfCnpj: '11222333000181' });
+    if (u === '/transfers') { if (q.method === 'GET') return manda({ data: [...saquesDono].reverse() }); const t = { id: `tra_${++n}`, dateCreated: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }), status: 'PENDING', ...JSON.parse(cru) }; saquesDono.push(t); return manda(t); }
     if (u === '/myAccount/paymentCheckoutConfig/') { marca.push(cru.includes('logoFile')); return manda({}); }
     const corpo = JSON.parse(cru || '{}');
     if (q.method === 'GET' && cru) return manda({}, 403);

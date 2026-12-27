@@ -11,7 +11,7 @@ import { banco, config, pega, type Assinatura } from "@/lib/banco";
 import { centavos } from "@/lib/formato";
 import { Aviso, codigo, endereco, id, marca, preco, t, tenta, type Estado } from "@/lib/formulario";
 import { cofreLigado, guarda } from "@/lib/cofre";
-import { confereChave } from "@/lib/saque";
+import { confereChave, contaDoDono, sacar } from "@/lib/saque";
 import { carteira, convida, salvaProduto } from "@/lib/revenda";
 import { exigeDono, login } from "@/lib/sessao";
 import { enderecoDoSite } from "@/lib/site";
@@ -159,3 +159,5 @@ export const levarMarca = async () => comoDono(async () => {
   await asaas("/myAccount/paymentCheckoutConfig/", { corpo });
   return { certo: "Logo enviada. O Asaas pode analisar antes de mostrar." };
 });
+/** Saque da conta do dono, sempre para o Pix do CPF ou CNPJ dela. */
+export const sacarDoDono = async (_: Estado, f: FormData) => comoDono(async () => { await sacar(contaDoDono(), id(f, "pedido"), centavos(f.get("valor"))); return { certo: "Saque pedido. Ele aparece na lista abaixo." }; });
