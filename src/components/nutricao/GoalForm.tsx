@@ -44,7 +44,7 @@ export default function GoalForm({ systemId, clientId, me, kg, birthday, today, 
             <p className="text-2xl font-bold text-slate-900">{n0(s.kcal)} kcal e {n0(s.protein)} g de proteína</p>
             <p className="text-sm text-slate-600">{n0(s.carb)} g de carboidrato, {n0(s.fat)} g de gordura e {n0(s.water_ml)} ml de água.</p>
             <p className="text-sm text-slate-600">{GOAL_WHY[v.goal]}{same?.ok && <> Comparado com manter o peso: {diff(s.carb, same.carb, "carboidrato")} e {diff(s.protein, same.protein, "proteína")}.</>}</p>
-            {f && f.days > 0 && !wrong && !thin && <p className="text-sm text-slate-600" data-forecast={f.day}>Nesse ritmo, cerca de {n0(f.week * 1000)} g por semana, {n1(body.target_kg!)} kg chegam por volta de <b className="text-slate-900">{f.day.split("-").reverse().join("/")}</b>.</p>}
+            {f && f.days > 0 && !wrong && !thin && <p className="text-sm text-slate-600" data-forecast={f.day}>Nesse ritmo, cerca de {n0(Math.round(f.week * 100) * 10)} g por semana, {n1(body.target_kg!)} kg chegam por volta de <b className="text-slate-900">{f.day.split("-").reverse().join("/")}</b>.</p>}
             {s.late && !wrong && !thin && <p className="text-sm font-medium text-amber-600">O prazo pedido exige um ritmo que não é seguro. A sugestão fica no limite seguro e leva mais tempo.</p>}
             {using ? <p className="text-sm font-semibold text-slate-900">✓ As metas usam esta sugestão. Agora é só salvar.</p> : <button type="button" onClick={() => setM(sug)} className="btn">Usar esta sugestão</button>}
           </div>

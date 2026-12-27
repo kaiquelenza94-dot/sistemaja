@@ -91,7 +91,7 @@ export default async function Diary({ slug, sp }: { slug: string; sp: SP }) {
         );
       })}
 
-      <details className="card" open={false} aria-label="Outra refeição"><summary className="cursor-pointer font-bold text-slate-900">+ Outra refeição</summary>
+      <details key={extra ?? ""} className="card" aria-label="Outra refeição"><summary className="cursor-pointer font-bold text-slate-900">+ Outra refeição</summary>
         <div className="mt-3 flex flex-wrap items-end gap-2">{ALL_MEALS.filter(([k]) => !MEALS.some(([m]) => m === k) && !meals.some(([m]) => m === k)).map(([k]) => <Link key={k} href={`${here}?${day === today ? "" : `dia=${day}&`}outra=${k}#outra`} className="btn-outline">{mealLabel(k)}</Link>)}
           <form action={here} className="flex min-w-60 flex-1 gap-2">{day !== today && <input type="hidden" name="dia" value={day} />}<input name="outra" required minLength={2} maxLength={30} placeholder="Ou dê um nome, ex.: Lanche da escola" aria-label="Nome da outra refeição" className="input" /><button className="btn">Abrir</button></form></div>
       </details>
