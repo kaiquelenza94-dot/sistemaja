@@ -64,6 +64,10 @@ create table central.revendedores (
   -- Parte do dono quando ele vende os próprios sistemas, em % do valor líquido
   taxa numeric(5, 2) not null check (taxa between 1 and 90),
   ativo boolean not null default true,
+  -- Painel do revendedor: a conta dele e o convite em aberto (só o resumo do código)
+  user_id uuid unique references auth.users(id) on delete set null,
+  convite text unique,
+  convite_ate timestamptz,
   criado_em timestamptz not null default now(),
   check (tipo = 'fixo' or valor <= 90)
 );

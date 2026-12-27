@@ -2,7 +2,8 @@ import { atende } from "@/lib/api";
 import { Recusa } from "@/lib/assinar";
 import { banco, config, pega, type Revendedor } from "@/lib/banco";
 import { paraCodigo } from "@/lib/formato";
-import { carteira } from "@/lib/revenda";
+import { carteira, convida } from "@/lib/revenda";
+import { enderecoDoSite } from "@/lib/site";
 
 const texto = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
@@ -14,5 +15,6 @@ export const POST = (req: Request) => atende(req, async () => {
   const ja = await pega<Revendedor | null>(db.from("revendedores").select("*").eq("codigo", codigo).maybeSingle());
   if (ja && ja.carteira !== texto(c?.carteira).toLowerCase()) throw new Recusa("Este código já é de outro revendedor.", 409);
   const r = ja ?? await pega<Revendedor>(db.from("revendedores").insert({ codigo, nome, email: texto(c?.email).slice(0, 200), carteira: await carteira(texto(c?.carteira)), tipo: "percentual", valor: 0, taxa: (await config()).taxa }).select("*").single());
-  return { codigo: r.codigo, taxa: Number(r.taxa) };
+  // Quem ainda não entrou recebe um convite novo a cada pedido; o anterior deixa de valer
+  return { codigo: r.codigo, taxa: Number(r.taxa), painel: r.user_id || !r.email ? `${enderecoDoSite()}/entrar` : await convida(r.id) };
 });

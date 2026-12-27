@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Copiar } from "@/components/Copiar";
 import type { Estado } from "@/lib/acoes";
 
 type Acao = (antes: Estado, f: FormData) => Promise<Estado>;
@@ -11,6 +12,7 @@ export function Formulario({ acao, botao, children, sec }: { acao: Acao; botao: 
     <div className="fila"><button className={sec ? "btn sec" : "btn"} disabled={indo}>{indo ? "Só um instante" : botao}</button></div>
     {r.erro && <p className="erro" role="alert">{r.erro}</p>}{r.certo && <p className="certo" role="status">{r.certo}</p>}
     {r.segredo && <div className="segredo"><b>Copie agora: esta chave não aparece de novo</b><span className="cod">{r.segredo}</span></div>}
+    {r.link && <div className="segredo"><span className="cod">{r.link}</span><div><Copiar texto={r.link} botao="Copiar link" /></div></div>}
   </form>;
 }
 /** Ação que não dá para desfazer: pede um segundo toque. */

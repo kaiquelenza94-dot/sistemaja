@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { banco, pega } from "@/lib/banco";
+import { banco, pega, type Revendedor } from "@/lib/banco";
 
 export async function login() {
   const jar = await cookies();
@@ -15,6 +15,14 @@ export async function login() {
 export const exigeDono = cache(async () => {
   const { data: { user } } = await (await login()).auth.getUser();
   if (!user) redirect("/entrar");
-  if (!(await pega(banco().from("donos").select("user_id").eq("user_id", user.id).maybeSingle()))) redirect("/entrar?sem=acesso");
+  if (!(await pega(banco().from("donos").select("user_id").eq("user_id", user.id).maybeSingle()))) redirect("/revendedor");
   return user;
+});
+/** Painel do revendedor. Tudo o que ele vê é filtrado pelo id que sai daqui, nunca pelo que vem no endereço. */
+export const exigeRevendedor = cache(async () => {
+  const { data: { user } } = await (await login()).auth.getUser();
+  if (!user) redirect("/entrar");
+  const r = await pega<Revendedor | null>(banco().from("revendedores").select("*").eq("user_id", user.id).maybeSingle());
+  if (!r) redirect("/entrar?sem=acesso");
+  return r;
 });

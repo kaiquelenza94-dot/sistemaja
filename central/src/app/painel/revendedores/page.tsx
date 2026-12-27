@@ -1,5 +1,5 @@
-import { Formulario } from "@/components/Formulario";
-import { criarProduto, salvarRevendedor } from "@/lib/acoes";
+import { Certeza, Formulario } from "@/components/Formulario";
+import { convidarRevendedor, criarProduto, salvarRevendedor, tirarAcesso } from "@/lib/acoes";
 import { banco, config, pega, type Plano, type Revendedor, type Sistema } from "@/lib/banco";
 import { brl } from "@/lib/formato";
 import { exigeDono } from "@/lib/sessao";
@@ -29,6 +29,10 @@ export default async function Revendedores() {
       <details><summary>Cadastrar um sistema dele</summary><Formulario acao={criarProduto} botao="Cadastrar sistema" sec><input type="hidden" name="id" value={r.id} /><div className="dupla"><label className="campo">Nome do sistema<input type="text" name="nome" required maxLength={60} /></label><label className="campo">Preço por mês<input type="text" inputMode="decimal" name="preco" placeholder="79,90" required /></label><label className="campo">Criado em<select name="sistema">{sistemas.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</select></label></div></Formulario></details>
       {r.ativo && Number(r.valor) > 0 && planos.length > 0 && <h3>Links dele para os seus planos</h3>}
       {r.ativo && Number(r.valor) > 0 && planos.map((p) => <p key={p.id}><small>{p.sistemas.nome}: {p.nome}</small><br /><a className="cod" href={`/assinar/${p.sistemas.slug}/${p.codigo}?r=${r.codigo}`}>{enderecoDoSite()}/assinar/{p.sistemas.slug}/{p.codigo}?r={r.codigo}</a></p>)}
+      <h3>Painel dele</h3>
+      <p className="mut">{r.user_id ? `${r.nome} já entra no painel com o e-mail ${r.email}.` : "Ele acompanha as próprias vendas e clientes. Não vê os seus números nem os de outros revendedores."}</p>
+      {r.user_id ? <Certeza acao={tirarAcesso} id={r.id} botao="Tirar o acesso ao painel" aviso="Ele deixa de entrar. As vendas e a parte dele continuam. Para voltar, crie um convite novo." />
+        : <Formulario acao={convidarRevendedor} botao="Criar convite para o painel" sec><input type="hidden" name="id" value={r.id} /></Formulario>}
       <details><summary>Editar o cadastro</summary><Formulario acao={salvarRevendedor} botao="Salvar" sec><Campos r={r} taxa={c.taxa} /></Formulario></details></div></details>)}</section>}
     <section className="papel pilha"><h2>Novo revendedor</h2><Formulario acao={salvarRevendedor} botao="Cadastrar"><Campos taxa={c.taxa} /></Formulario></section>
   </div></>;

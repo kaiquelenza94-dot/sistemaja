@@ -8,7 +8,7 @@ import { exigeDono } from "@/lib/sessao";
 export default async function Casca({ children }: { children: React.ReactNode }) {
   const user = await exigeDono(), c = await config();
   return <div className="casca marca" style={comCor(c.cor)}>
-    <Lateral nome={c.nome} logo={c.logo} quem={user.email ?? ""} sair={sair} />
+    <Lateral menu="dono" nome={c.nome} logo={c.logo} quem={user.email ?? ""} sair={sair} />
     <main className="miolo">{asaasDeTeste() && <p><span className="selo alerta">Modo de teste: nenhum dinheiro de verdade</span></p>}{children}</main>
   </div>;
 }

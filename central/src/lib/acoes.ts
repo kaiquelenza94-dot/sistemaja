@@ -10,11 +10,11 @@ import { cancelar, Recusa } from "@/lib/assinar";
 import { rodaDepois, rodaTarefas } from "@/lib/avisos";
 import { banco, config, pega, type Assinatura } from "@/lib/banco";
 import { centavos, ehUuid, paraCodigo } from "@/lib/formato";
-import { carteira, salvaProduto } from "@/lib/revenda";
+import { carteira, convida, salvaProduto } from "@/lib/revenda";
 import { exigeDono, login } from "@/lib/sessao";
 import { enderecoDoSite } from "@/lib/site";
 
-export type Estado = { erro?: string; certo?: string; segredo?: string };
+export type Estado = { erro?: string; certo?: string; segredo?: string; link?: string };
 class Aviso extends Error {}
 
 /** Confere o dono, roda e transforma o erro em texto. Erro inesperado vai para o registro, não para a tela. */
@@ -101,6 +101,15 @@ export const salvarRevendedor = async (_: Estado, f: FormData) => comoDono(async
   const db = banco();
   await pega(f.get("id") ? db.from("revendedores").update(dados).eq("id", id(f)) : db.from("revendedores").insert({ ...dados, codigo: codigo(nome) }));
   return { certo: f.get("id") ? "Salvo. Vale para as próximas vendas." : "Revendedor cadastrado." };
+});
+export const convidarRevendedor = async (_: Estado, f: FormData) => comoDono(async () => {
+  const r = await pega<{ id: string; nome: string; email: string }>(banco().from("revendedores").select("id, nome, email").eq("id", id(f)).single());
+  if (!r.email) throw new Aviso("Escreva o e-mail do revendedor no cadastro. É com ele que a pessoa entra.");
+  return { certo: `Mande este link só para ${r.nome}. Vale por 30 dias e serve uma vez.`, link: await convida(r.id) };
+});
+export const tirarAcesso = async (_: Estado, f: FormData) => comoDono(async () => {
+  await pega(banco().from("revendedores").update({ user_id: null, convite: null, convite_ate: null }).eq("id", id(f)));
+  return { certo: "Este revendedor não entra mais no painel." };
 });
 export const criarProduto = async (_: Estado, f: FormData) => comoDono(async () => {
   const revendedor = await pega<{ id: string; codigo: string }>(banco().from("revendedores").select("id, codigo").eq("id", id(f)).single());

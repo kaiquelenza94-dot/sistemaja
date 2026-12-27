@@ -18,10 +18,11 @@ export function PorRevendedor({ l }: { l: Relatorio["revendedores"] }) {
     <tbody>{l.map((x) => <tr key={x.id}><td><div><b>{x.nome}</b><small>{pagamentos(x.vendas)}</small></div></td><td className="n" data-t="Vendeu">{brl(x.vendido)}</td><td className="n" data-t="Parte dele">{brl(x.parte)}</td><td className="n" data-t="Fica com você">{brl(x.fica)}</td></tr>)}</tbody></table> : <p className="vazio">Nenhuma venda de revendedor neste período.</p>}</section>;
 }
 
-export function ListaDeVendas({ l }: { l: Venda[] }) {
+/** Do ponto de vista do dono ou do revendedor: para ele, a última coluna é a parte dele. */
+export function ListaDeVendas({ l, revendedor = false }: { l: Venda[]; revendedor?: boolean }) {
   if (!l.length) return <p className="vazio">Nenhum pagamento neste período. Assim que alguém pagar, aparece aqui.</p>;
-  return <table className="tab" style={{ marginTop: 10 }}><thead><tr><th>Cliente</th><th>Produto</th><th>Quem vendeu</th><th>Pago</th><th className="n">Valor</th><th className="n">Tarifa</th><th className="n">Revendedor</th><th className="n">Fica com você</th></tr></thead>
+  return <table className="tab" style={{ marginTop: 10 }}><thead><tr><th>Cliente</th><th>Produto</th>{!revendedor && <th>Quem vendeu</th>}<th>Pago</th><th className="n">Valor</th><th className="n">Tarifa</th><th className="n">{revendedor ? "Plataforma" : "Revendedor"}</th><th className="n">Fica com você</th></tr></thead>
     <tbody>{l.map((v) => { const a = v.assinaturas, rev = a.revendedores; return <tr key={v.id}><td><div><b>{a.nome}</b><small>{a.email}</small></div></td><td data-t="Produto"><div>{a.planos.nome}<small>{a.sistemas.nome}</small></div></td>
-      <td data-t="Quem vendeu"><span className={`selo ${rev ? "" : "ok"}`}>{rev ? rev.nome : "Você"}</span></td><td data-t="Pago"><div>{diaBr(v.pago_em ?? v.vence)}<small>{FORMAS[v.forma] || "Outra"}</small></div></td>
-      <td className="n" data-t="Valor">{brl(v.centavos)}</td><td className="n" data-t="Tarifa">{brl(v.centavos - v.liquido)}</td><td className="n" data-t="Revendedor">{rev ? brl(v.comissao) : "-"}</td><td className="n" data-t="Fica com você"><b>{brl(v.liquido - v.comissao)}</b></td></tr>; })}</tbody></table>;
+      {!revendedor && <td data-t="Quem vendeu"><span className={`selo ${rev ? "" : "ok"}`}>{rev ? rev.nome : "Você"}</span></td>}<td data-t="Pago"><div>{diaBr(v.pago_em ?? v.vence)}<small>{FORMAS[v.forma] || "Outra"}</small></div></td>
+      <td className="n" data-t="Valor">{brl(v.centavos)}</td><td className="n" data-t="Tarifa">{brl(v.centavos - v.liquido)}</td><td className="n" data-t={revendedor ? "Plataforma" : "Revendedor"}>{revendedor ? brl(v.liquido - v.comissao) : rev ? brl(v.comissao) : "-"}</td><td className="n" data-t="Fica com você"><b>{brl(revendedor ? v.comissao : v.liquido - v.comissao)}</b></td></tr>; })}</tbody></table>;
 }

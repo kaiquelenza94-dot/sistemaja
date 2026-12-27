@@ -13,8 +13,9 @@ async function chama<T>(caminho: string, metodo = "GET", corpo?: unknown): Promi
 /** Cria a assinatura e devolve o link da tela de pagamento. `ref` é o código do cliente no seu sistema; repetir devolve a mesma. */
 export const criarAssinatura = (p: { ref: string; nome: string; email: string; documento: string; plano: string; revendedor?: string }) =>
   chama<{ assinatura: string; link: string }>("/assinaturas", "POST", p);
-/** Cadastra quem revende. Repetir com a mesma carteira não muda nada. `carteira` é o walletId da conta Asaas dele. */
-export const cadastrarRevendedor = (p: { codigo: string; nome: string; email?: string; carteira: string }) => chama<{ codigo: string; taxa: number }>("/revendedores", "POST", p);
+/** Cadastra quem revende. Repetir com a mesma carteira não muda o cadastro. `carteira` é o walletId da conta Asaas dele.
+ *  `painel` é o link para ele criar a senha e ver as vendas: mostre só para ele. Depois que entrou, vira o link de entrar. */
+export const cadastrarRevendedor = (p: { codigo: string; nome: string; email?: string; carteira: string }) => chama<{ codigo: string; taxa: number; painel: string }>("/revendedores", "POST", p);
 /** Sistema que o revendedor criou e vende pelo preço dele (`preco` em centavos). Repetir o mesmo `codigo` atualiza. */
 export const salvarSistemaDoRevendedor = (p: { revendedor: string; codigo: string; nome: string; preco: number; ativo?: boolean }) => chama<{ plano: string; link: string }>("/planos", "POST", p);
 /** Para as cobranças. O período já pago continua valendo. */

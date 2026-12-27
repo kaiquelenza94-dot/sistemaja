@@ -6,6 +6,7 @@ O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação
 | Parte | Onde |
 |---|---|
 | Painel único de vendas, relatórios, clientes, sistemas, revendedores, avisos e ajustes | `/painel` |
+| Painel do revendedor: vendas, clientes, links e conta dele | `/revendedor` |
 | Tela de pagamento (Pix, boleto e cartão) | `/pagar/<assinatura>` |
 | Link de venda, com ou sem revendedor | `/assinar/<sistema>/<plano>?r=<revendedor>` |
 | Ligação com os sistemas | `/api/v1` e `integracao/central.ts` |
@@ -24,10 +25,13 @@ Nos dois casos a cobrança é criada na sua conta Asaas: estorno e contestação
 
 **Marca**: Pix e boleto aparecem na sua página, sem nada do Asaas. Restam dois lugares fora do nosso controle: o aplicativo do banco de quem paga mostra o nome cadastrado na conta Asaas (e pode mostrar o Asaas como instituição), e o cartão é digitado na página do Asaas com a sua logo, para o número do cartão nunca passar pelo nosso servidor.
 
+**Painel do revendedor**: em Revendedores, "Criar convite para o painel" dá um link que vale 30 dias e serve uma vez. A pessoa cria a senha e vê só as próprias vendas e clientes; não cancela nem muda preço. A API também devolve esse link (`painel`) ao cadastrar um revendedor.
+
 ## Ligar (primeiro no teste, sandbox)
 1. **Banco**: rodar `supabase/migrations/20261227160000_central.sql`. Em Settings > API > Exposed schemas, incluir `central`.
 2. **Dono**: em Authentication > Users, criar o seu usuário e rodar
    `insert into central.donos select id from auth.users where email = 'SEU EMAIL';`
+   Para o "Esqueci a senha": em Authentication > URL Configuration, incluir `https://ENDERECO/api/senha` nos Redirect URLs.
 3. **Hospedagem**: aplicativo Node.js (Next.js), pasta raiz `central`, com as variáveis de `.env.example`. As que começam com `NEXT_PUBLIC_` precisam existir antes de montar o site.
 4. **Asaas**: cadastrar uma chave Pix e, em Integrações > Segurança, habilitar o Split.
 5. **Agendador**: chamar `GET /api/tarefas` com `Authorization: Bearer CRON_SECRET`, de preferência a cada 10 minutos. O `vercel.json` já faz isso uma vez por dia na Vercel. Qualquer pagamento ou consulta de acesso também roda as tarefas.
