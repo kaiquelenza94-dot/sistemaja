@@ -1,0 +1,54 @@
+# Central de Pagamentos
+
+Um painel e uma tela de pagamento com a sua marca, em cima do Asaas, para vários sistemas (StartIA, SistemaJá e os próximos).
+O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação delas.
+
+| Parte | Onde |
+|---|---|
+| Painel único de vendas, clientes, sistemas, revendedores, avisos e ajustes | `/painel` |
+| Tela de pagamento (Pix, boleto e cartão) | `/pagar/<assinatura>` |
+| Link de venda, com ou sem revendedor | `/assinar/<sistema>/<plano>?r=<revendedor>` |
+| Ligação com os sistemas | `/api/v1` e `integracao/central.ts` |
+
+## Como funciona
+1. O sistema pede uma assinatura à central (ou o cliente compra pelo link de venda). A central cria a cobrança mensal no Asaas.
+2. O cliente paga na tela com a sua marca. O Asaas avisa a central, que confere a situação lá antes de acreditar.
+3. A central avisa o sistema: `acesso.liberado`, `acesso.bloqueado` ou `cobranca.lembrete`. Se ele não responder, ela tenta de novo por até quatro dias.
+4. Atrasou mais que a tolerância (3 dias, muda em Ajustes): bloqueia. Pagou: volta. Cancelou: vale até o fim do período pago. Estorno e contestação contam como não pago.
+
+**Revendedor**: a parte dele é separada pelo Asaas na hora do pagamento e cai direto na conta Asaas dele. A porcentagem é sobre o valor líquido, já sem a tarifa.
+
+**Marca**: Pix e boleto aparecem na sua página, sem nada do Asaas. Restam dois lugares fora do nosso controle: o aplicativo do banco de quem paga mostra o nome cadastrado na conta Asaas (e pode mostrar o Asaas como instituição), e o cartão é digitado na página do Asaas com a sua logo, para o número do cartão nunca passar pelo nosso servidor.
+
+## Ligar (primeiro no teste, sandbox)
+1. **Banco**: rodar `supabase/migrations/20261227160000_central.sql`. Em Settings > API > Exposed schemas, incluir `central`.
+2. **Dono**: em Authentication > Users, criar o seu usuário e rodar
+   `insert into central.donos select id from auth.users where email = 'SEU EMAIL';`
+3. **Hospedagem**: aplicativo Node.js (Next.js), pasta raiz `central`, com as variáveis de `.env.example`. As que começam com `NEXT_PUBLIC_` precisam existir antes de montar o site.
+4. **Asaas**: cadastrar uma chave Pix e, em Integrações > Segurança, habilitar o Split.
+5. **Agendador**: chamar `GET /api/tarefas` com `Authorization: Bearer CRON_SECRET`, de preferência a cada 10 minutos. O `vercel.json` já faz isso uma vez por dia na Vercel. Qualquer pagamento ou consulta de acesso também roda as tarefas.
+6. **No painel**: em Ajustes, salvar a marca, tocar em "Ligar os avisos de pagamento" e em "Levar minha logo para o cartão". Depois criar o sistema, guardar a chave e cadastrar os planos.
+7. Fazer uma compra em cada forma de pagamento e só então trocar para a conta de produção.
+
+## Ligar um sistema
+Copiar `integracao/central.ts` para o sistema e cadastrar na hospedagem dele `CENTRAL_URL`, `CENTRAL_CHAVE` (aparece ao criar o sistema) e `CENTRAL_SEGREDO` (na página do sistema, "Ver a senha dos avisos").
+
+```ts
+const { link } = await criarAssinatura({ ref: usuario.id, nome, email, documento, plano: "revenda", revendedor: "rita-souza" });
+const { liberado } = await acesso({ ref: usuario.id });
+```
+O exemplo do endereço que recebe os avisos está no fim do arquivo. Quem compra pelo link de venda chega sem `ref`: o sistema reconhece pelo e-mail.
+
+## Conferir no sandbox (a documentação do Asaas não responde)
+- Se, depois de pagar a primeira no cartão, as próximas mensalidades são cobradas sozinhas no mesmo cartão. Enquanto não confirmar, contar com o cliente pagando todo mês pelo link do lembrete.
+- Como o nome aparece no banco de quem paga.
+
+## Limites de hoje
+- StartIA e SistemaJá ainda usam a cobrança própria. As vendas só entram no painel quando cada um passar a chamar a central.
+- O que os clientes finais pagam aos assinantes do SistemaJá cai na conta Asaas de cada assinante e não aparece aqui.
+- Só mensalidade. Trocar de plano é cancelar e assinar o outro; não há cobrança avulsa.
+- Mudar a comissão de um revendedor vale para vendas novas.
+- O lembrete chega ao sistema, e é ele que manda o e-mail ou WhatsApp. Os e-mails do Asaas vêm desligados porque saem com a marca dele (dá para ligar em Ajustes).
+
+## Testar
+`npm install`, `testes/sobe.sh` e `node --experimental-strip-types testes/e2e.mjs`. Precisa de Postgres e Playwright. Banco e PostgREST são de verdade; login e Asaas são simulados.

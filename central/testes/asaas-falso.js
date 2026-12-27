@@ -1,0 +1,31 @@
+// Imita o Asaas: clientes, assinaturas com divisão, cobranças, Pix, boleto e avisos. Nada sai daqui.
+// POST /teste/<cobrança>/<SITUAÇÃO> muda uma cobrança e manda o aviso. POST /teste/quieto/<cobrança> paga sem avisar. POST /teste/nova/<assinatura>/<dia> gera outra.
+const http = require('http'), fs = require('fs'); let n = 0; const clientes = [], assin = new Map(), cob = new Map(), avisos = [], marca = [];
+const QR = fs.readFileSync(__dirname + '/qr-exemplo.png').toString('base64');
+const avisa = (event, extra) => fetch('http://localhost:3200/api/asaas/webhook', { method: 'POST', headers: { 'content-type': 'application/json', 'asaas-access-token': process.env.ASAAS_WEBHOOK_TOKEN }, body: JSON.stringify({ id: `evt_${++n}`, event, ...extra }) }).then((r) => r.status);
+const nova = (sub, dueDate, value, split) => { const c = { id: `pay_${++n}`, subscription: sub, status: 'PENDING', billingType: 'UNDEFINED', value, netValue: Math.round((value - 1.99) * 100) / 100, dueDate, split, invoiceUrl: `http://127.0.0.1:4021/i/${n}` }; cob.set(c.id, c); return c; };
+http.createServer((q, s) => {
+  const p = []; q.on('data', (c) => p.push(c)).on('end', async () => {
+    const url = new URL(q.url, 'http://x'), u = url.pathname, cru = Buffer.concat(p).toString(), manda = (o, c = 200) => { s.writeHead(c, { 'content-type': 'application/json' }); s.end(JSON.stringify(o)); };
+    if (u.startsWith('/i/')) { s.writeHead(200, { 'content-type': 'text/html' }); return s.end('<h1>Fatura de teste</h1>'); }
+    if (u === '/teste') return manda({ clientes, assin: [...assin.values()], cob: [...cob.values()], avisos, marca });
+    let m = u.match(/^\/teste\/nova\/(\w+)\/([\d-]+)$/); if (m) { const a = assin.get(m[1]), c = nova(a.id, m[2], a.value, a.split); return manda({ ...c, aviso: await avisa('PAYMENT_CREATED', { payment: { id: c.id, subscription: a.id } }) }); }
+    if ((m = u.match(/^\/teste\/quieto\/(\w+)$/))) { Object.assign(cob.get(m[1]), { status: 'RECEIVED', billingType: 'PIX', clientPaymentDate: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) }); return manda({}); }
+    if ((m = u.match(/^\/teste\/(\w+)\/(\w+)$/))) { const c = cob.get(m[1]); c.status = m[2]; if (/RECEIVED|CONFIRMED/.test(m[2])) { c.billingType = url.searchParams.get('forma') || 'PIX'; c.clientPaymentDate = url.searchParams.get('dia') || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); } return manda({ aviso: await avisa('PAYMENT_UPDATED', { payment: { id: c.id, subscription: c.subscription } }) }); }
+    if (q.headers.access_token !== 'teste-asaas') return manda({ errors: [{ description: 'chave errada' }] }, 401);
+    if (u === '/myAccount/paymentCheckoutConfig/') { marca.push(cru.includes('logoFile')); return manda({}); }
+    const corpo = JSON.parse(cru || '{}');
+    if (q.method === 'GET' && cru) return manda({}, 403);
+    if (u === '/wallets/') return manda({ data: [{ id: '00000000-0000-4000-8000-000000000001' }] });
+    if (u === '/customers') { if (q.method === 'GET') return manda({ data: clientes.filter((c) => c.cpfCnpj === url.searchParams.get('cpfCnpj') && c.email === url.searchParams.get('email')) }); if (/^(\d)\1+$/.test(corpo.cpfCnpj)) return manda({ errors: [{ description: 'O CPF/CNPJ informado é inválido.' }] }, 400); const c = { id: `cus_${++n}`, ...corpo }; clientes.push(c); return manda(c); }
+    if (u === '/subscriptions') { if (q.method === 'GET') return manda({ data: [...assin.values()].filter((a) => a.externalReference === url.searchParams.get('externalReference')) }); const a = { id: `sub_${++n}`, ...corpo }; assin.set(a.id, a); nova(a.id, a.nextDueDate, a.value, a.split); return manda(a); }
+    if (u === '/webhooks') { if (q.method === 'GET') return manda({ data: avisos }); const w = { id: `wh_${++n}`, ...corpo }; avisos.push(w); return manda(w); }
+    if ((m = u.match(/^\/webhooks\/(\w+)$/))) { Object.assign(avisos.find((w) => w.id === m[1]), corpo); return manda({}); }
+    if ((m = u.match(/^\/subscriptions\/(\w+)\/payments$/))) return manda({ data: [...cob.values()].filter((c) => c.subscription === m[1]) });
+    if ((m = u.match(/^\/subscriptions\/(\w+)$/)) && q.method === 'DELETE') { if (!assin.delete(m[1])) return manda({}, 404); for (const c of cob.values()) if (c.subscription === m[1] && c.status !== 'RECEIVED') cob.delete(c.id); return manda({ deleted: true }); }
+    if ((m = u.match(/^\/payments\/(\w+)\/pixQrCode$/))) return manda({ encodedImage: QR, payload: `00020126580014br.gov.bcb.pix0136exemplo-de-teste-nao-pague-${m[1]}5204000053039865802BR6304ABCD` });
+    if ((m = u.match(/^\/payments\/(\w+)\/identificationField$/))) return manda({ identificationField: '00190.00009 01234.567004 00000.000109 1 00000000012990', barCode: '00191000000000129900000001234567000000000010' });
+    if ((m = u.match(/^\/payments\/(\w+)$/))) return cob.has(m[1]) ? manda(cob.get(m[1])) : manda({}, 404);
+    manda({}, 404);
+  });
+}).listen(4021);
