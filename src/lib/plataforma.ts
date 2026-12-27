@@ -17,6 +17,7 @@ export const NICHE_SHOW: Record<string, NicheShow> = {
   restaurante: { color: "#f87171", icon: "bag", who: "Restaurante, pizzaria, lanchonete, açaí e doceria", points: ["Cardápio digital e pedido pelo link", "PDV, mesas e painel da cozinha", "Entregas próprias e estoque"] },
   clinica: { color: "#45bcd3", icon: "stetho", who: "Clínicas, dentistas, psicólogos, fisio e nutrição", points: ["Agenda por profissional e sala", "Prontuário com acesso restrito", "Receitas, convênios e recibos"] },
   imobiliaria: { color: "#7c98ff", icon: "home", who: "Imobiliárias e corretores autônomos", points: ["Site com busca de imóveis", "Leads, funil e visitas", "Contratos, aluguéis e comissões"] },
+  nutricao: { color: "#86efac", icon: "menubook", who: "Nutricionistas, academias, personais e consultoria", points: ["Diário com proteína e calorias", "Metas e plano alimentar", "Acompanhamento de cada cliente"] },
   advocacia: { color: "#d4b45c", icon: "layers", who: "Escritórios e advogados autônomos", points: ["Processos, prazos e audiências", "Modelos de petição e contratos", "Honorários e área do cliente"] },
 };
 

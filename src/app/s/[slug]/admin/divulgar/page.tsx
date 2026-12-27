@@ -1,3 +1,4 @@
+import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { lawGate } from "@/lib/advocacia-dados";
 import { isRealty } from "@/lib/imobiliaria";
@@ -24,9 +25,15 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
-  const textos = law ? [
+  const textos = nutri ? [
+    ["Bio do Instagram", `🥗 ${s.tagline || s.name}\n📲 Diário alimentar com proteína e calorias\nComece por aqui 👇\n${links}`],
+    ["Status do WhatsApp", `Você sabe quanta proteína comeu hoje? Na ${s.name} você anota as refeições no celular e vê na hora: ${site}/diario`],
+    ["Para quem já é cliente", `Oi! O seu diário alimentar da ${s.name} está pronto. Anote o que comer e a gente acompanha por aqui: ${site}/diario`],
+    ["Para marcar consulta", `A agenda da ${s.name} está aberta. Escolha o dia e o horário: ${site}/agendar`],
+    ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Agende: ${site}/agendar`]] : []),
+  ] : law ? [
     ["Bio do Instagram", `⚖️ ${s.name}\nAdvocacia\nInformações e contato 👇\n${links}`],
     ["Status do WhatsApp", `A ${s.name} tem um novo canal de contato. Conheça as áreas de atuação e fale com a equipe: ${site}`],
     ["Resposta automática do WhatsApp", `Olá! Você falou com a ${s.name}. Para agilizar o atendimento, deixe o seu nome e o assunto aqui, sem detalhes sigilosos: ${cta}. Se recebeu uma intimação, diga a data em que ela chegou.`],

@@ -1,10 +1,11 @@
+import { isNutri } from "@/lib/nutricao";
 import Link from "next/link";
 import Logo from "@/components/Logo";
 import { brl, WEEKDAYS } from "@/lib/format";
 
 const display = { className: "font-display" };
 
-type Sys = { name: string; tagline: string | null; logo_url: string | null; logo_svg: string | null; whatsapp: string | null; address: string | null };
+type Sys = { name: string; niche_slug: string; tagline: string | null; logo_url: string | null; logo_svg: string | null; whatsapp: string | null; address: string | null };
 type Service = { id: string; name: string; duration_min: number; price_cents: number; description?: string | null };
 type Plan = { id: string; name: string; description: string | null; price_cents: number; benefits: unknown; included_visits: number | null; kind?: string | null; duration_months?: number; weekly_limit?: number | null };
 type Hour = { weekday: number; opens: string; closes: string };
@@ -83,6 +84,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
   const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
   const cta = studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
+  const fixed = isNutri(s.niche_slug) ? { href: `${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/diario`)}`, label: "Começar o meu diário" } : cta;
   const minPrice = services.filter((x) => x.price_cents > 0).reduce((m, x) => Math.min(m, x.price_cents), Infinity);
   const minPlan = plans.length ? brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "") : "—";
   const nums: [string, string][] = studio ? [
@@ -209,7 +211,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
       </section>
 
       <div className="fixed inset-x-4 bottom-4 z-30 sm:hidden">
-        <Link href={cta.href} className="btn w-full py-3.5 text-base shadow-2xl">{cta.label}</Link>
+        <Link href={fixed.href} className="btn w-full py-3.5 text-base shadow-2xl">{fixed.label}</Link>
       </div>
     </div>
   );

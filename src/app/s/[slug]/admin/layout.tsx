@@ -1,3 +1,4 @@
+import { isNutri } from "@/lib/nutricao";
 import { isLaw, lawJobLabel } from "@/lib/advocacia";
 import { CASES, lawRole } from "@/lib/advocacia-dados";
 import { lawMenu } from "@/lib/advocacia-menu";
@@ -43,7 +44,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), nutri = isNutri(s.niche_slug);
   const { count: newOrders } = food ? await supabase.from("food_orders").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("status", "new") : { count: 0 };
   const { data: due } = who?.can(["medico", "recepcao"]) ? await supabase.rpc("clinic_messages", { p_system: s.id }) : { data: null };
   const { data: realtyDue } = agent ? await supabase.rpc("realty_queue", { p_system: s.id }) : { data: null };
@@ -99,7 +100,10 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
-    { href: `${a}/lembretes`, label: "Lembretes", icon: "chat", group: "Operação" },
+    ...(nutri ? [
+      { href: `${a}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Operação" },
+      { href: `${a}/alimentos`, label: "Alimentos", icon: "menubook", group: "Operação" },
+    ] : [{ href: `${a}/lembretes`, label: "Lembretes", icon: "chat", group: "Operação" }]),
     { href: `${a}/fila`, label: "Fila de espera", icon: "list", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/retornos`, label: "Retornos", icon: "repeat", group: "Operação" },
@@ -131,11 +135,11 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
       titles={law ? { [`${a}/pecas`]: "Peça" } : agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : undefined}
-      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : nutri ? [{ href: `${a}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: `${a}/agenda`, label: "Agenda", icon: "agenda" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={s.offer_id && role === "admin" ? [...items, { href: `${base}/assinatura`, label: "Minha assinatura", icon: "card", group: "Sistema" }] : items}
-      tip={{ title: law ? "Site e área do cliente" : agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
+      tip={{ title: law ? "Site e área do cliente" : agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : nutri ? "Site e diário do cliente" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
       search={clinic ? { action: `${a}/pacientes`, placeholder: "Buscar pacientes..." } : studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
       bell={law ? { href: law.can(["socio", "advogado", "secretaria", "financeiro"]) ? `${a}/mensagens` : `${a}/tarefas`, count: (lawDue as unknown[] | null)?.length ?? 0 } : agent ? { href: `${a}/mensagens`, count: (realtyDue as unknown[] | null)?.length ?? 0 } : clinic ? { href: who?.can(["medico", "recepcao"]) ? `${a}/mensagens` : `${a}/contas`, count: (due as unknown[] | null)?.length ?? 0 } : food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
       userName={law?.staff && law.me ? law.me.name : who?.staff && who.me ? who.me.name : agent?.staff && agent.me ? agent.me.name : user.email?.split("@")[0] ?? "Admin"}

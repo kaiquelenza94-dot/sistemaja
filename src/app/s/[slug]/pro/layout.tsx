@@ -1,3 +1,4 @@
+import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { redirect } from "next/navigation";
@@ -53,7 +54,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       systemName={s.name}
       subtitle={food ? `App: ${jobLabel(st?.job ?? "garcom")}` : studio ? "App do professor" : "App do profissional"}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
-      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : undefined}
+      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: p, label: "Agenda", icon: "agenda" }] : undefined}
       items={food ? jobItems : studio ? [
         { href: `${p}/aulas`, label: "Minhas aulas", icon: "agenda", group: "Meu dia" },
         { href: `${p}/alunos`, label: "Meus alunos", icon: "clientes", group: "Meu dia" },
@@ -61,6 +62,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ] : [
         { href: p, label: "Minha agenda", icon: "agenda", group: "Meu dia", exact: true },
+        ...(isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Meu dia" }, { href: `${p}/alimentos`, label: "Alimentos", icon: "menubook", group: "Meu dia" }] : []),
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}
       tip={{ title: "Instale no celular", text: "No navegador, toque em Compartilhar → Adicionar à Tela de Início.", href: p, label: food ? "Abrir" : "Abrir agenda", icon: food ? "home" : "agenda" }}
