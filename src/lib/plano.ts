@@ -21,9 +21,9 @@ export const goalOf = (id: string | null | undefined) => GOAL_LIST.find((g) => g
 export const sortDays = (days: number[]) => [...new Set(days)].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
 
 type Split = { focus: string; main: string[]; /** Entra para quem já treina. */ more: string[] };
-const PUSH_A: Split = { focus: "Peito, ombros e tríceps", main: ["supino-reto", "supino-inclinado", "desenvolvimento", "elevacao-lateral", "triceps-corda"], more: ["crucifixo", "triceps-testa"] };
-const PULL_A: Split = { focus: "Costas e bíceps", main: ["puxada-frontal", "remada-baixa", "crucifixo-inverso", "rosca-direta", "rosca-martelo"], more: ["remada-curvada"] };
-const LEGS_A: Split = { focus: "Pernas, glúteos e abdômen", main: ["leg-press", "cadeira-extensora", "mesa-flexora", "elevacao-pelvica", "panturrilha", "prancha"], more: ["agachamento", "abdominal-supra"] };
+const PUSH_A: Split = { focus: "Peito e tríceps", main: ["supino-reto", "supino-inclinado", "crucifixo", "triceps-corda", "triceps-testa"], more: ["flexao"] };
+const PULL_A: Split = { focus: "Costas, bíceps e abdômen", main: ["puxada-frontal", "remada-baixa", "crucifixo-inverso", "rosca-direta", "rosca-martelo", "prancha"], more: ["remada-curvada"] };
+const LEGS_A: Split = { focus: "Pernas e ombros", main: ["leg-press", "cadeira-extensora", "mesa-flexora", "elevacao-pelvica", "desenvolvimento", "elevacao-lateral", "panturrilha"], more: ["agachamento"] };
 const SPLITS: Record<number, Split[]> = {
   2: [
     { focus: "Corpo todo 1", main: ["leg-press", "mesa-flexora", "supino-reto", "puxada-frontal", "elevacao-lateral", "triceps-corda", "prancha"], more: ["rosca-direta"] },
@@ -45,9 +45,9 @@ const SPLITS: Record<number, Split[]> = {
   ],
   6: [
     PUSH_A, PULL_A, LEGS_A,
-    { focus: "Peito, ombros e tríceps", main: ["supino-inclinado", "flexao", "elevacao-lateral", "triceps-corda"], more: ["crucifixo", "triceps-testa"] },
-    { focus: "Costas e bíceps", main: ["remada-unilateral", "puxada-frontal", "crucifixo-inverso", "rosca-martelo"], more: ["remada-curvada"] },
-    { focus: "Pernas, glúteos e abdômen", main: ["afundo", "stiff", "cadeira-extensora", "panturrilha", "abdominal-supra"], more: ["agachamento", "abdominal-infra"] },
+    { focus: "Peito e tríceps", main: ["supino-inclinado", "supino-reto", "flexao", "triceps-corda"], more: ["crucifixo", "triceps-testa"] },
+    { focus: "Costas, bíceps e abdômen", main: ["remada-unilateral", "puxada-frontal", "crucifixo-inverso", "rosca-martelo", "abdominal-supra"], more: ["remada-curvada", "abdominal-infra"] },
+    { focus: "Pernas e ombros", main: ["afundo", "stiff", "cadeira-extensora", "elevacao-lateral", "desenvolvimento", "panturrilha"], more: ["agachamento"] },
   ],
 };
 /** Exercícios grandes, que mexem mais de uma articulação: pedem mais séries e descanso. */

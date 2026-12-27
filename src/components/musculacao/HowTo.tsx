@@ -4,14 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { guideOf, startsOf, type Guide } from "@/lib/exercicios";
 
 /** Botão que abre o "como fazer" do exercício. Sem guia (exercício digitado à mão), não aparece. */
-export default function HowTo({ name, look = "thumb" }: { name: string; look?: "thumb" | "button" | "card" }) {
+export default function HowTo({ name, look = "thumb" }: { name: string; look?: "thumb" | "button" | "card" | "hero" }) {
   const g = guideOf(name), [open, setOpen] = useState(false);
   if (!g) return null;
   const poster = `/exercicios/${g.id}.jpg`;
   return (
     <>
       {look === "button" ? <button type="button" onClick={() => setOpen(true)} className="btn-outline px-3 py-1.5 text-xs">▶ Como fazer</button>
-        : look === "card" ? (
+        : look === "hero" ? (
+          <button type="button" onClick={() => setOpen(true)} aria-label={`Ver como fazer ${g.name}`} className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-slate-200 text-left">
+            <video src={`/exercicios/${g.id}.mp4`} poster={poster} autoPlay loop muted playsInline aria-hidden className="h-full w-full object-cover" />
+            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10 text-white"><b className="block text-lg">{g.name}</b><span className="text-sm opacity-80">Toque para ver como fazer</span></span>
+          </button>
+        ) : look === "card" ? (
           <button type="button" onClick={() => setOpen(true)} className="card flex flex-col overflow-hidden p-0 text-left transition hover:-translate-y-0.5">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={poster} alt="" loading="lazy" className="aspect-square w-full object-cover" />
