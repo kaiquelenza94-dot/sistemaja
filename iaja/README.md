@@ -6,13 +6,20 @@ dono (StartIA) > quem revende (paga R$ 129,90 por mês e tem a plataforma com no
 ## O que acontece
 1. A pessoa cria a conta e paga a mensalidade pelo Asaas (Pix, boleto ou cartão).
 2. Escolhe nome, cor, logo e preço e toca em criar. Página de vendas (`/m/nome`), chat e tutoriais já saem prontos.
-3. O cliente final cria a conta na página dela, paga pelo link dela, e ela toca em Liberar (30 dias).
-4. Venceu e passou da tolerância (3 dias): param a página, o chat dos clientes e o painel. Nada é apagado; pagou, tudo volta.
+3. O cliente final cria a conta na página dela, paga ali mesmo (Pix na tela; cartão e boleto na página da cobrança) e o chat abre sozinho.
+4. Cliente que não paga no dia fica sem acesso no dia seguinte e volta sozinho quando paga. Quem revende não libera ninguém à mão.
+5. Quem revende venceu e passou da tolerância (3 dias): param a página, o chat dos clientes e o painel. As cobranças dos clientes dele são canceladas, para ninguém pagar sem usar. Nada é apagado.
 
-Quem revende não usa as IAs: tem 100 créditos e 100 mensagens ilimitadas por mês, só para demonstração.
-Preço, tolerância e quantos clientes uma plataforma nova pode liberar (3 até decidir quem paga o uso das IAs) ficam em `/dono`.
+## Dinheiro
+- **Mensalidade de quem revende**: R$ 129,90, inteira da StartIA.
+- **Venda ao cliente final**: 88% vão direto para a carteira do Asaas de quem revende (split de valor fixo) e 12% ficam com a StartIA, que paga dali a taxa do Asaas. Em R$ 97: R$ 85,36 e R$ 11,64.
+- **Uso das IAs**: custo real mais 20%, sempre pago antes. Quem revende escolhe em Minha marca:
+  IA incluída (padrão), que sai do saldo dele, ou IA à parte, que sai do saldo que o próprio cliente coloca.
+  Preço e escolha valem para quem assina dali em diante; quem já assina continua com o combinado.
+- **Vendas diretas da StartIA** (a marca criada pela conta do dono): sem divisão e sem saldo; o uso com IA incluída é custo do dono.
+- Mensalidade, tolerância, taxa de 12%, margem de 20%, menor saldo e limite de clientes mudam em `/dono`.
 
-**Estado**: testada só com IAs, login, banco e Asaas de mentira (`testes/`). Falta testar com as contas reais.
+**Estado**: testada só com IAs, login, banco e Asaas de mentira (`testes/`). Falta testar com as contas reais, principalmente a divisão das vendas.
 
 ## Ligar de verdade
 1. **Banco**: tudo fica no esquema `startia`, separado do `public`, então pode dividir o projeto Supabase com o SistemaJá.
@@ -33,6 +40,8 @@ Preço, tolerância e quantos clientes uma plataforma nova pode liberar (3 até 
    As outras variáveis estão em `.env.example`. Sem a chave, as IAs daquele fornecedor não aparecem para ninguém. Dá para começar com uma só.
 4. **Limite de gasto**: em cada conta, usar saldo pré-pago ou teto mensal, sem recarga automática.
 5. **Asaas**: criar `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, começar pelo sandbox e, em `/dono`, tocar em Ligar os avisos de pagamento.
+   A divisão das vendas vem desligada em conta nova: ligar no Asaas em Integrações > Segurança. A carteira de quem revende é de uma conta de fora, e a documentação diz que ela precisa estar na lista de carteiras autorizadas: conferir com o suporte do Asaas como incluir (as carteiras aparecem em `/dono`).
+   Não usamos subcontas: só CNPJ pode criar, e no período de avaliação são até 10, com R$ 2.000 cada.
 6. **Dono**: criar a conta no site, abrir `/painel` e rodar uma vez no banco:
    `update startia.profiles set is_owner = true where id = (select id from auth.users where email = 'SEU EMAIL');`
 7. Publicar de novo depois de mudar uma chave.
@@ -48,8 +57,8 @@ Preço, tolerância e quantos clientes uma plataforma nova pode liberar (3 até 
 `npm install`, `testes/sobe.sh` e `node testes/e2e.js` (precisa de Postgres 16 e Playwright). `testes/sobe.sh junto` põe antes o banco inteiro do SistemaJá, para provar que os dois convivem.
 
 ## O que falta
-- Decidir quem paga o uso das IAs dos clientes finais.
-- Cobrança automática do cliente final. Hoje quem revende recebe pelo próprio link e toca em Liberar.
+- Lembrete de vencimento por e-mail: os do Asaas ficam desligados para o cliente final, porque sairiam com o nome da nossa conta. Hoje o aviso aparece só no chat.
+- No Pix e na página da cobrança, quem recebe aparece com o nome da conta do Asaas da StartIA.
 - Chegar às 68 IAs: o catálogo tem 51.
 - Enviar foto ou arquivo para a IA; comprar créditos avulsos; endereço próprio por marca (hoje é `/m/nome`).
 - Copiar imagens e vídeos para o nosso armazenamento: hoje ficam no endereço do fal.ai, que pode apagar com o tempo.
@@ -68,7 +77,7 @@ Só as páginas públicas (oferta, termos e tela de login). A área logada não 
    As chaves ficam só no servidor. O cliente final nunca recebe chave de API.
 3. **Créditos**: reservar antes da chamada e acertar depois pelo consumo real, por cliente. É o que impede prejuízo.
 4. **Marca**: endereço próprio por revenda, com nome, cor, logo, preço e IAs ligadas.
-5. **Cobrança**: mensalidade de quem revende pelo Asaas.
+5. **Cobrança**: tudo pelo Asaas.
 
 ## Custo (preços oficiais lidos em 26/12/2026, dólar a R$ 5,20)
 Mensagem de exemplo: 2.000 tokens lidos e 500 escritos.

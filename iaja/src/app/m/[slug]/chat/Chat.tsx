@@ -5,7 +5,7 @@ import type { IaPublica } from "@/lib/ia/catalogo";
 import { abrirConversa, apagarConversa, sair, type Mensagem } from "@/lib/acoes";
 import { Fam, Ic, Tom, type NomeIcone } from "@/components/Desenhos";
 import { Logo } from "@/components/Marca";
-import { custo } from "@/lib/marca";
+import { brl, custo } from "@/lib/marca";
 
 type Conversa = { id: string; title: string };
 type Linha = Mensagem & { pedido?: string; fazendo?: boolean; falhou?: boolean };
@@ -13,7 +13,7 @@ const num = (n: number) => n.toLocaleString("pt-BR");
 const IDEIAS: [string, NomeIcone, string][] = [["Escreva uma legenda para o Instagram", "lapis", "#f472b6"], ["Monte um roteiro de vídeo curto", "video", "#f87171"], ["Crie um plano de estudos", "livro", "#38bdf8"]];
 const PEDE = { texto: "Pergunte qualquer coisa", imagem: "Descreva a imagem", video: "Descreva o vídeo", voz: "Escreva o que a voz vai falar", musica: "Descreva a música" };
 
-export function Chat({ marca, ias, creditos, doMes, conversas, meu }: { marca: { slug: string; name: string; logo: string }; ias: IaPublica[]; creditos: number; doMes: number; conversas: Conversa[]; meu: boolean }) {
+export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo }: { marca: { slug: string; name: string; logo: string }; ias: IaPublica[]; creditos: number; doMes: number; conversas: Conversa[]; meu: boolean; vence: string | null; modo: "included" | "client" }) {
   const [ia, setIa] = useState(() => ias.find((i) => i.ilimitada) ?? ias[0]);
   const [saldo, setSaldo] = useState(creditos);
   const [lista, setLista] = useState(conversas);
@@ -108,15 +108,16 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu }: { marca: {
         <div style={{ display: "grid", marginTop: 8 }}>{lista.map((c) => <div className="row" style={{ flexWrap: "nowrap", gap: 0 }} key={c.id}>
           <button className={`h ${c.id === atual ? "on" : ""}`} style={{ flex: 1 }} onClick={() => abrir(c.id)}>{c.title}</button>
           <button className="h" aria-label={`Apagar ${c.title}`} onClick={async () => { if (apagar !== c.id) return setApagar(c.id); setApagar(null); setLista((l) => l.filter((x) => x.id !== c.id)); if (atual === c.id) abrir(null); await apagarConversa(c.id); }}>{apagar === c.id ? "Apagar?" : "×"}</button></div>)}</div>
-        <div className="card" style={{ marginTop: "auto", padding: 14 }}><small>Créditos do mês</small><p><b>{num(saldo)}</b> de {num(doMes)}</p><div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, (saldo / doMes) * 100)}%` }} /></div></div>
-        <div className="row sp"><a href={`/m/${marca.slug}/tutoriais`}>Tutoriais</a>{meu && <a href="/painel">Voltar ao painel</a>}<form action={sair}><input type="hidden" name="para" value={`/m/${marca.slug}`} /><button className="lk">Sair</button></form></div>
+        <div className="card" style={{ marginTop: "auto", padding: 14 }}>{modo === "client" ? <><small>Seu saldo</small><p><b>{brl(saldo)}</b></p><a href={`/m/${marca.slug}/assinatura`}>Colocar saldo</a></> : <><small>Créditos do mês</small><p><b>{num(saldo)}</b> de {num(doMes)}</p><div className="bar" style={{ marginTop: 8 }}><i style={{ width: `${Math.min(100, (saldo / doMes) * 100)}%` }} /></div></>}</div>
+        <div className="row sp"><a href={`/m/${marca.slug}/tutoriais`}>Tutoriais</a>{meu ? <a href="/painel">Voltar ao painel</a> : <a href={`/m/${marca.slug}/assinatura`}>Assinatura</a>}<form action={sair}><input type="hidden" name="para" value={`/m/${marca.slug}`} /><button className="lk">Sair</button></form></div>
       </aside>
       <section className="conv">
         <div className="barra"><div className="row" style={{ flexWrap: "nowrap" }}><button className="btn sec fecha" onClick={() => setMenu(true)}>Menu</button>
           {ia && <button className="sel" aria-expanded={escolhe} onClick={() => { setEscolhe(!escolhe); setBusca(""); }}><Fam f={ia.familia} /><span>{ia.nome}</span><Ic n="seta" /></button>}</div>{ia && <small>{custo(ia)}</small>}</div>
         {escolhe && <div className="lista" onKeyDown={(e) => { if (e.key === "Escape") setEscolhe(false); }}><input type="search" autoFocus aria-label="Buscar IA" placeholder="Buscar IA" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          {[...new Set(achadas.map((i) => i.familia))].map((f) => <div key={f}><h3 className="row"><Fam f={f} />{f}</h3>{achadas.filter((i) => i.familia === f).map((i) => <button key={i.id} className={`m ${i.id === ia?.id ? "on" : ""}`} onClick={() => { setIa(i); setEscolhe(false); }}><span>{i.nome}</span><small>{i.ilimitada ? "Ilimitada" : `${i.creditos} cr.`}</small></button>)}</div>)}
+          {[...new Set(achadas.map((i) => i.familia))].map((f) => <div key={f}><h3 className="row"><Fam f={f} />{f}</h3>{achadas.filter((i) => i.familia === f).map((i) => <button key={i.id} className={`m ${i.id === ia?.id ? "on" : ""}`} onClick={() => { setIa(i); setEscolhe(false); }}><span>{i.nome}</span><small>{i.preco !== undefined ? (i.preco < 1 ? "< R$ 0,01" : brl(i.preco)) : i.ilimitada ? "Ilimitada" : `${i.creditos} cr.`}</small></button>)}</div>)}
           {!achadas.length && <p className="mut" style={{ padding: 12 }}>Nenhuma IA com esse nome.</p>}</div>}
+        {vence && !meu && <div className="row sp" style={{ padding: "10px 16px" }}><small>Sua assinatura vence em {vence}.</small><a href={`/m/${marca.slug}/assinatura`}>Pagar</a></div>}
         <div className="msgs" aria-live="polite" aria-busy={ocupado}>
           {!linhas.length && <div className="vazio"><h2>O que vamos criar hoje?</h2>{ias.length ? <div>{IDEIAS.map(([t, i, c]) => <button className="card" style={{ "--c": c } as React.CSSProperties} key={t} onClick={() => setTexto(t)}><Tom n={i} c={c} />{t}</button>)}</div> : <p className="mut" style={{ marginTop: 10 }}>As IAs ainda estão sendo ligadas. Volte em breve.</p>}</div>}
           {linhas.map((l, i) => l.role === "user" ? <div className="eu" key={i}><p>{l.content}</p></div> : <div className="ia" key={i}><Fam f={ias.find((x) => x.id === l.model)?.familia ?? ""} /><div style={{ flex: 1 }}><small>{nomeDa(l.model)}</small><Resposta l={l} chegou={() => fim.current?.scrollIntoView({ block: "end" })} /></div></div>)}

@@ -107,12 +107,14 @@ export const usdMidia = (m: IaMidia, pedido: string) => (m.tipo === "voz" ? (m.u
 /** Só para quem revende: quanto cada pedido comum tira do saldo, em centavos. */
 export const precosDeUso = (margem: number) => Object.fromEntries(iasLigadas().map((m) => [m.id, (micros(m.tipo === "texto" ? usdTexto(m, 2000, 500) : m.usd) * (1 + margem / 100)) / 1e4]));
 
-export type IaPublica = { id: string; nome: string; familia: string; tipo: Tipo; ilimitada: boolean; creditos: number };
-/** O que a tela pode saber. Créditos: texto = resposta comum (2.000 tokens lidos e 500 escritos); voz = mil letras. */
-export function iasPublicas(off: string[] = []): IaPublica[] {
+export type IaPublica = { id: string; nome: string; familia: string; tipo: Tipo; ilimitada: boolean; creditos: number; preco?: number };
+/** O que a tela pode saber. Créditos: texto = resposta comum (2.000 tokens lidos e 500 escritos); voz = mil letras.
+ *  Com margem: o cliente paga o próprio uso, então nada é ilimitado e cada IA leva o preço em centavos. */
+export function iasPublicas(off: string[] = [], margem?: number): IaPublica[] {
+  const precos = margem === undefined ? null : precosDeUso(margem);
   return iasLigadas().filter((m) => !off.includes(m.id)).map((m) => ({
     id: m.id, nome: m.nome, familia: m.familia, tipo: m.tipo,
-    ilimitada: m.tipo === "texto" && !!m.ilimitada,
+    ilimitada: !precos && m.tipo === "texto" && !!m.ilimitada, ...(precos && { preco: precos[m.id] }),
     creditos: creditos(m.tipo === "texto" ? usdTexto(m, 2000, 500) : m.usd),
   }));
 }

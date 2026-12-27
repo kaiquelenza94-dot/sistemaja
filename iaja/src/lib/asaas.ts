@@ -29,11 +29,26 @@ const situacao = (c: Cobranca) => (c.deleted ? "lost" : PAGA.includes(c.status) 
 
 /** Grava a cobrança e refaz o prazo: é aqui que a plataforma de quem revende abre ou fecha. */
 export async function gravaCobranca(c: Cobranca) {
-  const { error } = await createAdminClient().rpc("sub_payment", {
+  const db = createAdminClient(), dados = {
     p_id: c.id, p_subscription: c.subscription ?? null, p_state: situacao(c),
     p_value: Math.round(c.value * 100), p_due: c.dueDate, p_paid: c.clientPaymentDate ?? c.paymentDate ?? c.confirmedDate ?? null, p_url: c.invoiceUrl ?? null,
-  });
-  if (error) throw new Error(error.message);
+  };
+  // false = não é mensalidade de quem revende: então é a de um cliente final
+  const { data, error } = await db.rpc("sub_payment", dados);
+  const r = !error && !data ? await db.rpc("member_payment", dados) : null;
+  if (error || r?.error) throw new Error((error ?? r!.error!).message);
+}
+/** Assinatura que acabou no Asaas, seja de quem revende ou de cliente final. */
+export async function encerra(id: string) {
+  const db = createAdminClient();
+  for (const f of ["sub_end", "member_sub_end"]) { const { error } = await db.rpc(f, { p_subscription: id }); if (error) throw new Error(error.message); }
+}
+/** Quem revende ficou fora do ar: para de cobrar os clientes dele, para ninguém pagar sem poder usar. */
+export async function paraCobrancasDeQuemFechou() {
+  try {
+    const { data } = await createAdminClient().rpc("closed_subs");
+    for (const id of (data ?? []) as string[]) { await cancelaNoAsaas(id); await encerra(id); }
+  } catch (e) { console.error("cobranças de quem fechou", e instanceof Error ? e.message : e); }
 }
 export async function confereAssinatura(id: string) {
   const { data } = await asaas<{ data: Cobranca[] }>(`/subscriptions/${encodeURIComponent(id)}/payments?limit=100`);

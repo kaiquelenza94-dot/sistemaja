@@ -46,7 +46,7 @@ export function Catalogo({ ias, fim }: { ias: IaPublica[]; fim?: React.ReactNode
     return <article className="nc" style={cor(x?.c ?? "#94a3b8")} key={f}><div className="tela" aria-hidden="true"><Cena f={f} /></div><div className="corpo">
       <div className="row" style={{ flexWrap: "nowrap" }}><Fam f={f} /><div><h3>{f}</h3><small>{x?.de}</small></div></div><p>{x?.uso}</p>
       <div className="chips">{l.slice(0, 4).map((i) => <span key={i.id}>{i.nome}</span>)}{l.length > 4 && <span className="m">+{l.length - 4}</span>}</div>
-      <div className="pe"><b>{l.length} {l.length === 1 ? "versão" : "versões"}</b>{l.some((i) => i.ilimitada) ? <span className="tag ok">Tem ilimitada</span> : <small>Usa créditos</small>}</div></div></article>;
+      <div className="pe"><b>{l.length} {l.length === 1 ? "versão" : "versões"}</b>{l.some((i) => i.ilimitada) ? <span className="tag ok">Tem ilimitada</span> : <small>{l[0].preco === undefined ? "Usa créditos" : "Paga pelo uso"}</small>}</div></div></article>;
   })}{fim}</div>;
 }
 

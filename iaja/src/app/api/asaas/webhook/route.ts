@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
-import { buscaCobranca, gravaCobranca, gravaSaldo, SALDO, type Cobranca } from "@/lib/asaas";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { after } from "next/server";
+import { buscaCobranca, encerra, gravaCobranca, gravaSaldo, paraCobrancasDeQuemFechou, SALDO, type Cobranca } from "@/lib/asaas";
 
 /** Avisos do Asaas. O aviso só diz que algo mudou: a situação verdadeira é buscada lá. Erro 500 faz o Asaas tentar de novo. */
 export async function POST(req: Request) {
@@ -9,11 +9,11 @@ export async function POST(req: Request) {
   const a = (await req.json().catch(() => null)) as { event?: string; payment?: Cobranca; subscription?: { id: string } } | null;
   try {
     if (a?.subscription && ["SUBSCRIPTION_DELETED", "SUBSCRIPTION_INACTIVATED"].includes(a.event ?? "")) {
-      const { error } = await createAdminClient().rpc("sub_end", { p_subscription: a.subscription.id });
-      if (error) throw new Error(error.message);
+      await encerra(a.subscription.id);
     } else if (a?.payment?.id && a.payment.subscription) {
       await gravaCobranca(await buscaCobranca(a.payment));
     } else if (a?.payment?.id && a.payment.externalReference === SALDO) await gravaSaldo(await buscaCobranca(a.payment));
+    after(paraCobrancasDeQuemFechou);
     return Response.json({ ok: true });
   } catch (e) {
     console.error("aviso do Asaas", e instanceof Error ? e.message : e);

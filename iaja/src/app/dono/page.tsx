@@ -19,8 +19,9 @@ export default async function Dono() {
   const pagando = subs.filter((s) => s.ok && !s.is_owner).length, ligado = asaasLigado();
   const cartoes: [string, string, string, NomeIcone, string][] = [["Quem revende", String(subs.filter((s) => s.brand).length), `${pagando} com a mensalidade em dia`, "loja", "var(--bd)"], ["Clientes na ponta", String(subs.reduce((t, b) => t + b.clients, 0)), "somando todas as plataformas", "gente", "#38bdf8"],
     ["Mensalidades neste mês", brl(data.received_cents), "pagas pelo Asaas", "din", "#34d399"],
-    ["Saldo colocado neste mês", brl(data.topup_cents), "por quem revende, pelo Asaas", "sobe", "#34d399"], ["Gasto com IA neste mês", reais(data.cost_micros), `${reais(data.own_micros)} das suas vendas diretas`, "chip", "#fbbf24"],
-    ["Uso cobrado de quem revende", reais(data.billed_micros), `custou ${reais(data.cost_micros - data.own_micros)}, dólar a ${brl(dolar() * 100)}`, "custo", "#a78bfa"]];
+    ["Saldo colocado neste mês", brl(data.topup_cents), "por quem revende e por clientes", "sobe", "#34d399"], ["Gasto com IA neste mês", reais(data.cost_micros), `${reais(data.own_micros)} sai do seu bolso`, "chip", "#fbbf24"],
+    ["Taxa das vendas de quem revende", brl(data.fee_cents), "neste mês, antes da taxa do Asaas", "custo", "#34d399"], ["Suas vendas diretas neste mês", brl(data.own_sales_cents), "antes da taxa do Asaas", "coroa", "var(--bd)"],
+    ["Uso de IA cobrado", reais(data.billed_micros), `custou ${reais(data.cost_micros - data.own_micros)}, dólar a ${brl(dolar() * 100)}`, "custo", "#a78bfa"]];
   return (
     <main className="wrap" style={{ paddingBlock: 24, display: "grid", gap: 24 }}>
       <div className="row sp"><MarcaStartia /><Link className="btn sec" href="/painel">Minha marca</Link></div>
