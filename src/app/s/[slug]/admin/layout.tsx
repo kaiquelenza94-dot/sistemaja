@@ -20,6 +20,8 @@ import AdminShell from "@/components/AdminShell";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { hasHealthRecord } from "@/lib/estetica";
+import { hasReminders } from "@/lib/lembretes";
+import NextClient from "@/components/lembretes/NextClient";
 
 export default async function AdminLayout({ children, params }: LayoutProps<"/s/[slug]/admin">) {
   const { slug } = await params;
@@ -97,6 +99,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
     { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
     { href: `${a}/agenda`, label: "Agenda", icon: "agenda", group: "Operação" },
+    { href: `${a}/lembretes`, label: "Lembretes", icon: "chat", group: "Operação" },
     { href: `${a}/fila`, label: "Fila de espera", icon: "list", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
     { href: `${a}/retornos`, label: "Retornos", icon: "repeat", group: "Operação" },
@@ -115,6 +118,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/produtos`, label: "Produtos e estoque", icon: "box", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
   ];
+  const reminders = hasReminders(s.niche_slug);
+  const { data: rem } = reminders ? await supabase.from("reminder_settings").select("enabled, state, message").eq("system_id", s.id).maybeSingle() : { data: null };
   // Negócio que assina este sistema de um assinante: menu e aviso da mensalidade
   const { data: plan } = s.offer_id && role === "admin" ? await supabase.from("client_billing").select("asaas_subscription_id, due_on").eq("system_id", s.id).maybeSingle() : { data: null };
   const trialLeft = s.offer_id && role === "admin" && !plan?.asaas_subscription_id ? daysLeft(s.client_expires_at) : null;
@@ -142,7 +147,11 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       {(late || (trialLeft !== null && trialLeft <= 5)) && (
         <a href={`${base}/assinatura`} className="card mb-6 block border-amber-500/40 text-sm text-amber-300">{late || trialLeft === null ? "Sua mensalidade está em atraso. Pague para o sistema não ser bloqueado." : `Seu acesso termina ${trialLeft < 1 ? "hoje" : `em ${trialLeft} ${trialLeft === 1 ? "dia" : "dias"}`}. Assine para continuar sem parar.`}</a>
       )}
+      {rem?.enabled && rem.state === "down" && (
+        <a href={`${a}/lembretes`} className="card mb-6 block border-amber-500/40 text-sm text-amber-300">O WhatsApp dos lembretes desconectou. Até você conectar de novo, o aviso do próximo cliente aparece aqui com a mensagem pronta. Toque para conectar.</a>
+      )}
       {food && <OrderAlert systemId={s.id} root={a} />}
+      {reminders && <NextClient systemId={s.id} business={s.name} message={rem?.message ?? null} href={`${a}/agenda`} />}
       {children}
     </AdminShell>
   );

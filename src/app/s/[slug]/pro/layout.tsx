@@ -10,6 +10,8 @@ import { isFood, jobLabel } from "@/lib/restaurante";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
+import { hasReminders } from "@/lib/lembretes";
+import NextClient from "@/components/lembretes/NextClient";
 
 /** Cada função da equipe do restaurante vê só as telas que usa. */
 function foodMenu(p: string, job: string) {
@@ -43,6 +45,8 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
   const p = `${base}/pro`;
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
   const { data: st } = food ? await supabase.from("food_staff").select("job").eq("professional_id", pro.id).maybeSingle() : { data: null };
+  const reminders = hasReminders(s.niche_slug);
+  const { data: rem } = reminders ? await supabase.from("reminder_settings").select("message").eq("system_id", s.id).maybeSingle() : { data: null };
   const jobItems = food ? foodMenu(p, st?.job ?? "garcom") : [];
   return (
     <AdminShell
@@ -64,6 +68,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>}
     >
       {food && ["garcom", "caixa"].includes(st?.job ?? "garcom") && <OrderAlert systemId={s.id} root={p} />}
+      {reminders && <NextClient systemId={s.id} professionalId={pro.id} business={s.name} message={rem?.message ?? null} href={p} />}
       {children}
     </AdminShell>
   );

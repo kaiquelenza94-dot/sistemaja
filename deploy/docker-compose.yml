@@ -21,6 +21,14 @@ services:
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [app]
+  # Lembretes de horário pelo WhatsApp: chama o envio a cada 2 minutos (docs/lembretes-whatsapp.md)
+  lembretes:
+    image: curlimages/curl:8.17.0
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+    entrypoint: ["sh", "-c", "while true; do [ -n \"$$CRON_SECRET\" ] && curl -s -m 130 -o /dev/null -H \"Authorization: Bearer $$CRON_SECRET\" http://app:3000/api/lembretes/enviar; sleep 120; done"]
+    depends_on: [app]
 volumes:
   caddy_data:
   caddy_config:

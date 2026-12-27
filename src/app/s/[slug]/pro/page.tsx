@@ -7,6 +7,8 @@ import { checkoutAppointment, setAppointmentStatus, saveBlock } from "@/lib/acti
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 import { isFood } from "@/lib/restaurante";
 import { currentPro } from "@/lib/pro";
+import { hasReminders } from "@/lib/lembretes";
+import NotifyButton from "@/components/food/NotifyButton";
 
 const ST: Record<string, [string, string]> = {
   confirmed: ["Confirmado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
@@ -38,6 +40,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
       <div className="hero-grad rounded-3xl border border-slate-200 p-6">
         <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.replace(/^Dra?\.?\s+/i, "").split(" ")[0]}! {nicheEmoji(s.niche_slug)}</h2>
         <p className="mt-1 text-slate-600">{list.length} {list.length === 1 ? "atendimento" : "atendimentos"} no dia · {done.length} feitos · {brl(billed)} faturados · comissão {brl(Math.round(billed * Number(pro.commission_pct) / 100))}</p>
+        {hasReminders(s.niche_slug) && <div className="mt-3"><NotifyButton pref="avisos-lembretes" label="Avisar do próximo cliente" /></div>}
       </div>
       <div className="card flex items-center justify-between py-3">
         <Link href={`${base}/pro?dia=${prev}`} className="btn-outline py-1.5">←</Link>

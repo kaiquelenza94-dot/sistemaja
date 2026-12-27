@@ -10,6 +10,7 @@ import { brl, time, todayBR, TZ } from "@/lib/format";
 import { setAppointmentStatus, adminBook, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 import { setClientConfirmed } from "@/lib/actions/estetica";
+import { hasReminders, REMINDER_STATUS } from "@/lib/lembretes";
 
 const ST: Record<string, [string, string]> = {
   confirmed: ["Confirmado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
@@ -48,6 +49,8 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
     supabase.from("waitlist").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("desired_date", date).eq("status", "waiting"),
   ]);
   const list = appts ?? [];
+  const { data: sentRows } = hasReminders(s.niche_slug) ? await supabase.from("reminder_log").select("appointment_id, starts_at, status").eq("system_id", s.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()) : { data: null };
+  const reminded = new Map((sentRows ?? []).map((r) => [`${r.appointment_id}|${r.starts_at}`, REMINDER_STATUS[r.status]]));
   const valid = list.filter((a) => a.status !== "canceled");
   const expected = valid.reduce((t, a) => t + (a.services?.price_cents ?? 0), 0);
   const received = list.filter((a) => a.status === "done").reduce((t, a) => t + (a.paid_cents ?? a.services?.price_cents ?? 0), 0);
@@ -141,6 +144,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
             const name = a.profiles?.full_name || a.walk_in_name || "Cliente";
             const phone = a.profiles?.phone || a.walk_in_phone;
             const when = new Date(a.starts_at).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "long", day: "2-digit", month: "2-digit" });
+            const notice = a.status === "confirmed" ? reminded.get(`${a.id}|${a.starts_at}`) : undefined;
             const remind = waLink(phone, `Olá, ${name.split(" ")[0]}! Passando para lembrar do seu horário na ${s.name}: ${a.services?.name} ${when} às ${time(a.starts_at)}. Pode confirmar respondendo SIM? Se precisar remarcar, é só avisar. 😊`);
             return (
               <div key={a.id} className="card space-y-3 p-4">
@@ -153,6 +157,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
                   {a.status === "confirmed" && (a.client_confirmed_at
                     ? <span className="badge bg-green-100 text-green-700">✓ Cliente confirmou</span>
                     : <span className="badge bg-amber-100 text-amber-700">Aguardando confirmação</span>)}
+                  {notice && <span className={`badge ${notice[1]}`}>{notice[0]}</span>}
                   <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
                   {a.status === "done" && a.paid_cents != null && <span className="text-sm text-slate-500">{brl(a.paid_cents)} · {payLabel(a.payment_method)}</span>}
                 </div>

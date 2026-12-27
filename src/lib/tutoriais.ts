@@ -39,6 +39,8 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["O cliente abre o link do seu site.", "Toca em Agendar horário.", "Escolhe o serviço, o profissional, o dia e o horário livre.", "Confirma e o horário aparece na sua agenda."] },
   { id: "confirmacao", title: "Confirmar, remarcar e marcar falta", desc: "Peça confirmação no WhatsApp e organize o dia.", min: 1,
     steps: ["Na Agenda, ache o horário do cliente.", "Use Pedir confirmação no WhatsApp: a mensagem vai pronta.", "Quando ele responder, clique em Cliente confirmou.", "Use Remarcar para trocar o horário ou Faltou se ele não veio."] },
+  { id: "lembretes", title: "Lembrete automático no WhatsApp", desc: "O cliente é lembrado antes do horário, para não esquecer.", min: 1,
+    steps: ["Entre em Lembretes, leia o aviso e gere o código.", "No WhatsApp do negócio, abra Aparelhos conectados e digite o código.", "Escolha quanto tempo antes avisar e ajuste a mensagem.", "Se o WhatsApp desconectar, a telinha do próximo cliente traz a mensagem pronta: é só abrir a conversa e enviar."] },
   { id: "fila", title: "Usar a fila de espera", desc: "Quem não achou horário espera uma vaga e você chama com um clique.", min: 1,
     steps: ["Entre em Fila de espera.", "Abra Colocar alguém na fila e preencha nome, WhatsApp e o período.", "Quando alguém cancelar, chame a próxima pessoa no WhatsApp.", "Marque como atendido quando ela agendar."] },
   { id: "despesas", title: "Lançar despesas no caixa", desc: "Aluguel, produtos, contas: veja o lucro de verdade.", min: 1,
@@ -369,7 +371,7 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
     steps: ["Entre em Unidade própria.", "Escolha o nicho e digite o nome do seu negócio.", "Envie a logo e conclua: o sistema completo fica pronto.", "Use no seu negócio ou para mostrar o sistema funcionando."] },
 ];
 
-const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
+const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "lembretes", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
 /** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
 const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
 /** Delivery próprio: só vídeos gravados no próprio sistema de comida. */
