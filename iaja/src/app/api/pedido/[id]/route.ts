@@ -1,6 +1,6 @@
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CATALOGO, creditos } from "@/lib/ia/catalogo";
+import { CATALOGO, creditos, micros } from "@/lib/ia/catalogo";
 import { verMidia, type Trabalho } from "@/lib/ia/midia";
 
 const NOMES = { imagem: "Imagem", video: "Vídeo", voz: "Áudio", musica: "Música" };
@@ -23,7 +23,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
     if (!r) return Response.json({ estado: "fazendo" });
     if (r === "falhou") await db.rpc("ai_fail", { p_usage: id });
     else await db.rpc("ai_finish", {
-      p_usage: id, p_credits: creditos(g.job.usd), p_cost_micros: Math.round(g.job.usd * 1e6),
+      p_usage: id, p_credits: creditos(g.job.usd), p_cost_micros: micros(g.job.usd),
       p_content: `${NOMES[m.tipo]}: ${g.job.pedido.slice(0, 200)}`, p_media: r,
     });
   }

@@ -21,14 +21,16 @@ export const dia = (d: Date | string | number) => new Date(d).toLocaleDateString
 
 export type Cobranca = {
   id: string; status: string; value: number; dueDate: string; deleted?: boolean; subscription?: string | null;
-  clientPaymentDate?: string | null; paymentDate?: string | null; confirmedDate?: string | null; invoiceUrl?: string | null;
+  clientPaymentDate?: string | null; paymentDate?: string | null; confirmedDate?: string | null; invoiceUrl?: string | null; externalReference?: string | null;
 };
 const PAGA = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED"], ABERTA = ["PENDING", "OVERDUE", "AWAITING_RISK_ANALYSIS", "DUNNING_REQUESTED"];
+
+const situacao = (c: Cobranca) => (c.deleted ? "lost" : PAGA.includes(c.status) ? "paid" : ABERTA.includes(c.status) ? "open" : "lost");
 
 /** Grava a cobrança e refaz o prazo: é aqui que a plataforma de quem revende abre ou fecha. */
 export async function gravaCobranca(c: Cobranca) {
   const { error } = await createAdminClient().rpc("sub_payment", {
-    p_id: c.id, p_subscription: c.subscription ?? null, p_state: c.deleted ? "lost" : PAGA.includes(c.status) ? "paid" : ABERTA.includes(c.status) ? "open" : "lost",
+    p_id: c.id, p_subscription: c.subscription ?? null, p_state: situacao(c),
     p_value: Math.round(c.value * 100), p_due: c.dueDate, p_paid: c.clientPaymentDate ?? c.paymentDate ?? c.confirmedDate ?? null, p_url: c.invoiceUrl ?? null,
   });
   if (error) throw new Error(error.message);
@@ -37,6 +39,17 @@ export async function confereAssinatura(id: string) {
   const { data } = await asaas<{ data: Cobranca[] }>(`/subscriptions/${encodeURIComponent(id)}/payments?limit=100`);
   for (const c of data) await gravaCobranca(c);
 }
+/** Marca as cobranças de saldo: é assim que o aviso as separa das outras cobranças da mesma conta. */
+export const SALDO = "startia-saldo";
+/** Pago soma no saldo uma vez só; estornado tira. */
+export async function gravaSaldo(c: Cobranca) {
+  const { error } = await createAdminClient().rpc("topup_payment", { p_id: c.id, p_state: situacao(c), p_value: Math.round(c.value * 100), p_paid: c.clientPaymentDate ?? c.paymentDate ?? c.confirmedDate ?? null });
+  if (error) throw new Error(error.message);
+}
+/** A situação de agora. Se já não existe lá, conta como apagada. */
+export const buscaCobranca = (c: Pick<Cobranca, "id"> & Partial<Cobranca>) => asaas<Cobranca>(`/payments/${encodeURIComponent(c.id)}`)
+  .catch((e): Cobranca => { if (e instanceof ErroAsaas && e.status === 404) return { status: "", value: 0, dueDate: "", ...c, deleted: true }; throw e; });
+
 /** Já não existir lá conta como cancelada. */
 export const cancelaNoAsaas = (id: string) => asaas(`/subscriptions/${encodeURIComponent(id)}`, { metodo: "DELETE" }).catch((e) => { if (!(e instanceof ErroAsaas && e.status === 404)) throw e; });
 

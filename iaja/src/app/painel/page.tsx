@@ -2,11 +2,13 @@ import { redirect } from "next/navigation";
 import { MarcaStartia } from "@/components/Marca";
 import { sair } from "@/lib/acoes";
 import { asaasLigado } from "@/lib/asaas";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getUser } from "@/lib/supabase/server";
 import { enderecoDoSite } from "@/lib/site";
-import { iasPublicas } from "@/lib/ia/catalogo";
+import { iasPublicas, precosDeUso } from "@/lib/ia/catalogo";
 import { CriarMarca } from "./CriarMarca";
 import { Mensalidade, type Sub } from "./Mensalidade";
+import { type Carteira } from "./Saldo";
 import { Painel, type Cliente, type MinhaMarca } from "./Painel";
 
 export default async function PaginaPainel() {
@@ -24,6 +26,7 @@ export default async function PaginaPainel() {
       <Mensalidade sub={sub} preco={casa.price_cents} ligado={ligado} /><form action={sair}><button className="lk">Sair</button></form></div></main>;
   }
   if (!marca) return <CriarMarca dono={dono} site={enderecoDoSite()} />;
-  const { data: clientes } = await supabase.rpc("brand_members");
-  return <Painel marca={marca} clientes={(clientes ?? []) as Cliente[]} ias={iasPublicas()} link={`${enderecoDoSite()}/m/${marca.slug}`} dono={dono} nome={casa.name} sub={sub} preco={casa.price_cents} ligado={ligado} />;
+  const [{ data: clientes }, { data: margem }] = await Promise.all([supabase.rpc("brand_members"), createAdminClient().rpc("ai_margin")]);
+  return <Painel marca={marca} clientes={(clientes ?? []) as Cliente[]} ias={iasPublicas()} link={`${enderecoDoSite()}/m/${marca.slug}`} dono={dono} nome={casa.name} sub={sub} preco={casa.price_cents} ligado={ligado}
+    carteira={casa.wallet as Carteira} precos={precosDeUso(dono ? 0 : margem ?? 0)} />;
 }

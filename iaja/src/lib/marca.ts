@@ -12,7 +12,12 @@ export const caminho = (v: unknown, padrao: string) => (typeof v === "string" &&
 export const paraEndereco = (n: string) =>
   n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40).replace(/-$/, "");
 
-export const custo = (i: IaPublica) => i.ilimitada ? "Ilimitada" : `cerca de ${i.creditos} ${i.creditos === 1 ? "crédito" : "créditos"} ${{ texto: "por resposta", imagem: "por imagem", video: "por vídeo", voz: "por mil letras", musica: "por música" }[i.tipo]}`;
+const POR = { texto: "por resposta", imagem: "por imagem", video: "por vídeo", voz: "por mil letras", musica: "por música" };
+export const custo = (i: IaPublica) => i.ilimitada ? "Ilimitada" : `cerca de ${i.creditos} ${i.creditos === 1 ? "crédito" : "créditos"} ${POR[i.tipo]}`;
+/** Só para quem revende: o que o pedido tira do saldo. */
+export const custoEmReais = (i: IaPublica, cent: number) => `${cent < 1 ? "menos de R$ 0,01" : `cerca de ${brl(cent)}`} ${POR[i.tipo]}${i.ilimitada ? ", ilimitada para o cliente" : ""}`;
+/** Milionésimos de real em texto. */
+export const reais = (micros: number) => brl(micros / 1e4);
 
 export const CORES = [["#0f766e", "Verde"], ["#2563eb", "Azul"], ["#7c3aed", "Roxo"], ["#db2777", "Rosa"], ["#c2410c", "Laranja"], ["#dc2626", "Vermelho"]];
 export const zap = (numero: string, texto: string) => `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;

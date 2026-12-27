@@ -10,15 +10,16 @@ http.createServer((q, s) => {
     let m = u.match(/^\/teste\/(\w+)\/(\w+)$/);
     if (m && m[1] === 'atrasa') { for (const c of cob.values()) c.dueDate = new Date(Date.parse(c.dueDate) - m[2] * 864e5).toISOString().slice(0, 10); return manda({}); }
     if (m && m[1] === 'nova') { const a = [...assin.values()].at(-1); return manda(nova(a.id, m[2].replaceAll('_', '-'), a.value)); }
-    if (m) { const c = cob.get(m[1]); c.status = m[2]; if (m[2] === 'RECEIVED') c.clientPaymentDate = c.dueDate; return manda({ aviso: await avisa('PAYMENT_UPDATED', { payment: { id: c.id, subscription: c.subscription } }) }); }
+    if (m) { const c = cob.get(m[1]); c.status = m[2]; if (m[2] === 'RECEIVED') c.clientPaymentDate = c.dueDate; return manda({ aviso: await avisa('PAYMENT_UPDATED', { payment: { id: c.id, subscription: c.subscription, externalReference: c.externalReference } }) }); }
     if (q.headers.access_token !== 'teste-asaas') return manda({ errors: [{ description: 'chave errada' }] }, 401);
     if (u === '/customers') { if (corpo.cpfCnpj === '00000000000') return manda({ errors: [{ description: 'O CPF/CNPJ informado é inválido.' }] }, 400); const c = { id: `cus_${++n}`, ...corpo }; clientes.push(c); return manda(c); }
     if (u === '/subscriptions') { const a = { id: `sub_${++n}`, ...corpo }; assin.set(a.id, a); nova(a.id, a.nextDueDate, a.value); return manda(a); }
+    if (u === '/payments') { const c = nova(null, corpo.dueDate, corpo.value); Object.assign(c, corpo); return manda(c); }
     if (u === '/webhooks') { if (q.method === 'GET') return manda({ data: avisos }); const w = { id: `wh_${++n}`, ...corpo }; avisos.push(w); return manda(w); }
     if ((m = u.match(/^\/webhooks\/(\w+)$/))) { Object.assign(avisos.find((w) => w.id === m[1]), corpo); return manda({}); }
     if ((m = u.match(/^\/subscriptions\/(\w+)\/payments$/))) return manda({ data: [...cob.values()].filter((c) => c.subscription === m[1]) });
     if ((m = u.match(/^\/subscriptions\/(\w+)$/)) && q.method === 'DELETE') { if (!assin.delete(m[1])) return manda({}, 404); for (const c of cob.values()) if (c.subscription === m[1] && c.status !== 'RECEIVED') cob.delete(c.id); return manda({ deleted: true }); }
-    if ((m = u.match(/^\/payments\/(\w+)$/))) return cob.has(m[1]) ? manda(cob.get(m[1])) : manda({}, 404);
+    if ((m = u.match(/^\/payments\/(\w+)$/))) if (q.method === 'DELETE') return manda({ deleted: cob.delete(m[1]) }); else return cob.has(m[1]) ? manda(cob.get(m[1])) : manda({}, 404);
     manda({}, 404);
   });
 }).listen(4020);

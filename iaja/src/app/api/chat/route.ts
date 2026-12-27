@@ -1,6 +1,6 @@
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { acharIa, creditos, usdMidia, usdTexto } from "@/lib/ia/catalogo";
+import { acharIa, creditos, micros, usdMidia, usdTexto } from "@/lib/ia/catalogo";
 import { estimar, MAX_SAIDA, responder, type Fala } from "@/lib/ia/texto";
 import { pedirMidia } from "@/lib/ia/midia";
 
@@ -12,6 +12,8 @@ const ERROS: Record<string, string> = {
   conversation: "Conversa não encontrada.",
   rate: "Muitos pedidos em pouco tempo. Espere um pouco e tente de novo.",
   credits: "Créditos insuficientes para esta IA. Use uma ilimitada ou espere a renovação.",
+  balance: "As IAs desta plataforma estão em pausa no momento. Fale com quem vendeu a assinatura.",
+  balance_mine: "Seu saldo não cobre este pedido. Coloque saldo em Saldo das IAs, no seu painel.",
 };
 const erro = (msg: string, status: number) => Response.json({ erro: msg }, { status });
 
@@ -33,10 +35,10 @@ export async function POST(req: Request) {
   const db = createAdminClient();
   const { data: ini, error } = await db.rpc("ai_begin", {
     p_user: user.id, p_slug: b.marca, p_conversation: b.conversa ?? null, p_model: m.id, p_content: texto,
-    p_reserve: ilimitada ? 0 : creditos(usd), p_unlimited: ilimitada, p_history: 20,
+    p_reserve: ilimitada ? 0 : creditos(usd), p_cost_max: micros(usd), p_unlimited: ilimitada, p_history: 20,
   });
   if (error) { console.error("ai_begin", error.message); return erro("Não consegui enviar agora. Tente de novo.", 500); }
-  if (ini.error) return erro(ERROS[ini.error] ?? "Não foi possível enviar.", ini.error === "credits" ? 402 : ini.error === "rate" ? 429 : 403);
+  if (ini.error) return erro(ERROS[ini.error] ?? "Não foi possível enviar.", ["credits", "balance", "balance_mine"].includes(ini.error) ? 402 : ini.error === "rate" ? 429 : 403);
 
   const falhar = async (e: unknown) => {
     console.error("ia", m.id, e instanceof Error ? e.message : e);
@@ -78,7 +80,7 @@ export async function POST(req: Request) {
       }
       const custo = usdTexto(m, uso.entrada, uso.saida);
       const { data, error: e } = await db.rpc("ai_finish", {
-        p_usage: ini.usage, p_credits: ilimitada ? 0 : creditos(custo), p_cost_micros: Math.round(custo * 1e6), p_content: resposta, p_media: null,
+        p_usage: ini.usage, p_credits: ilimitada ? 0 : creditos(custo), p_cost_micros: micros(custo), p_content: resposta, p_media: null,
       });
       if (e) console.error("ai_finish", e.message);
       manda({ t: "fim", creditos: data ?? ini.credits });

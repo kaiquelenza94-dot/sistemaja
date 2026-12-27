@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { asaas, asaasLigado, AVISOS, cancelaNoAsaas, confereAssinatura, dia, ErroAsaas } from "@/lib/asaas";
+import { asaas, asaasLigado, AVISOS, buscaCobranca, cancelaNoAsaas, confereAssinatura, dia, ErroAsaas, gravaSaldo, SALDO, type Cobranca } from "@/lib/asaas";
 import { caminho, paraEndereco } from "@/lib/marca";
 import { enderecoDoSite } from "@/lib/site";
 
@@ -118,6 +118,44 @@ export async function cancelarMensalidade(): Promise<Estado> {
   return { certo: "Mensalidade cancelada. Nada mais será cobrado." };
 }
 
+/* ---------- saldo das IAs ---------- */
+/** Cria a cobrança e leva para a página de pagamento. O saldo só entra quando o Asaas confirma. */
+export async function colocarSaldo(_: Estado, f: FormData): Promise<Estado> {
+  const { supabase, user } = await quem();
+  const valor = Math.round(Number(String(f.get("valor")).replace(",", ".")) * 100), doc = String(f.get("cpf") || "").replace(/\D/g, "");
+  if (!asaasLigado()) return { erro: "O pagamento pelo site ainda não foi ligado." };
+  let ir = "";
+  try {
+    const db = createAdminClient();
+    const [{ data: casa, error }, { data: s, error: e1 }, { data: abertas, error: e2 }] = await Promise.all([supabase.rpc("my_home"), db.rpc("sub_info", { p_user: user.id }), db.rpc("topups_open", { p_user: user.id })]);
+    if (error || e1 || e2) throw new Error((error ?? e1 ?? e2)!.message);
+    if (!casa?.sub.ok) return { erro: "Sua mensalidade não está em dia." };
+    const minimo = casa.wallet.min_topup_cents as number;
+    if (!(valor >= minimo && valor <= 1_000_000)) return { erro: `O valor precisa ficar entre R$ ${(minimo / 100).toLocaleString("pt-BR")} e R$ 10.000.` };
+    if (abertas.length >= 5) return { erro: "Você tem cobranças demais em aberto. Pague uma delas na lista abaixo." };
+    if (!s?.customer && doc.length !== 11 && doc.length !== 14) return { erro: "Digite um CPF ou CNPJ válido." };
+    const cliente = s?.customer ?? (await asaas<{ id: string }>("/customers", { corpo: { name: casa.name || user.email, email: user.email, cpfCnpj: doc } })).id;
+    const c = await asaas<Cobranca>("/payments", { corpo: { customer: cliente, billingType: "UNDEFINED", value: valor / 100, dueDate: dia(Date.now()), description: "StartIA: saldo para uso das IAs", externalReference: SALDO } });
+    const { error: e3 } = await db.rpc("topup_new", { p_user: user.id, p_customer: cliente, p_id: c.id, p_value: valor, p_url: c.invoiceUrl ?? null });
+    if (e3) { await asaas(`/payments/${encodeURIComponent(c.id)}`, { metodo: "DELETE" }).catch(() => {}); throw new Error(e3.message); }
+    ir = c.invoiceUrl ?? "";
+  } catch (e) { return falhaDoPagamento(e); }
+  revalidatePath("/painel");
+  if (ir) redirect(ir);
+  return { certo: "Cobrança criada. Ela está na lista abaixo." };
+}
+
+export async function conferirSaldo(): Promise<Estado> {
+  const { user } = await quem();
+  try {
+    const { data, error } = await createAdminClient().rpc("topups_open", { p_user: user.id });
+    if (error) throw new Error(error.message);
+    for (const id of data as string[]) await gravaSaldo(await buscaCobranca({ id }));
+  } catch (e) { return falhaDoPagamento(e); }
+  revalidatePath("/painel");
+  return { certo: "Conferido. Se o pagamento caiu, já está no saldo." };
+}
+
 /* ---------- quem revende ---------- */
 type DadosMarca = { name?: string; tagline?: string; color?: string; logo?: string; price_cents?: number; off?: string[]; whatsapp?: string; pay_url?: string };
 
@@ -153,7 +191,7 @@ export async function mudarCliente(id: string, acao: "release" | "block"): Promi
 }
 
 /* ---------- dono ---------- */
-export async function mudarAssinante(id: string, acao: "release" | "block" | "unblock" | "limit", valor = 0): Promise<Estado> {
+export async function mudarAssinante(id: string, acao: "release" | "block" | "unblock" | "limit" | "credit", valor = 0): Promise<Estado> {
   const { error } = await (await createClient()).rpc("owner_sub", { p_user: id, p_action: acao, p_value: valor });
   if (error) return { erro: "Não consegui mudar esse assinante." };
   revalidatePath("/dono");
@@ -162,10 +200,10 @@ export async function mudarAssinante(id: string, acao: "release" | "block" | "un
 
 export async function salvarPlataforma(_: Estado, f: FormData): Promise<Estado> {
   const n = (k: string) => Number(String(f.get(k)).replace(",", "."));
-  const { error } = await (await createClient()).rpc("owner_platform", { p_price: Math.round(n("preco") * 100), p_grace: n("tolerancia"), p_clients: n("clientes") });
+  const { error } = await (await createClient()).rpc("owner_platform", { p_price: Math.round(n("preco") * 100), p_grace: n("tolerancia"), p_clients: n("clientes"), p_margin: n("margem"), p_min_topup: Math.round(n("minimo") * 100) });
   if (error) return { erro: "Não consegui salvar. Confira os números." };
   revalidatePath("/dono");
-  return { certo: "Salvo. O preço novo vale para quem assinar a partir de agora." };
+  return { certo: "Salvo. A mensalidade nova vale para quem assinar a partir de agora; a margem, já no próximo uso." };
 }
 
 /** Cadastra no Asaas o endereço que recebe os avisos de pagamento. */

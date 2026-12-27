@@ -98,8 +98,14 @@ export const acharIa = (id: unknown) => iasLigadas().find((m) => m.id === id);
 export const dolar = () => Number(process.env.DOLAR) || 5.6;
 export const creditos = (usd: number) => Math.max(1, Math.ceil(usd * dolar() * 100 - 1e-9));
 
+/** Milionésimos de real: a medida do custo e do saldo de quem revende. */
+export const micros = (usd: number) => Math.ceil(usd * dolar() * 1e6 - 1e-6);
+
 export const usdTexto = (m: IaTexto, entrada: number, saida: number) => (entrada * m.entrada + saida * m.saida) / 1e6;
 export const usdMidia = (m: IaMidia, pedido: string) => (m.tipo === "voz" ? (m.usd * Math.max(pedido.length, 1)) / 1000 : m.usd);
+
+/** Só para quem revende: quanto cada pedido comum tira do saldo, em centavos. */
+export const precosDeUso = (margem: number) => Object.fromEntries(iasLigadas().map((m) => [m.id, (micros(m.tipo === "texto" ? usdTexto(m, 2000, 500) : m.usd) * (1 + margem / 100)) / 1e4]));
 
 export type IaPublica = { id: string; nome: string; familia: string; tipo: Tipo; ilimitada: boolean; creditos: number };
 /** O que a tela pode saber. Créditos: texto = resposta comum (2.000 tokens lidos e 500 escritos); voz = mil letras. */

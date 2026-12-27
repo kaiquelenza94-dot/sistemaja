@@ -14,6 +14,7 @@ const PASSOS: [NomeIcone, string, string, string][] = [
 const DUVIDAS = [
   ["O que está na mensalidade?", "A sua plataforma com nome, cor e logo, a página de vendas, a área para cuidar dos clientes e os tutoriais."],
   ["Meu cliente fica sabendo da StartIA?", "A página de vendas e o chat mostram só a sua marca."],
+  ["Quem paga o uso das IAs?", "Você coloca saldo na plataforma e cada uso dos seus clientes desconta dele. Assim você paga só pelo que eles usarem, e o painel mostra o gasto de cada um."],
   ["Como recebo dos meus clientes?", "Você usa o link de pagamento que já tem. O dinheiro vai direto para a sua conta."],
   ["O que acontece se eu parar de pagar?", "A sua plataforma e o acesso dos seus clientes ficam pausados. Nada é apagado: quando a mensalidade é paga, tudo volta."],
 ];
@@ -28,7 +29,7 @@ export default async function Inicio() {
         <div className="top"><MarcaStartia /><Link className="btn sec" href="/entrar">Entrar</Link></div>
         <div className="in"><div><h1>Venda inteligência artificial com a sua marca</h1>
           <p className="big">Coloque seu nome, sua cor e sua logo. Seu cliente assina com você e usa GPT, Claude, Gemini, imagens, vídeos e voz no mesmo lugar.</p>
-          {criar}{preco && <p style={{ marginTop: 12 }}><small>{brl(preco)} por mês</small></p>}</div><Amostra nome="Nova Mente IA" logo="" /></div>
+          {criar}{preco && <p style={{ marginTop: 12 }}><small>{brl(preco)} por mês, mais o uso das IAs pelos seus clientes</small></p>}</div><Amostra nome="Nova Mente IA" logo="" /></div>
       </div></div>
       <div className="faixa"><div className="wrap">{Object.keys(FAMILIAS).filter((f) => FAMILIAS[f].id).map((f) => <span key={f}><Fam f={f} />{f}</span>)}</div></div>
       <div className="wrap">
