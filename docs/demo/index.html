@@ -1651,6 +1651,77 @@ window.addEventListener('input',e=>{if(e.target.id!=='adq')return;CFL=e.target.v
 window.addEventListener('hashchange',()=>{CFL='';PC0=null;IAR=''},true);
 })();
 
+/* ================= lembretes pelo WhatsApp e "Próximo cliente" (barbearia, salão e pet shop) ================= */
+(()=>{
+const LMSG='Olá, {nome}! Passando para lembrar do seu horário na {negocio}: {servico}, {dia} às {hora}. Se precisar remarcar, é só responder aqui. 😊';
+const LEAD=[[30,'30 minutos antes'],[60,'1 hora antes'],[120,'2 horas antes'],[180,'3 horas antes'],[1440,'1 dia antes']],AGORA=13*60+10;
+const LN={
+ barbearia:{neg:'Navalha de Ouro',l:[['João Pedro','14:00','Corte masculino','Carlos'],['Matheus Alves','14:30','Corte + barba','Rafa'],['Lucas Ferreira','15:00','Barba completa','Léo'],['Gabriel Costa','16:00','Corte masculino','Carlos'],['Rafael Lima','17:30','Pigmentação','Rafa']]},
+ salao:{neg:'Studio Bella Rosa',l:[['Juliana Martins','14:00','Escova','Ana Paula'],['Fernanda Lopes','14:30','Manicure','Bia'],['Camila Rocha','15:00','Hidratação','Ana Paula'],['Mariana Costa','16:00','Design de sobrancelha','Bia'],['Larissa Mendes','17:30','Corte feminino','Ana Paula']]},
+ petshop:{neg:'Pet Feliz',l:[['Thor (Marina)','14:00','Banho','Caio'],['Mel (Ricardo)','14:30','Banho e tosa','Bia'],['Luna (Patrícia)','15:00','Tosa higiênica','Caio'],['Bob (André)','16:00','Banho','Bia'],['Nina (Sofia)','17:30','Banho e tosa','Caio']]}};
+const novo=k=>({st:'open',auto:true,lead:60,msg:LMSG,cod:'',ap:'celular',fech:[],ver:false,neg:LN[k].neg,l:LN[k].l.map(([c,h,s,p])=>({c,h,s,p,ok:false}))});
+const LB={barbearia:novo('barbearia'),salao:novo('salao'),petshop:novo('petshop')};
+const nk=()=>{const k=ROUTE.split('-')[0];return LB[k]?k:null};
+const min=h=>+h.slice(0,2)*60+ +h.slice(3),hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const nome=(k,c)=>k==='petshop'?(c.match(/\((.+)\)/)||[0,c])[1]:c.split(' ')[0];
+const troca=(k,a,m)=>(m||LB[k].msg).replace(/\{(nome|negocio|servico|dia|hora)\}/g,(_,x)=>({nome:nome(k,a.c),negocio:LB[k].neg,servico:a.s,dia:'hoje',hora:a.h})[x]);
+const ligado=b=>b.auto&&b.st==='open';
+const selo=(b,a)=>{const at=min(a.h)-b.lead;if(a.ok||(ligado(b)&&at<=AGORA))return['b-ok','🔔 Lembrete enviado'];if(ligado(b))return['b-info','Sai às '+hm(at)];return at<=AGORA?['b-warn','Avise pela telinha']:['b-info','Aviso às '+hm(at)]};
+/* quem ainda não foi lembrado; a demonstração não espera a hora chegar */
+const fila=b=>b.l.filter(a=>!a.ok&&!(ligado(b)&&min(a.h)-b.lead<=AGORA));
+
+function vLembretes(k){const b=LB[k],on=ligado(b);
+ const s=on?['b-ok','Ligado']:b.st==='down'?['b-warn','Desconectado']:b.st==='open'?['b-mut','Pausado']:['b-mut','Desligado'];
+ const con=b.st==='open'?`<p style="color:var(--up,#22c55e);font-weight:600">✅ WhatsApp conectado.</p><button class="btn o sm" data-lb="sair">Desconectar</button>`
+ :b.cod?`<p class="small">No WhatsApp do negócio, abra <b>Aparelhos conectados</b>, toque em <b>Conectar um aparelho</b> e escolha <b>Conectar com número de telefone</b>. Digite este código:</p><div class="lbcod">${b.cod}</div><button class="btn mt" data-lb="pronto">Já digitei o código</button>`
+ :`${b.st==='down'?'<p class="small" style="color:#d97706">O WhatsApp desconectou. Conecte de novo aqui. Até lá, o aviso do próximo cliente cobre os lembretes.</p>':''}<div class="f"><label class="lb" for="lbnum">Número do WhatsApp do negócio</label><input class="input" id="lbnum" inputmode="tel" placeholder="(11) 90000-0000"></div><label class="small lbck"><input type="checkbox" id="lbok"><span>Entendi que esta conexão não é a oficial do WhatsApp e que ele pode restringir ou bloquear o meu número.</span></label><button class="btn mt" data-lb="codigo">Gerar código</button>`;
+ return `<div class="card lbdemo"><h3>Teste aqui os dois jeitos</h3><p class="small muted">Isto é uma demonstração: nenhuma mensagem é enviada de verdade.</p><div class="lbdois"><button class="btn" data-lb="simula">${ic('chat')}Ver o lembrete automático</button><button class="btn o" data-lb="telinha">${ic('bell')}Ver a telinha do próximo cliente</button></div></div>
+ <div class="grid g2 mt"><div class="card"><div class="flex between"><h3>Envio automático pelo WhatsApp</h3><span class="badge ${s[0]}">${s[1]}</span></div><p class="small muted">Você só marca na agenda. O lembrete sai sozinho do seu WhatsApp, um cliente de cada vez.</p>${con}</div>
+ <div class="card"><h3>Próximos horários</h3><ul class="list">${b.l.map(a=>{const x=selo(b,a);return`<li style="flex-wrap:wrap"><div style="flex:1;min-width:130px"><b>${esc(a.c)}</b><div class="small muted">Hoje, ${a.h} · ${esc(a.s)}</div></div><span class="badge ${x[0]}">${x[1]}</span></li>`}).join('')}</ul></div></div>
+ <div class="grid g2 mt"><div class="card"><h3>Quando e o que enviar</h3><div class="f"><label class="lb" for="lblead">Lembrar o cliente</label><select class="input" id="lblead">${LEAD.map(([m,t])=>`<option value="${m}"${m===b.lead?' selected':''}>${t}</option>`).join('')}</select></div><label class="small lbck"><input type="checkbox" id="lbauto"${b.auto?' checked':''}><span>Enviar sozinho quando o WhatsApp estiver conectado</span></label><div class="f mt"><label class="lb" for="lbmsg">Mensagem</label><textarea class="input" id="lbmsg" rows="5" maxlength="600">${esc(b.msg)}</textarea><p class="note">O sistema troca sozinho: {nome}, {negocio}, {servico}, {dia} e {hora}.</p></div><button class="btn" data-lb="salva">Salvar</button></div>
+ <div class="card"><h3>Como o cliente recebe</h3>${zap(k,b.l[0])}</div></div>`}
+const zap=(k,a)=>`<div class="lbzap"><div class="lbzt"><span>${SHELLS[k].logo}</span><b>${esc(LB[k].neg)}</b></div><div class="lbzc"><p id="lbprev">${esc(troca(k,a))}</p><small>${hm(Math.max(0,min(a.h)-(LB[k].lead>720?60:LB[k].lead)))}</small></div></div>`;
+
+function telinha(){document.querySelector('#nxt')?.remove();const k=nk(),sh=document.querySelector('.shell');if(!k||!sh)return;
+ const b=LB[k],naTela=ROUTE===k+'-lembretes';if(ligado(b)||(naTela&&!b.ver)||!['',"-agenda","-lembretes"].includes(ROUTE.slice(k.length)))return;
+ const q=fila(b).filter(a=>!b.fech.includes(a.h)),a=q[0];if(!a)return;const t=troca(k,a);
+ const e=document.createElement('section');e.id='nxt';e.className='card';e.setAttribute('role','status');e.setAttribute('aria-label','Próximo cliente');
+ e.innerHTML=`<div class="flex between" style="align-items:flex-start;flex-wrap:nowrap"><div style="min-width:0"><div class="lbk">Próximo cliente</div><b class="lbn">${esc(a.c)} às ${a.h}</b><div class="small muted">${esc(a.s)} com ${esc(a.p)}</div></div><button class="lbx" data-lb="fecha" aria-label="Fechar aviso">✕</button></div><p class="lbm">${esc(t)}</p><div class="lbb"><a class="btn sm lbw" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">${ic('chat')}Abrir WhatsApp</a><button class="btn o sm" data-lb="copia">Copiar</button><button class="btn o sm" data-lb="avisei">✓ Já avisei</button></div>${q.length>1?`<p class="note" style="margin:8px 0 0">Depois deste, mais ${q.length-1} para avisar.</p>`:''}`;
+ sh.append(e)}
+
+const css=document.createElement('style');css.textContent=`.lbdemo{border-color:var(--bd)}.lbdois{display:flex;gap:10px;flex-wrap:wrap}.lbck{display:flex;gap:10px;align-items:flex-start;line-height:1.45}.lbck input{width:18px;height:18px;flex:none;margin:1px 0 0}
+.lbcod{margin:12px 0 0;padding:14px;border:1px dashed var(--bd);border-radius:14px;text-align:center;font-size:28px;font-weight:700;letter-spacing:.14em}
+.lbzap{border-radius:16px;overflow:hidden;background:#efe7dd;color:#111b21;border:1px solid var(--line)}.lbzt{display:flex;align-items:center;gap:10px;background:#075e54;color:#fff;padding:10px 14px}.lbzt span{width:34px;height:34px;border-radius:50%;background:#fff;color:#075e54;display:grid;place-items:center;font-weight:700;font-size:13px}
+.lbzc{margin:16px 40px 20px 12px;background:#fff;border-radius:4px 12px 12px 12px;padding:10px 12px}.lbzc p{margin:0;font-size:15px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;color:#111b21}.lbzc small{display:block;text-align:right;color:#667781;font-size:12px;margin-top:2px}
+#nxt{position:fixed;right:24px;bottom:24px;width:384px;max-width:calc(100vw - 24px);z-index:75;padding:16px;margin:0;border-color:var(--bd);box-shadow:0 24px 60px rgba(0,0,0,.45);animation:lbin .25s ease-out}
+@keyframes lbin{from{opacity:0;transform:translateY(16px)}}@media(prefers-reduced-motion:reduce){#nxt{animation:none}}
+.lbk{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--bd)}.lbn{display:block;font-size:18px}.lbx{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;margin:-8px -8px 0 0;flex:none}.lbx:focus-visible{outline:2px solid var(--bd)}
+.lbm{margin:10px 0;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;font-size:14px;line-height:1.45;max-height:118px;overflow:auto}.lbb{display:flex;gap:8px;flex-wrap:wrap}.lbw,.light .lbw{background:#15803d;color:#fff;border-color:#15803d}
+@media(max-width:900px){#nxt{left:12px;right:12px;bottom:92px;width:auto}}`;document.head.append(css);
+I.bell=I.bell||'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4';
+
+/* menu, rotas e tutorial */
+for(const k of Object.keys(LB)){const m=SHELLS[k].menu[0][1],i=m.findIndex(x=>x[0]===k+'-agenda');m.splice(i+1,0,[k+'-lembretes','Lembretes','chat']);R[k+'-lembretes']=()=>shell(k,k+'-lembretes','Lembretes',vLembretes(k))}
+for(const [l,p] of [[TUT.s,''],[TUT.sl,'salao-'],[TUT.pt,'petshop-']])l.splice(l.findIndex(x=>x.id===p+'confirmacao')+1,0,{id:p+'lembretes',title:'Lembrete automático no WhatsApp',desc:'O cliente é lembrado antes do horário, para não esquecer.',min:1,steps:['Entre em Lembretes, leia o aviso e gere o código.','No WhatsApp do negócio, abra Aparelhos conectados e digite o código.','Escolha quanto tempo antes avisar e ajuste a mensagem.','Se o WhatsApp desconectar, a telinha do próximo cliente traz a mensagem pronta: é só abrir a conversa e enviar.']});
+const desenha=render;render=function(){desenha();const k=nk();if(k&&ROUTE!==k+'-lembretes')LB[k].ver=false;telinha()};
+/* redesenha sem voltar ao topo */
+const aqui=()=>{const y=scrollY;render();scrollTo(0,y)};
+
+document.addEventListener('click',e=>{const t=e.target.closest('[data-lb]'),k=nk();if(!t||!k)return;const b=LB[k],f=t.dataset.lb;
+ const atual=fila(b).filter(a=>!b.fech.includes(a.h))[0];
+ if(f==='simula'){if(b.st!=='open'||!b.auto){b.st='open';b.auto=true;b.cod=''}b.ver=false;const a=fila(b)[0]||b.l[b.l.length-1];a.ok=true;aqui();modal(`<div class="flex between"><h3>${esc(a.c)} recebeu o lembrete</h3></div><p class="small muted">Saiu sozinho do WhatsApp do negócio, sem ninguém apertar nada.</p>${zap(k,a)}<button class="btn mt" data-close="1" style="width:100%">Entendi</button>`)}
+ if(f==='telinha'){b.st='down';b.cod='';b.fech=[];if(!fila(b).length)b.l.forEach((a,i)=>a.ok=i===0);b.ver=true;aqui();toast('WhatsApp desconectado: o aviso assume')}
+ if(f==='sair'){b.st='off';b.cod='';b.fech=[];aqui();toast('WhatsApp desconectado')}
+ if(f==='codigo'){if($('#lbnum').value.replace(/\D/g,'').length<10)return toast('Digite o número com DDD');if(!$('#lbok').checked)return toast('Marque que você entendeu o aviso');b.cod='K7M2-NQ4T';aqui()}
+ if(f==='pronto'){b.st='open';b.auto=true;b.cod='';b.ver=false;aqui();toast('WhatsApp conectado')}
+ if(f==='salva'){const m=$('#lbmsg').value.trim();if(m.length<10)return toast('Escreva uma mensagem maior');b.msg=m;b.lead=+$('#lblead').value;b.auto=$('#lbauto').checked;aqui();toast('Lembretes salvos')}
+ if(f==='fecha'&&atual){b.fech.push(atual.h);telinha()}
+ if(f==='copia'&&atual)copy(troca(k,atual),'Mensagem copiada');
+ if(f==='avisei'&&atual){atual.ok=true;aqui();toast('Aviso anotado: '+atual.c)}
+});
+document.addEventListener('input',e=>{const k=nk();if(e.target.id==='lbmsg'&&k)$('#lbprev').textContent=troca(k,LB[k].l[0],e.target.value||' ')});
+})();
+
 render();
 }
 </script>
