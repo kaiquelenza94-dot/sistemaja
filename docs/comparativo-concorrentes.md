@@ -27,7 +27,7 @@ Líderes olhados: AppBarber, Trinks, Booksy, Avec, BestBarbers, BarbeiroApp.
 | Sinal / pagamento antecipado (anti-falta) | Booksy | ❌ | próxima |
 | Serviços por profissional (quem faz o quê) | todos | ❌ | próxima |
 | Regras de antecedência e intervalo entre horários | Booksy | ❌ | próxima |
-| Lembrete automático (sem clicar) via API do WhatsApp | Trinks (pago à parte) | ❌ | depende de API paga |
+| Lembrete automático (sem clicar) no WhatsApp | Trinks (pago à parte) | ❌ | ✅ (conexão não oficial, com aviso na agenda de reserva; ver lembretes-whatsapp.md) |
 | App instalável (PWA) | AppBarber, Booksy | ❌ | próxima |
 
 ## Cardápio digital / delivery (motor novo "pedidos")
