@@ -1,4 +1,4 @@
-# Central de Pagamentos
+# PagLiber, a central de pagamentos
 
 Um painel e uma tela de pagamento com a sua marca, em cima do Asaas, para vários sistemas (StartIA, SistemaJá e os próximos).
 O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação delas.

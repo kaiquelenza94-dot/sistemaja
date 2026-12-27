@@ -59,7 +59,7 @@ export const criarSistema = async (_: Estado, f: FormData) => comoDono(async () 
 });
 export const salvarSistema = async (_: Estado, f: FormData) => comoDono(async () => {
   const propria = f.get("propria") === "on", m = marca(f);
-  await pega(banco().from("sistemas").update({ nome: m.nome, cor: propria ? m.cor || "#1d4ed8" : "", logo: propria ? m.logo : "" }).eq("id", id(f)));
+  await pega(banco().from("sistemas").update({ nome: m.nome, cor: propria ? m.cor || "#087443" : "", logo: propria ? m.logo : "" }).eq("id", id(f)));
   return { certo: "Salvo." };
 });
 export const salvarLigacao = async (_: Estado, f: FormData) => comoDono(async () => {
@@ -124,7 +124,7 @@ export const reenviarAviso = async (_: Estado, f: FormData) => comoDono(async ()
 
 export const salvarMarca = async (_: Estado, f: FormData) => comoDono(async () => {
   const m = marca(f);
-  await pega(banco().from("config").update({ nome: m.nome, cor: m.cor || "#1d4ed8", logo: m.logo, recebedor: t(f, "recebedor").slice(0, 100) }).eq("id", true));
+  await pega(banco().from("config").update({ nome: m.nome, cor: m.cor || "#087443", logo: m.logo, recebedor: t(f, "recebedor").slice(0, 100) }).eq("id", true));
   return { certo: "Marca salva." };
 });
 export const salvarRegras = async (_: Estado, f: FormData) => comoDono(async () => {
@@ -140,7 +140,7 @@ export const ligarAvisos = async () => comoDono(async () => {
   const user = await exigeDono(), url = `${enderecoDoSite()}/api/asaas/webhook`;
   const ja = (await asaas<{ data: { id: string; url: string }[] }>("/webhooks?limit=100")).data.find((w) => w.url === url);
   await asaas(ja ? `/webhooks/${ja.id}` : "/webhooks", { metodo: ja ? "PUT" : "POST", corpo: {
-    name: "Central de Pagamentos", url, email: user.email, sendType: "SEQUENTIALLY", interrupted: false, enabled: true, apiVersion: 3, authToken: process.env.ASAAS_WEBHOOK_TOKEN, events: EVENTOS } });
+    name: "PagLiber", url, email: user.email, sendType: "SEQUENTIALLY", interrupted: false, enabled: true, apiVersion: 3, authToken: process.env.ASAAS_WEBHOOK_TOKEN, events: EVENTOS } });
   return { certo: "Avisos ligados. O Asaas já conta para a central o que for pago." };
 });
 /** Põe a logo e a cor na página do Asaas em que o cliente digita o cartão. */

@@ -17,6 +17,6 @@ export function centavos(v: unknown) {
   return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : NaN;
 }
 export const FORMAS: Record<string, string> = { PIX: "Pix", BOLETO: "Boleto", CREDIT_CARD: "Cartão", DEBIT_CARD: "Débito", UNDEFINED: "" };
-export const CORES = [["#1d4ed8", "Azul"], ["#0f766e", "Verde"], ["#7c3aed", "Roxo"], ["#be185d", "Rosa"], ["#c2410c", "Laranja"], ["#b91c1c", "Vermelho"], ["#1f2937", "Grafite"]];
+export const CORES = [["#087443", "Verde"], ["#1d4ed8", "Azul"], ["#7c3aed", "Roxo"], ["#be185d", "Rosa"], ["#c2410c", "Laranja"], ["#b91c1c", "Vermelho"], ["#1f2937", "Grafite"]];
 export const comCor = (cor: string) => ({ "--marca": cor }) as CSSProperties;
 export const ehUuid = (v: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);

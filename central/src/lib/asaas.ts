@@ -10,7 +10,7 @@ export async function asaas<T = Record<string, unknown>>(caminho: string, o: { m
   if (!chave) throw new ErroAsaas("O pagamento ainda não foi ligado.");
   const arquivo = o.corpo instanceof FormData;
   const r = await fetch(`${API}${caminho}`, {
-    method: o.metodo ?? (o.corpo ? "POST" : "GET"), headers: { ...(o.corpo && !arquivo ? { "content-type": "application/json" } : {}), access_token: chave, "user-agent": "Central" },
+    method: o.metodo ?? (o.corpo ? "POST" : "GET"), headers: { ...(o.corpo && !arquivo ? { "content-type": "application/json" } : {}), access_token: chave, "user-agent": "PagLiber" },
     body: arquivo ? (o.corpo as FormData) : o.corpo ? JSON.stringify(o.corpo) : undefined, cache: "no-store", signal: AbortSignal.timeout(20_000),
   });
   const d = (await r.json().catch(() => ({}))) as T & { errors?: { description: string }[] };

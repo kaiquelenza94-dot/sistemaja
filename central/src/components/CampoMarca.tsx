@@ -21,7 +21,7 @@ export function CampoMarca({ nome: n, cor: c, logo: l }: { nome: string; cor: st
     <label className="campo">Logo (PNG, JPG ou WEBP)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (e) => { const a = e.target.files?.[0]; if (!a) return; try { setLogo(await lerLogo(a)); setErro(""); } catch { setErro("Não consegui abrir essa imagem. Use PNG, JPG ou WEBP."); } }} /></label>
     {erro && <p className="erro" role="alert">{erro}</p>}
     <input type="hidden" name="cor" value={cor} /><input type="hidden" name="logo" value={logo} />
-    <div className="marca topo-loja" style={{ ...comCor(cor || "#1d4ed8"), background: "var(--marca)", borderRadius: 12, padding: 18, margin: 0 }}><div className="placa"><Marca nome={nome || "?"} logo={logo} /></div></div>
+    <div className="marca topo-loja" style={{ ...comCor(cor || "#087443"), background: "var(--marca)", borderRadius: 12, padding: 18, margin: 0 }}><div className="placa"><Marca nome={nome || "?"} logo={logo} /></div></div>
     {logo && <div><button type="button" className="lk" onClick={() => setLogo("")}>Tirar a logo</button></div>}
   </>;
 }

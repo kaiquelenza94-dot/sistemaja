@@ -27,7 +27,7 @@ await entra('dono@teste.test', 'senha-de-teste'); await d.getByText('Comece cada
 await d.goto(S + '/painel/ajustes');
 await d.getByLabel('Nome', { exact: true }).fill('Lenza Pagamentos'); await d.getByLabel('Roxo').click(); await d.getByLabel('Nome que aparece no banco').fill('Kaique Lenza Tecnologia');
 const png = await d.evaluate(() => { const c = document.createElement('canvas'); c.width = 600; c.height = 160; const x = c.getContext('2d'); x.fillStyle = '#7c3aed'; x.font = 'bold 110px sans-serif'; x.fillText('LENZA', 20, 118); return c.toDataURL().split(',')[1]; });
-await d.getByLabel('Logo (PNG').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await d.getByRole('button', { name: 'Tirar a logo' }).waitFor();
+ok('já vem com a PagLiber', sql(`select nome||cor from central.config`) === 'PagLiber#087443'); await d.getByRole('button', { name: 'Tirar a logo' }).click(); await d.getByLabel('Logo (PNG').setInputFiles({ name: 'l.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }); await d.getByRole('button', { name: 'Tirar a logo' }).waitFor();
 await d.getByRole('button', { name: 'Salvar marca' }).click(); await d.getByText('Marca salva.').waitFor(); ok('marca salva', sql(`select nome||cor||(length(logo) > 100) from central.config`) === 'Lenza Pagamentos#7c3aedtrue');
 await d.getByRole('button', { name: 'Ligar os avisos' }).click(); await d.getByText('Avisos ligados').waitFor(); await d.getByRole('button', { name: 'Ligar os avisos' }).click(); await d.waitForTimeout(400);
 let fin = await asaas(); ok('aviso cadastrado uma vez só', fin.avisos.length === 1 && fin.avisos[0].authToken.length >= 32 && fin.avisos[0].events.length === 15);
