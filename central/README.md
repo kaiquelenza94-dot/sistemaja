@@ -25,7 +25,9 @@ Nos dois casos a cobrança é criada na sua conta Asaas: estorno e contestação
 
 **Marca**: Pix e boleto aparecem na sua página, sem nada do Asaas. Restam dois lugares fora do nosso controle: o aplicativo do banco de quem paga mostra o nome cadastrado na conta Asaas (e pode mostrar o Asaas como instituição), e o cartão é digitado na página do Asaas com a sua logo, para o número do cartão nunca passar pelo nosso servidor.
 
-**Painel do revendedor**: em Revendedores, "Criar convite para o painel" dá um link que vale 30 dias e serve uma vez. A pessoa cria a senha e vê só as próprias vendas e clientes; não cancela nem muda preço. A API também devolve esse link (`painel`) ao cadastrar um revendedor.
+**Painel do revendedor**: em Revendedores, "Criar convite para o painel" dá um link que vale 30 dias e serve uma vez. A pessoa cria a senha, cadastra os produtos dela (nome, logo, cor e preço) e vê só as próprias vendas e clientes, sempre em valor líquido, sem falar de taxas. Quantos produtos ela pode ter em cada plataforma é o limite do plano: você define em Revendedores ou o sistema manda pela API (`limite`). Produto fora de venda que ainda tem cliente usando ocupa a vaga. Quem compra vê só a marca do revendedor. A API também devolve esse link (`painel`) ao cadastrar um revendedor.
+
+**Financeiro do revendedor**: o saldo disponível e os saques vêm na hora da conta Asaas dele. O pendente é o que já foi pago e ainda não virou saldo, com o dia que o Asaas informa em cada cobrança; sem essa data, valem os prazos publicados por ele: Pix na hora, boleto em até 2 dias úteis, cartão em 32 dias. O saque sai da conta do revendedor direto para o Pix do CPF ou CNPJ dele, sem escolha de destino. Para ligar, em Revendedores > Editar o cadastro, preencha a chave de API da conta dele, que fica cifrada com `COFRE_SEGREDO`. Sem a chave aparece só o pendente.
 
 ## Ligar (primeiro no teste, sandbox)
 1. **Banco**: rodar `supabase/migrations/20261227160000_central.sql`. Em Settings > API > Exposed schemas, incluir `central`.
@@ -47,7 +49,7 @@ const { liberado } = await acesso({ ref: usuario.id });
 ```
 Quando alguém cria um sistema para revender, o seu sistema cadastra os dois e recebe o link de venda:
 ```ts
-await cadastrarRevendedor({ codigo: "rita-souza", nome, email, carteira: walletId });
+await cadastrarRevendedor({ codigo: "rita-souza", nome, email, carteira: walletId, limite: 3 });
 const { link } = await salvarSistemaDoRevendedor({ revendedor: "rita-souza", codigo: "barbearia-top", nome: "Barbearia Top", preco: 7990 });
 ```
 O exemplo do endereço que recebe os avisos está no fim do arquivo. Quem compra pelo link de venda chega sem `ref`: o sistema reconhece pelo e-mail.
@@ -55,6 +57,8 @@ O exemplo do endereço que recebe os avisos está no fim do arquivo. Quem compra
 ## Conferir no sandbox (a documentação do Asaas não responde)
 - Se, depois de pagar a primeira no cartão, as próximas mensalidades são cobradas sozinhas no mesmo cartão. Enquanto não confirmar, contar com o cliente pagando todo mês pelo link do lembrete.
 - Como o nome aparece no banco de quem paga.
+- Saque: se a conta do revendedor exige autorizar cada transferência por código (o saque fica "Em andamento"), se há tarifa por Pix enviado, e se `/myAccount/commercialInfo/` traz o CPF ou CNPJ sem máscara.
+- Validade das chaves de API: a documentação fala em desligar por falta de uso e expirar. Chave vencida para o saque até ser trocada.
 
 ## Limites de hoje
 - StartIA e SistemaJá ainda usam a cobrança própria. As vendas só entram no painel quando cada um passar a chamar a central.

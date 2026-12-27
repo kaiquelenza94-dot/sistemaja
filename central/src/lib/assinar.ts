@@ -76,7 +76,7 @@ async function leva(a: Assinatura, plano: Plano, sistema: Sistema, carteira: str
       cliente ??= (await asaas<{ id: string }>("/customers", { corpo: { name: a.nome, email: a.email, cpfCnpj: doc, notificationDisabled: !(await config()).emails_asaas } })).id;
       feita = { customer: cliente, ...(await asaas<{ id: string }>("/subscriptions", { corpo: {
         customer: cliente, billingType: "UNDEFINED", value: a.centavos / 100, nextDueDate: await primeiroVencimento(a), cycle: "MONTHLY",
-        description: `${sistema.nome}: ${plano.nome}`, externalReference: a.id,
+        description: plano.revendedor_id ? plano.nome : `${sistema.nome}: ${plano.nome}`, externalReference: a.id,
         ...(carteira ? { split: [{ walletId: carteira, ...(a.comissao_tipo === "fixo" ? { fixedValue: Number(a.comissao_valor) / 100 } : { percentualValue: Number(a.comissao_valor) }) }] } : {}),
       } })) };
     }

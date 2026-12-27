@@ -13,10 +13,10 @@ async function lerLogo(a: File) {
 }
 
 /** Nome, cor e logo, com a prévia de como fica no topo da tela de pagamento. */
-export function CampoMarca({ nome: n, cor: c, logo: l }: { nome: string; cor: string; logo: string }) {
+export function CampoMarca({ nome: n, cor: c, logo: l, rotulo = "Nome" }: { nome: string; cor: string; logo: string; rotulo?: string }) {
   const [nome, setNome] = useState(n), [cor, setCor] = useState(c), [logo, setLogo] = useState(l), [erro, setErro] = useState("");
   return <>
-    <label className="campo">Nome<input type="text" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={60} /></label>
+    <label className="campo">{rotulo}<input type="text" name="nome" value={nome} onChange={(e) => setNome(e.target.value)} required maxLength={60} /></label>
     <div className="campo"><span>Cor</span><div className="cores">{CORES.map(([k, t]) => <button type="button" key={k} aria-label={t} aria-pressed={k === cor} style={{ "--k": k } as React.CSSProperties} onClick={() => setCor(k)} />)}</div></div>
     <label className="campo">Logo (PNG, JPG ou WEBP)<input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (e) => { const a = e.target.files?.[0]; if (!a) return; try { setLogo(await lerLogo(a)); setErro(""); } catch { setErro("Não consegui abrir essa imagem. Use PNG, JPG ou WEBP."); } }} /></label>
     {erro && <p className="erro" role="alert">{erro}</p>}

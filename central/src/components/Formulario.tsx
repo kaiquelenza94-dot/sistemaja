@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Copiar } from "@/components/Copiar";
-import type { Estado } from "@/lib/acoes";
+import type { Estado } from "@/lib/formulario";
 
 type Acao = (antes: Estado, f: FormData) => Promise<Estado>;
 /** Formulário que mostra o resultado da ação logo abaixo do botão. */

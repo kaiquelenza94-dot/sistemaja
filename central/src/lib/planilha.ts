@@ -11,7 +11,7 @@ const inicio: Coluna[] = [["Pago em", (v) => celula(diaBr(v.pago_em ?? v.vence))
 const forma: Coluna = ["Forma", (v) => celula(FORMAS[v.forma] || "Outra")], valor: Coluna = ["Valor", (v) => reais(v.centavos)], tarifa: Coluna = ["Tarifa do Asaas", (v) => reais(v.centavos - v.liquido)];
 const COLUNAS: Record<"dono" | "revendedor", Coluna[]> = {
   dono: [...inicio, ["Tipo de venda", (v) => celula(v.assinaturas.revendedores ? "Venda de revendedor" : "Venda sua")], ["Revendedor", (v) => celula(v.assinaturas.revendedores?.nome ?? "")], forma, valor, tarifa, ["Parte do revendedor", (v) => reais(v.comissao)], ["Fica com você", (v) => reais(v.liquido - v.comissao)]],
-  revendedor: [...inicio, forma, valor, tarifa, ["Parte da plataforma", (v) => reais(v.liquido - v.comissao)], ["Fica com você", (v) => reais(v.comissao)]],
+  revendedor: [...inicio, forma, ["Valor líquido", (v) => reais(v.comissao)]],
 };
 
 /** Os pagamentos em CSV, no formato que o Excel em português abre direto. */

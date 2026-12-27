@@ -15,11 +15,11 @@ export default async function Assinar({ params, searchParams }: PageProps<"/assi
   const s = await pega<Sistema | null>(db.from("sistemas").select("*").eq("slug", p.sistema).eq("ativo", true).maybeSingle());
   const plano = s && await pega<Plano | null>(db.from("planos").select("*").eq("sistema_id", s.id).eq("codigo", p.plano).eq("ativo", true).maybeSingle());
   if (!s || !plano) notFound();
-  const m = await marcaDe(s);
+  const m = await marcaDe(s, plano);
   return <main className="balcao marca" style={comCor(m.cor)}>
     <div className="topo-loja"><div className="placa"><Marca nome={m.nome} logo={m.logo} /></div></div>
     <section className="papel conta-loja pilha">
-      <div><p className="mut">{s.nome}: {plano.nome}</p><p className="valor">{brl(plano.centavos)}</p><p className="mut">por mês, até você cancelar</p></div>
+      <div><p className="mut">{m.produto}</p><p className="valor">{brl(plano.centavos)}</p><p className="mut">por mês, até você cancelar</p></div>
       <Formulario acao={comprar} botao="Continuar para o pagamento">
         <input type="hidden" name="sistema" value={s.slug} /><input type="hidden" name="plano" value={plano.codigo} /><input type="hidden" name="r" value={typeof r === "string" ? r : ""} />
         <label className="campo">Nome completo<input type="text" name="nome" autoComplete="name" required maxLength={100} /></label>

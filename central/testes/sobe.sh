@@ -9,7 +9,7 @@ su postgres -c "$PG/initdb -D $D -U postgres -A trust >/dev/null && $PG/pg_ctl -
 P="psql -h /tmp -p 5498 -U postgres -qAtX -v ON_ERROR_STOP=1"; $P -c 'create database central'
 $P -d central -f testes/base.sql; for f in supabase/migrations/*.sql; do $P -d central -f "$f" >/dev/null; done
 PGRST_DB_URI="postgres://authenticator@/central?host=/tmp&port=5498" PGRST_DB_SCHEMAS=public,central PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET=segredo-local-de-teste-com-mais-de-32-letras PGRST_SERVER_PORT=3098 "$R" >/tmp/central-rest.log 2>&1 & echo $! >/tmp/central-rest.pid
-export ASAAS_API_URL=http://127.0.0.1:4021 ASAAS_API_KEY=teste-asaas ASAAS_WEBHOOK_TOKEN=senha-dos-avisos-de-teste-com-mais-de-32 CRON_SECRET=segredo-do-agendador
+export ASAAS_API_URL=http://127.0.0.1:4021 ASAAS_API_KEY=teste-asaas ASAAS_WEBHOOK_TOKEN=senha-dos-avisos-de-teste-com-mais-de-32 CRON_SECRET=segredo-do-agendador COFRE_SEGREDO=cofre-de-teste-com-mais-de-trinta-e-duas-letras
 node testes/supabase-falso.js >/tmp/central-supabase.log 2>&1 & echo $! >/tmp/central-supabase.pid
 node testes/asaas-falso.js >/tmp/central-asaas.log 2>&1 & echo $! >/tmp/central-asaas.pid
 mapfile -t K < <(node testes/supabase-falso.js chaves)

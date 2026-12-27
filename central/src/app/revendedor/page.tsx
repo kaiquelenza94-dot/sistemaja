@@ -1,29 +1,30 @@
 import Link from "next/link";
 import { ListaDeVendas } from "@/components/Contas";
 import { Dias } from "@/components/Dias";
+import { Indicadores } from "@/components/Indicadores";
+import { banco, pega } from "@/lib/banco";
 import { brl } from "@/lib/formato";
-import { fimDoMes, meses, mesmo } from "@/lib/meses";
+import { periodo, periodos } from "@/lib/meses";
 import { filtroDe, relatorio, vendasDe } from "@/lib/relatorio";
 import { exigeRevendedor } from "@/lib/sessao";
 
-/** As vendas de um revendedor, do lado dele: o que vendeu, o que saiu e o que ficou. */
+/** As vendas de um revendedor, do lado dele: só o valor líquido, o que ele recebe. */
 export default async function MinhasVendas({ searchParams }: PageProps<"/revendedor">) {
-  const eu = await exigeRevendedor(), q = await searchParams, lista = meses(), mes = lista.includes(String(q.mes)) ? String(q.mes) : lista[0];
-  const f = filtroDe({ revendedor: eu.id, de: `${mes}-01`, ate: new Date(Date.parse(fimDoMes(mes)) - 864e5).toISOString().slice(0, 10) });
-  const [r, vendas] = await Promise.all([relatorio(f), vendasDe(f)]), v = r.revenda, taxa = v.fica;
-  return <><h1>Minhas vendas de {mesmo(mes)}</h1>
-    <form className="filtro"><select name="mes" aria-label="Mês" defaultValue={mes}>{lista.map((x) => <option key={x} value={x}>{mesmo(x)}</option>)}</select><button className="btn sec">Filtrar</button></form>
-    <section className="nums" aria-label="Números do mês">
-      <div><span className="mut">Você ganhou</span><b className="n">{brl(v.parte)}</b><small>já sem as taxas</small></div>
-      <div><span className="mut">Você vendeu</span><b className="n">{brl(v.vendido)}</b><small>{v.vendas} {v.vendas === 1 ? "pagamento" : "pagamentos"}</small></div>
-      <div><span className="mut">Clientes em dia</span><b className="n">{r.em_dia}</b><small>{r.novos === 1 ? "1 novo no mês" : `${r.novos} novos no mês`}</small></div>
-      <div><span className="mut">Em atraso</span><b className="n">{brl(r.atrasado)}</b><small>{r.atrasadas ? <Link href="/revendedor/clientes?situacao=atrasadas">{r.atrasadas === 1 ? "Ver o cliente" : `Ver os ${r.atrasadas} clientes`}</Link> : "ninguém devendo"}</small></div>
+  const eu = await exigeRevendedor(), q = await searchParams, p = periodo(q.periodo), db = banco();
+  const f = filtroDe({ produto: q.produto, revendedor: eu.id, de: p.de, ate: p.ate });
+  const [r, vendas, usados] = await Promise.all([relatorio(f), vendasDe(f), pega<{ id: string; nome: string; revendedor_id: string | null }[]>(db.from("planos").select("id, nome, revendedor_id").or(`revendedor_id.eq.${eu.id}${Number(eu.valor) > 0 ? ",revendedor_id.is.null" : ""}`).order("nome"))]), v = r.revenda;
+  return <><h1>Minhas vendas</h1>
+    <form className="filtro"><select name="periodo" aria-label="Período" defaultValue={p.codigo}>{periodos().map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
+      <select name="produto" aria-label="Produto" defaultValue={f.produto}><option value="">Todos os produtos</option>{usados.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select><button className="btn sec">Filtrar</button></form>
+    <section className="nums" aria-label="Números do período">
+      <div><span className="mut">Valor líquido</span><b className="n">{brl(v.parte)}</b><small>o que você recebe</small></div>
+      <div><span className="mut">Vendas</span><b className="n">{v.vendas}</b><small>{v.vendas === 1 ? "pagamento recebido" : "pagamentos recebidos"}</small></div>
+      <div><span className="mut">Clientes em dia</span><b className="n">{r.em_dia}</b><small>{r.novos === 1 ? "1 novo no período" : `${r.novos} novos no período`}</small></div>
+      <div><span className="mut">Clientes em atraso</span><b className="n">{r.atrasadas}</b><small>{r.atrasadas ? <Link href="/revendedor/clientes?situacao=atrasadas">{r.atrasadas === 1 ? "Ver o cliente" : `Ver os ${r.atrasadas} clientes`}</Link> : "ninguém devendo"}</small></div>
     </section>
-    <div className="duas">
-      <section className="papel"><h2>De onde vem o seu ganho</h2><dl className="conta"><div><dt>Vendido</dt><dd>{brl(v.vendido)}</dd></div><div><dt>Tarifa do Asaas</dt><dd>- {brl(v.tarifa)}</dd></div><div><dt>Parte da plataforma</dt><dd>- {brl(taxa)}</dd></div><div className="total"><dt>Fica com você</dt><dd>{brl(v.parte)}</dd></div></dl></section>
-      <section className="papel"><h2>Por produto</h2>{r.produtos.length ? <table className="tab" style={{ marginTop: 10 }}><thead><tr><th>Produto</th><th className="n">Pagamentos</th><th className="n">Vendido</th></tr></thead><tbody>{r.produtos.map((p) => <tr key={p.id}><td><b>{p.nome}</b></td><td className="n" data-t="Pagamentos">{p.vendas}</td><td className="n" data-t="Vendido">{brl(p.vendido)}</td></tr>)}</tbody></table> : <p className="vazio">Nada vendido neste mês. Pegue o seu link em <Link href="/revendedor/sistemas">O que eu vendo</Link>.</p>}</section>
-    </div>
-    <Dias dias={r.dias} mes={mes} />
-    <section className="papel"><div className="fila entre"><h2>Pagamentos recebidos</h2>{vendas.length > 0 && <a className="btn sec" href={`/revendedor/baixar?de=${f.de}&ate=${f.ate}`} download>Baixar para o Excel</a>}</div><ListaDeVendas l={vendas} revendedor />{vendas.length === 100 && <p className="mut">Mostrando os 100 mais recentes. O arquivo para o Excel traz todos.</p>}</section>
+    <Dias dias={r.dias_parte} meses={r.meses.map((m) => ({ mes: m.mes, valor: m.parte }))} de={f.de} />
+    <Indicadores r={r} />
+    <section className="papel"><h2>Por produto</h2>{r.produtos.length ? <table className="tab" style={{ marginTop: 10 }}><thead><tr><th>Produto</th><th className="n">Pagamentos</th><th className="n">Valor líquido</th></tr></thead><tbody>{r.produtos.map((p) => <tr key={p.id}><td><b>{p.nome}</b></td><td className="n" data-t="Pagamentos">{p.vendas}</td><td className="n" data-t="Valor líquido">{brl(p.parte)}</td></tr>)}</tbody></table> : <p className="vazio">Nada vendido neste período. Pegue o seu link em <Link href="/revendedor/produtos">Meus produtos</Link>.</p>}</section>
+    <section className="papel"><div className="fila entre"><h2>Pagamentos recebidos</h2>{vendas.length > 0 && <a className="btn sec" href={`/revendedor/baixar?de=${f.de}&ate=${f.ate}&produto=${f.produto}`} download>Baixar para o Excel</a>}</div><ListaDeVendas l={vendas} revendedor />{vendas.length === 100 && <p className="mut">Mostrando os 100 mais recentes. O arquivo para o Excel traz todos.</p>}</section>
   </>;
 }

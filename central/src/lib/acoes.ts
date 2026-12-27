@@ -1,47 +1,25 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { resumo } from "@/lib/api";
-import { asaas, asaasLigado, confereAssinatura, ErroAsaas, EVENTOS } from "@/lib/asaas";
-import { cancelar, Recusa } from "@/lib/assinar";
+import { asaas, asaasLigado, confereAssinatura, EVENTOS } from "@/lib/asaas";
+import { cancelar } from "@/lib/assinar";
 import { rodaDepois, rodaTarefas } from "@/lib/avisos";
 import { banco, config, pega, type Assinatura } from "@/lib/banco";
-import { centavos, ehUuid, paraCodigo } from "@/lib/formato";
+import { centavos } from "@/lib/formato";
+import { Aviso, codigo, endereco, id, marca, preco, t, tenta, type Estado } from "@/lib/formulario";
+import { cofreLigado, guarda } from "@/lib/cofre";
+import { confereChave } from "@/lib/saque";
 import { carteira, convida, salvaProduto } from "@/lib/revenda";
 import { exigeDono, login } from "@/lib/sessao";
 import { enderecoDoSite } from "@/lib/site";
 
-export type Estado = { erro?: string; certo?: string; segredo?: string; link?: string };
-class Aviso extends Error {}
-
-/** Confere o dono, roda e transforma o erro em texto. Erro inesperado vai para o registro, não para a tela. */
+/** Confere o dono antes de qualquer ação do painel. */
 async function comoDono(faz: () => Promise<Estado>): Promise<Estado> {
   await exigeDono();
-  try { const r = await faz(); revalidatePath("/painel", "layout"); return r; } catch (e) {
-    if (e instanceof Aviso || e instanceof ErroAsaas || e instanceof Recusa) return { erro: e.message };
-    if ((e as { code?: string }).code === "23505") return { erro: "Já existe outro com este endereço ou código." };
-    console.error("painel", e);
-    return { erro: "Não consegui salvar. Tente de novo." };
-  }
-}
-const t = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const id = (f: FormData, k = "id") => { const v = t(f, k); if (!ehUuid(v)) throw new Aviso("Não encontrei este item. Atualize a página."); return v; };
-const codigo = (v: string) => { const c = paraCodigo(v); if (!c) throw new Aviso("Use letras e números no endereço."); return c; };
-/** Só https, para o aviso e o segredo não viajarem abertos. No teste local, vale http para a própria máquina. */
-function endereco(v: string) {
-  if (!v) return "";
-  try { const u = new URL(v); if (u.protocol === "https:" || (u.protocol === "http:" && u.hostname === "localhost" && enderecoDoSite().startsWith("http://localhost"))) return u.toString(); } catch { /* cai no aviso */ }
-  throw new Aviso("O endereço precisa começar com https://");
-}
-function marca(f: FormData) {
-  const nome = t(f, "nome").slice(0, 60), cor = t(f, "cor"), logo = t(f, "logo");
-  if (!nome) throw new Aviso("Escreva o nome.");
-  if (cor && !/^#[0-9a-f]{6}$/.test(cor)) throw new Aviso("Escolha uma cor da lista.");
-  if (logo && (!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(logo) || logo.length > 400_000)) throw new Aviso("Não consegui usar essa logo. Tente outra imagem.");
-  return { nome, cor, logo };
+  return tenta("/painel", faz);
 }
 const chaveNova = () => `cp_${randomBytes(32).toString("base64url")}`;
 
@@ -79,15 +57,13 @@ export const ligarSistema = async (_: Estado, f: FormData) => comoDono(async () 
 });
 
 export const criarPlano = async (_: Estado, f: FormData) => comoDono(async () => {
-  const nome = t(f, "nome").slice(0, 60), valor = centavos(f.get("preco"));
+  const nome = t(f, "nome").slice(0, 60), valor = preco(f);
   if (!nome) throw new Aviso("Escreva o nome do plano.");
-  if (!(valor >= 500 && valor <= 5_000_000)) throw new Aviso("O preço vai de R$ 5,00 a R$ 50.000,00.");
   await pega(banco().from("planos").insert({ sistema_id: id(f), nome, codigo: codigo(nome), centavos: valor }));
   return { certo: "Plano criado." };
 });
 export const salvarPlano = async (_: Estado, f: FormData) => comoDono(async () => {
-  const valor = centavos(f.get("preco"));
-  if (!(valor >= 500 && valor <= 5_000_000)) throw new Aviso("O preço vai de R$ 5,00 a R$ 50.000,00.");
+  const valor = preco(f);
   await pega(banco().from("planos").update({ centavos: valor, ativo: f.get("ativo") === "on" }).eq("id", id(f)));
   return { certo: "Salvo. O preço novo vale para quem assinar a partir de agora." };
 });
@@ -98,9 +74,24 @@ export const salvarRevendedor = async (_: Estado, f: FormData) => comoDono(async
   if (!(v >= 0) || (tipo === "percentual" && v > 9000)) throw new Aviso(tipo === "percentual" ? "A comissão vai até 90%." : "Escreva o valor da comissão.");
   if (!(taxa >= 1 && taxa <= 90)) throw new Aviso("Sua taxa vai de 1 a 90%.");
   const dados = { nome, email: t(f, "email").slice(0, 200), carteira: await carteira(t(f, "carteira")), tipo, valor: tipo === "percentual" ? v / 100 : v, taxa, ativo: f.get("ativo") !== null || !f.get("id") };
-  const db = banco();
+  const db = banco(), chave = t(f, "conta_chave");
+  if (chave) {
+    if (!cofreLigado()) throw new Aviso("Falta configurar o COFRE_SEGREDO no servidor para guardar a chave com segurança.");
+    await confereChave(chave, dados.carteira);
+  }
+  if (f.get("id")) {
+    const antes = await pega<{ carteira: string }>(db.from("revendedores").select("carteira").eq("id", id(f)).single());
+    // Mudou a carteira: a chave antiga é de outra conta e não serve mais
+    if (chave || antes.carteira !== dados.carteira) Object.assign(dados, { conta_chave: chave ? guarda(chave, id(f)) : "" });
+  }
   await pega(f.get("id") ? db.from("revendedores").update(dados).eq("id", id(f)) : db.from("revendedores").insert({ ...dados, codigo: codigo(nome) }));
   return { certo: f.get("id") ? "Salvo. Vale para as próximas vendas." : "Revendedor cadastrado." };
+});
+export const salvarLimites = async (_: Estado, f: FormData) => comoDono(async () => {
+  const eu = id(f), linhas = [...f.entries()].filter(([k]) => k.startsWith("limite-")).map(([k, v]) => ({ revendedor_id: eu, sistema_id: k.slice(7), quantos: Number(v || 0) }));
+  if (linhas.some((x) => !Number.isInteger(x.quantos) || x.quantos < 0 || x.quantos > 1000)) throw new Aviso("Use de 0 a 1000 sistemas.");
+  await pega(banco().from("limites").upsert(linhas));
+  return { certo: "Salvo. O que ele já vende continua." };
 });
 export const convidarRevendedor = async (_: Estado, f: FormData) => comoDono(async () => {
   const r = await pega<{ id: string; nome: string; email: string }>(banco().from("revendedores").select("id, nome, email").eq("id", id(f)).single());

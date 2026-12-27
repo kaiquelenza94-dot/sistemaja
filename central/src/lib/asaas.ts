@@ -5,8 +5,8 @@ import { banco, pega } from "@/lib/banco";
 const API = process.env.ASAAS_API_URL || "https://api-sandbox.asaas.com/v3";
 export class ErroAsaas extends Error { constructor(m: string, public status = 0) { super(m); } }
 
-export async function asaas<T = Record<string, unknown>>(caminho: string, o: { metodo?: string; corpo?: unknown } = {}): Promise<T> {
-  const chave = process.env.ASAAS_API_KEY;
+export async function asaas<T = Record<string, unknown>>(caminho: string, o: { metodo?: string; corpo?: unknown; chave?: string } = {}): Promise<T> {
+  const chave = o.chave ?? process.env.ASAAS_API_KEY; // outra chave = a conta de um revendedor
   if (!chave) throw new ErroAsaas("O pagamento ainda não foi ligado.");
   const arquivo = o.corpo instanceof FormData;
   const r = await fetch(`${API}${caminho}`, {
@@ -22,13 +22,22 @@ export const asaasDeTeste = () => !API.startsWith("https://api.asaas.com");
 
 export type Cobranca = {
   id: string; status: string; value: number; netValue?: number | null; billingType?: string; dueDate: string; deleted?: boolean; subscription?: string | null;
-  clientPaymentDate?: string | null; paymentDate?: string | null; confirmedDate?: string | null; invoiceUrl?: string | null;
+  clientPaymentDate?: string | null; paymentDate?: string | null; confirmedDate?: string | null; creditDate?: string | null; estimatedCreditDate?: string | null; invoiceUrl?: string | null;
   split?: { fixedValue?: number | null; percentualValue?: number | null; status?: string }[] | null;
 };
 const PAGA = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS", "AWAITING_CHARGEBACK_REVERSAL"];
 const PERDIDA = ["REFUNDED", "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE"];
 const cent = (v: number) => Math.round(v * 100);
 
+/** Dia em que o dinheiro fica disponível. Vale o que o Asaas informa; sem isso, os prazos dele: Pix na hora, boleto em até 2 dias úteis, débito em 3 dias e cartão em 32. */
+function libera(c: Cobranca) {
+  const dita = c.creditDate ?? c.estimatedCreditDate, pago = c.confirmedDate ?? c.clientPaymentDate ?? c.paymentDate;
+  if (dita || !pago) return dita ?? null;
+  const d = new Date(`${pago.slice(0, 10)}T12:00:00Z`);
+  if (c.billingType === "BOLETO") for (let uteis = 0; uteis < 2;) { d.setUTCDate(d.getUTCDate() + 1); if (d.getUTCDay() % 6) uteis++; }
+  else d.setUTCDate(d.getUTCDate() + (c.billingType === "CREDIT_CARD" ? 32 : c.billingType === "DEBIT_CARD" ? 3 : 0));
+  return d.toISOString().slice(0, 10);
+}
 /** Grava a cobrança no banco, que refaz o prazo e põe na fila o aviso de liberar ou bloquear. */
 export async function gravaCobranca(c: Cobranca) {
   const liquido = cent(c.netValue ?? c.value);
@@ -38,7 +47,8 @@ export async function gravaCobranca(c: Cobranca) {
   return pega<boolean>(banco().rpc("grava_pagamento", {
     p_id: c.id, p_assinatura: c.subscription ?? null, p_estado: c.deleted || PERDIDA.includes(c.status) ? "perdida" : PAGA.includes(c.status) ? "paga" : "aberta",
     p_centavos: cent(c.value), p_liquido: liquido, p_comissao: comissao, p_forma: c.billingType ?? "", p_vence: c.dueDate,
-    p_pago_em: c.clientPaymentDate ?? c.paymentDate ?? c.confirmedDate ?? null, p_url: c.invoiceUrl ?? "",
+    p_pago_em: c.clientPaymentDate ?? c.paymentDate ?? c.confirmedDate ?? null, p_url: c.invoiceUrl ?? "", p_motivo: c.deleted ? "" : c.status === "REFUNDED" ? "reembolso" : PERDIDA.includes(c.status) ? "contestacao" : "",
+    p_creditado: c.status !== "CONFIRMED", p_libera: libera(c),
   }));
 }
 /** Busca no Asaas todas as cobranças de uma assinatura. Serve também quando um aviso se perdeu. */

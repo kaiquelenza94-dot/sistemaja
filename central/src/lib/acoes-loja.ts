@@ -4,7 +4,7 @@ import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import type { Estado } from "@/lib/acoes";
+import type { Estado } from "@/lib/formulario";
 import { confereAssinatura } from "@/lib/asaas";
 import { assinar, Recusa } from "@/lib/assinar";
 import { rodaDepois } from "@/lib/avisos";

@@ -2,7 +2,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
-import type { Estado } from "@/lib/acoes";
+import type { Estado } from "@/lib/formulario";
 import { banco, pega, type Revendedor } from "@/lib/banco";
 import { resumoDoConvite } from "@/lib/revenda";
 import { login } from "@/lib/sessao";

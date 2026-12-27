@@ -64,6 +64,8 @@ create table central.revendedores (
   -- Parte do dono quando ele vende os próprios sistemas, em % do valor líquido
   taxa numeric(5, 2) not null check (taxa between 1 and 90),
   ativo boolean not null default true,
+  -- Chave da conta Asaas dele, cifrada: mostra o saldo e pede o saque. Vazia = sem saque pelo painel
+  conta_chave text not null default '',
   -- Painel do revendedor: a conta dele e o convite em aberto (só o resumo do código)
   user_id uuid unique references auth.users(id) on delete set null,
   convite text unique,
@@ -73,6 +75,27 @@ create table central.revendedores (
 );
 -- Sistema que o revendedor criou e vende pelo preço dele. Vazio = plano do dono
 alter table central.planos add revendedor_id uuid references central.revendedores(id);
+-- A marca que o cliente do revendedor vê, e para onde ele volta depois de pagar
+alter table central.planos add cor text not null default '' check (cor = '' or cor ~ '^#[0-9a-f]{6}$'), add logo text not null default '', add volta_url text not null default '';
+
+-- Quantos sistemas cada revendedor pode ter à venda em cada plataforma, conforme o plano dele. Sem linha = nenhum
+create table central.limites (
+  revendedor_id uuid not null references central.revendedores(id) on delete cascade,
+  sistema_id uuid not null references central.sistemas(id) on delete cascade,
+  quantos integer not null check (quantos between 0 and 1000),
+  primary key (revendedor_id, sistema_id)
+);
+
+-- Saques pedidos pelo revendedor. O dinheiro sai da conta dele para o Pix dele; aqui fica só o pedido, para não repetir. O recusado é apagado
+create table central.saques (
+  id uuid primary key,
+  revendedor_id uuid not null references central.revendedores(id) on delete cascade,
+  centavos integer not null check (centavos >= 100),
+  estado text not null default 'enviando' check (estado in ('enviando', 'enviado')),
+  asaas_id text,
+  criado_em timestamptz not null default now()
+);
+create unique index um_saque_por_vez on central.saques (revendedor_id) where estado = 'enviando';
 
 create table central.assinaturas (
   id uuid primary key default gen_random_uuid(),
@@ -110,6 +133,11 @@ create table central.pagamentos (
   vence date not null,
   pago_em date,
   url text not null default '',
+  -- Por que foi perdida: reembolso, contestacao ou dispensada; vazio = cobrança apagada
+  motivo text not null default '',
+  -- Pago não é o mesmo que disponível: o cartão leva cerca de um mês para virar saldo
+  creditado boolean not null default true,
+  libera_em date,
   lembrado boolean not null default false,
   atualizado_em timestamptz not null default now()
 );
@@ -161,7 +189,7 @@ begin
     at time zone 'America/Sao_Paulo' into a.pago_ate
     from (select (max(p.vence) + interval '1 month')::date as fim from central.pagamentos p where p.assinatura_id = p_id and p.estado = 'paga') u;
   -- Pagou uma cobrança mais nova: as vencidas antes dela ficam dispensadas (foram meses sem acesso)
-  update central.pagamentos p set estado = 'perdida' where p.assinatura_id = p_id and p.estado = 'aberta' and p.vence < central.hoje()
+  update central.pagamentos p set estado = 'perdida', motivo = 'dispensada' where p.assinatura_id = p_id and p.estado = 'aberta' and p.vence < central.hoje()
     and p.vence < (select max(x.vence) from central.pagamentos x where x.assinatura_id = p_id and x.estado = 'paga');
   novo := central.em_dia(a);
   update central.assinaturas set pago_ate = a.pago_ate, liberado = novo where id = p_id;
@@ -185,15 +213,15 @@ end $$;
 
 -- Grava uma cobrança do Asaas. Falso = não é da central (a mesma conta pode ter outras cobranças).
 create function central.grava_pagamento(p_id text, p_assinatura text, p_estado text, p_centavos integer, p_liquido integer, p_comissao integer,
-  p_forma text, p_vence date, p_pago_em date, p_url text) returns boolean language plpgsql set search_path = '' as $$
+  p_forma text, p_vence date, p_pago_em date, p_url text, p_motivo text default '', p_creditado boolean default true, p_libera date default null) returns boolean language plpgsql set search_path = '' as $$
 declare dona uuid;
 begin
   select coalesce((select id from central.assinaturas where asaas_assinatura = p_assinatura), (select assinatura_id from central.pagamentos where id = p_id)) into dona;
   if dona is null then return false; end if;
-  insert into central.pagamentos(id, assinatura_id, estado, centavos, liquido, comissao, forma, vence, pago_em, url)
-    values (p_id, dona, p_estado, p_centavos, p_liquido, p_comissao, p_forma, p_vence, p_pago_em, p_url)
+  insert into central.pagamentos(id, assinatura_id, estado, centavos, liquido, comissao, forma, vence, pago_em, url, motivo, creditado, libera_em)
+    values (p_id, dona, p_estado, p_centavos, p_liquido, p_comissao, p_forma, p_vence, p_pago_em, p_url, p_motivo, p_creditado, p_libera)
     on conflict (id) do update set estado = excluded.estado, centavos = excluded.centavos, liquido = excluded.liquido, comissao = excluded.comissao,
-      forma = excluded.forma, vence = excluded.vence, pago_em = excluded.pago_em, url = excluded.url, atualizado_em = now();
+      forma = excluded.forma, vence = excluded.vence, pago_em = excluded.pago_em, url = excluded.url, motivo = excluded.motivo, creditado = excluded.creditado, libera_em = excluded.libera_em, atualizado_em = now();
   perform central.confere_acesso(dona);
   return true;
 end $$;
@@ -234,12 +262,43 @@ create function central.pega_avisos(p_max integer default 20) returns table (id 
 create function central.fecha_aviso(p_id uuid, p_ok boolean, p_erro text) returns void language sql set search_path = '' as $$
   update central.avisos set erro = left(p_erro, 200), entregue_em = case when p_ok then now() end, proxima = case when not p_ok then proxima end where id = p_id $$;
 
+-- Vagas do revendedor. Conta o que está à venda e o que saiu de venda mas ainda tem cliente usando
+create function central.vagas(p_rev uuid) returns table (sistema_id uuid, nome text, quantos integer, usados integer) language sql stable set search_path = '' as $$
+  select s.id, s.nome, m.quantos, (select count(*)::integer from central.planos l where l.revendedor_id = p_rev and l.sistema_id = s.id
+      and (l.ativo or exists (select 1 from central.assinaturas a where a.plano_id = l.id and a.liberado and not a.cancelada)))
+    from central.limites m join central.sistemas s on s.id = m.sistema_id where m.revendedor_id = p_rev and s.ativo order by s.nome $$;
+
+-- O revendedor cadastra ou muda um produto dele. A linha do limite fica presa para dois pedidos juntos não passarem da conta
+create function central.produto_do_revendedor(p_rev uuid, p_id uuid, p_sistema uuid, p_codigo text, p_nome text, p_centavos integer, p_cor text, p_logo text, p_volta text, p_ativo boolean) returns void language plpgsql set search_path = '' as $$
+declare antes central.planos; v record;
+begin
+  if p_id is not null then
+    select * into antes from central.planos where id = p_id and revendedor_id = p_rev for update;
+    if not found then raise exception 'Não encontrei este produto. Atualize a página.' using errcode = 'P0001'; end if;
+    p_sistema := antes.sistema_id;
+  end if;
+  if p_ativo and not coalesce(antes.ativo, false) then
+    perform 1 from central.limites where revendedor_id = p_rev and sistema_id = p_sistema for update;
+    select * into v from central.vagas(p_rev) x where x.sistema_id = p_sistema;
+    if not found then raise exception 'Você não tem um plano ativo nesta plataforma.' using errcode = 'P0001'; end if;
+    -- Fora de venda mas com cliente usando, ele já ocupa a própria vaga
+    if (v.usados - case when p_id is not null and exists (select 1 from central.assinaturas a where a.plano_id = p_id and a.liberado and not a.cancelada) then 1 else 0 end) >= v.quantos then
+      raise exception 'Você já usou todos os sistemas do seu plano (%).', v.quantos using errcode = 'P0001';
+    end if;
+  end if;
+  if p_id is null then
+    insert into central.planos(sistema_id, revendedor_id, codigo, nome, centavos, cor, logo, volta_url, ativo) values (p_sistema, p_rev, p_codigo, p_nome, p_centavos, p_cor, p_logo, p_volta, p_ativo);
+  else
+    update central.planos set nome = p_nome, centavos = p_centavos, cor = p_cor, logo = p_logo, volta_url = p_volta, ativo = p_ativo where id = p_id;
+  end if;
+end $$;
+
 -- Números do painel e dos relatórios, de p_de até p_ate. Vazio = todos.
 -- "minhas" = venda do dono; "revenda" = venda de revendedor. Em cada uma: vendido - tarifa do Asaas - parte do revendedor = fica com o dono.
-create function central.relatorio(p_de date, p_ate date, p_tipo text default null, p_sistema uuid default null, p_revendedor uuid default null) returns jsonb language sql stable set search_path = '' as $$
+create function central.relatorio(p_de date, p_ate date, p_tipo text default null, p_sistema uuid default null, p_revendedor uuid default null, p_produto uuid default null) returns jsonb language sql stable set search_path = '' as $$
   with asn as (select a.*, case when a.revendedor_id is null then 'minhas' else 'revenda' end as tipo,
         exists (select 1 from central.pagamentos p where p.assinatura_id = a.id and p.estado = 'aberta' and p.vence < central.hoje()) as atrasada
-      from central.assinaturas a where (p_sistema is null or a.sistema_id = p_sistema) and (p_revendedor is null or a.revendedor_id = p_revendedor)
+      from central.assinaturas a where (p_sistema is null or a.sistema_id = p_sistema) and (p_revendedor is null or a.revendedor_id = p_revendedor) and (p_produto is null or a.plano_id = p_produto)
         and (p_tipo is null or p_tipo = case when a.revendedor_id is null then 'minhas' else 'revenda' end)),
   pg as (select p.*, a.sistema_id, a.plano_id, a.revendedor_id, a.tipo, p.centavos - p.liquido as tarifa, p.liquido - p.comissao as fica
       from central.pagamentos p join asn a on a.id = p.assinatura_id where p.estado = 'paga' and p.pago_em between p_de and p_ate),
@@ -247,16 +306,22 @@ create function central.relatorio(p_de date, p_ate date, p_tipo text default nul
       from (values ('minhas'), ('revenda')) t(tipo) left join pg on pg.tipo = t.tipo group by t.tipo)
   select (select jsonb_object_agg(tipo, v) from somas) || jsonb_build_object(
     'dias', (select jsonb_agg(coalesce(x.total, 0) order by d) from generate_series(p_de, p_ate, interval '1 day') d left join (select pago_em, sum(centavos) as total from pg group by pago_em) x on x.pago_em = d::date),
-    'meses', (select coalesce(jsonb_agg(x order by x.mes), '[]') from (select to_char(pago_em, 'YYYY-MM') as mes, count(*) as vendas, sum(centavos) as vendido, sum(fica) as fica from pg group by 1) x),
+    'dias_parte', (select jsonb_agg(coalesce(x.total, 0) order by d) from generate_series(p_de, p_ate, interval '1 day') d left join (select pago_em, sum(comissao) as total from pg group by pago_em) x on x.pago_em = d::date),
+    'meses', (select coalesce(jsonb_agg(x order by x.mes), '[]') from (select to_char(pago_em, 'YYYY-MM') as mes, count(*) as vendas, sum(centavos) as vendido, sum(comissao) as parte, sum(fica) as fica from pg group by 1) x),
     'sistemas', (select coalesce(jsonb_agg(x order by x.vendido desc, x.nome), '[]') from (
       select s.id, s.nome, coalesce(sum(pg.centavos), 0) as vendido, coalesce(sum(pg.fica), 0) as fica, count(pg.id) as vendas
       from central.sistemas s left join pg on pg.sistema_id = s.id where p_sistema is null or s.id = p_sistema group by s.id) x),
     'produtos', (select coalesce(jsonb_agg(x order by x.vendido desc, x.nome), '[]') from (
-      select l.id, l.nome, s.nome as sistema, r.nome as revendedor, count(*) as vendas, sum(pg.centavos) as vendido, sum(pg.fica) as fica
+      select l.id, l.nome, s.nome as sistema, r.nome as revendedor, count(*) as vendas, sum(pg.centavos) as vendido, sum(pg.comissao) as parte, sum(pg.fica) as fica
       from pg join central.planos l on l.id = pg.plano_id join central.sistemas s on s.id = l.sistema_id left join central.revendedores r on r.id = l.revendedor_id group by l.id, s.id, r.id) x),
     'revendedores', (select coalesce(jsonb_agg(x order by x.vendido desc), '[]') from (
       select r.id, r.nome, count(*) as vendas, sum(pg.centavos) as vendido, sum(pg.comissao) as parte, sum(pg.fica) as fica from pg join central.revendedores r on r.id = pg.revendedor_id group by r.id) x),
     'formas', (select coalesce(jsonb_agg(x order by x.vendido desc), '[]') from (select forma, count(*) as vendas, sum(centavos) as vendido, sum(tarifa) as tarifa from pg group by forma) x),
+    'reembolsos', (select count(*) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.motivo = 'reembolso' and p.pago_em between p_de and p_ate),
+    'contestacoes', (select count(*) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.motivo = 'contestacao' and p.pago_em between p_de and p_ate),
+    -- Das cobranças que venciam no período (até hoje), quantas foram pagas
+    'geradas', (select jsonb_build_object('todas', count(*), 'pagas', count(*) filter (where p.estado = 'paga' or p.motivo in ('reembolso', 'contestacao'))) from central.pagamentos p join asn on asn.id = p.assinatura_id
+      where p.vence between p_de and least(p_ate, central.hoje()) and (p.estado <> 'perdida' or p.motivo <> '')),
     'novos', (select count(*) from asn where pago_ate is not null and (criado_em at time zone 'America/Sao_Paulo')::date between p_de and p_ate),
     'cancelados', (select count(*) from asn where pago_ate is not null and (cancelada_em at time zone 'America/Sao_Paulo')::date between p_de and p_ate),
     -- Daqui para baixo é a situação de hoje, sem olhar o período
@@ -265,6 +330,12 @@ create function central.relatorio(p_de date, p_ate date, p_tipo text default nul
     'mensal', (select coalesce(sum(centavos), 0) from asn where liberado and not cancelada),
     'a_receber', (select coalesce(sum(p.centavos), 0) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.estado = 'aberta' and asn.pago_ate is not null and p.vence between central.hoje() and central.hoje() + 30),
     'atrasado', (select coalesce(sum(p.centavos), 0) from central.pagamentos p join asn on asn.id = p.assinatura_id where p.estado = 'aberta' and asn.pago_ate is not null and p.vence < central.hoje())) $$;
+
+-- O que o revendedor já vendeu e ainda não virou saldo, pelo dia em que libera
+create function central.pendente(p_rev uuid) returns jsonb language sql stable set search_path = '' as $$
+  with l as (select p.libera_em as dia, p.forma, count(*) as vendas, sum(p.comissao) as valor from central.pagamentos p join central.assinaturas a on a.id = p.assinatura_id
+    where a.revendedor_id = p_rev and p.estado = 'paga' and not p.creditado and p.comissao > 0 group by 1, 2)
+  select jsonb_build_object('total', coalesce(sum(valor), 0), 'dias', coalesce(jsonb_agg(l order by dia, forma), '[]')) from l $$;
 
 -- Ninguém além do servidor
 do $$ declare t text; begin
