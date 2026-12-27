@@ -15,7 +15,7 @@ const DUVIDAS = [
   ["O que está na mensalidade?", "A sua plataforma com nome, cor e logo, a página de vendas, a área para cuidar dos clientes e os tutoriais."],
   ["Meu cliente fica sabendo da StartIA?", "A página de vendas e o chat mostram só a sua marca."],
   ["Quem paga o uso das IAs?", "Você escolhe. Com a IA incluída, o uso dos seus clientes desconta do saldo que você coloca, e o painel mostra o gasto de cada um. Com a IA à parte, cada cliente coloca o próprio saldo."],
-  ["Como recebo dos meus clientes?", "Eles pagam pela sua página, por Pix, cartão ou boleto. A sua parte vai direto para a sua conta do Asaas, que é gratuita. Quem não paga perde o acesso, e volta sozinho quando pagar."],
+  ["Como recebo dos meus clientes?", "Eles pagam pela sua página, por Pix, cartão ou boleto. A sua parte vai direto para a sua conta de recebimento, que você cria aqui dentro. Quem não paga perde o acesso, e volta sozinho quando pagar."],
   ["O que acontece se eu parar de pagar?", "A sua plataforma e o acesso dos seus clientes ficam pausados. Nada é apagado: quando a mensalidade é paga, tudo volta."],
 ];
 

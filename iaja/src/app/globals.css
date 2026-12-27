@@ -45,7 +45,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;colo
 .scroll{overflow-x:auto}
 .bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--brand),var(--bd))}
 label.f{display:grid;gap:6px;font-size:14px;color:#cbd5e1}
-input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],input[type=tel],input[type=url],select,textarea{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:color-mix(in srgb,var(--brand) 9%,#0f1113);font-size:16px}
+input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],input[type=tel],input[type=url],input[type=date],select,textarea{width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:color-mix(in srgb,var(--brand) 9%,#0f1113);font-size:16px}
 .cores{display:flex;gap:10px;flex-wrap:wrap}.cores button{width:44px;height:44px;border-radius:50%;border:3px solid transparent;background:var(--k)}.cores button[aria-pressed=true]{border-color:#fff}
 .dois{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
 .sw{flex:none;width:46px;height:28px;border-radius:99px;border:0;background:#334155;position:relative}.sw::after{content:"";position:absolute;left:4px;top:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.sw[aria-checked=true]{background:var(--brand)}.sw[aria-checked=true]::after{left:22px}
@@ -188,3 +188,4 @@ input[type=file]{min-height:44px;font-size:14px}input[type=file]::file-selector-
 .erro,.certo{overflow-wrap:anywhere}
 .conta-tela.larga .card{width:min(100%,560px)}
 .shell.marca{background:radial-gradient(900px 420px at 88% -8%,color-mix(in srgb,var(--brand) 26%,transparent),transparent 70%),var(--bg)}
+.par{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}input[type=date]{color-scheme:dark}select option{background:#111315;color:#fff}

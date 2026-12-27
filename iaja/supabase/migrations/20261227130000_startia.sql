@@ -26,7 +26,8 @@ create table startia.brands (
   status text not null default 'active' check (status in ('pending', 'active', 'blocked')),
   max_clients integer not null default 50 check (max_clients between 1 and 100000),
   whatsapp text not null default '' check (whatsapp ~ '^([0-9]{10,15})?$'),
-  -- Carteira do Asaas de quem revende: é para lá que vai a parte dele em cada venda
+  -- Conta de recebimento de quem revende (subconta da conta principal no Asaas) e a carteira dela, para onde vai a parte dele em cada venda. Só o servidor grava.
+  asaas_account text not null default '',
   wallet_id text not null default '' check (wallet_id ~ '^([0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$'),
   -- Quem paga o uso das IAs: included = quem revende, pelo saldo dele; client = o próprio cliente final
   ai_mode text not null default 'included' check (ai_mode in ('included', 'client')),
@@ -319,7 +320,7 @@ create function startia.my_home() returns jsonb language sql stable security def
       'has_customer', exists (select 1 from startia.platform_subs s where s.user_id = p.id and s.asaas_customer is not null),
       'topups', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'state', t.state, 'value_cents', t.value_cents, 'url', t.url, 'created_at', t.created_at) order by t.created_at desc), '[]')
         from (select * from startia.topups where user_id = p.id and member_id is null order by created_at desc limit 20) t)),
-    'brand', (select to_jsonb(b) - 'owner_id' || jsonb_build_object('active_clients', (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)),
+    'brand', (select to_jsonb(b) - 'owner_id' - 'asaas_account' - 'wallet_id' || jsonb_build_object('receives', b.wallet_id <> '', 'active_clients', (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)),
         'sales_cents', (select coalesce(sum(x.share_cents), 0) from startia.member_payments x join startia.members m on m.id = x.member_id where m.brand_id = b.id and x.state = 'paid' and x.paid_on >= startia.month_day()),
         'spent_micros', (select coalesce(sum(case g.payer when 'house' then g.cost_micros when 'reseller' then g.billed_micros else 0 end), 0) from startia.usage g join startia.members m on m.id = g.member_id where m.brand_id = b.id and g.created_at >= startia.month_start()))
       from startia.brands b where b.owner_id = p.id))
@@ -340,7 +341,7 @@ begin
   update startia.brands set
     name = coalesce(trim(p->>'name'), name), tagline = coalesce(trim(p->>'tagline'), tagline), color = coalesce(lower(p->>'color'), color),
     logo = coalesce(p->>'logo', logo), price_cents = coalesce((p->>'price_cents')::int, price_cents),
-    whatsapp = coalesce(p->>'whatsapp', whatsapp), ai_mode = coalesce(p->>'ai_mode', ai_mode), wallet_id = coalesce(lower(trim(p->>'wallet_id')), wallet_id),
+    whatsapp = coalesce(p->>'whatsapp', whatsapp), ai_mode = coalesce(p->>'ai_mode', ai_mode),
     off = case when p ? 'off' then array(select jsonb_array_elements_text(p->'off')) else off end
   where owner_id = (select auth.uid());
   if not found then raise exception 'sem marca'; end if;
@@ -387,7 +388,7 @@ begin
     'fee_cents', (select coalesce(sum(x.value_cents - x.share_cents), 0) from startia.member_payments x where x.state = 'paid' and x.paid_on >= startia.month_day()),
     'subs', (select coalesce(jsonb_agg(x order by x.created_at desc), '[]') from (
       select p.id, p.name, u.email, p.is_owner, s.created_at, startia.sub_ok(p.id) as ok, s.paid_until, coalesce(s.blocked, false) as blocked, s.asaas_subscription is not null as linked,
-        b.name as brand, b.slug, b.max_clients, b.wallet_id,
+        b.name as brand, b.slug, b.max_clients, b.wallet_id <> '' as receives,
         (select count(*) from startia.members m where m.brand_id = b.id and m.user_id <> b.owner_id and startia.member_ok(m)) as clients,
         startia.wallet_free(p.id) as free_micros, u2.cost_micros, u2.billed_micros
       from startia.profiles p join auth.users u on u.id = p.id left join startia.platform_subs s on s.user_id = p.id left join startia.brands b on b.owner_id = p.id
@@ -450,6 +451,13 @@ create function startia.conversation_messages(p_conversation uuid) returns jsonb
 
 create function startia.delete_conversation(p_conversation uuid) returns void language sql security definer set search_path = '' as $$
   delete from startia.conversations c using startia.members m where c.id = p_conversation and m.id = c.member_id and m.user_id = (select auth.uid()) $$;
+
+-- Só o servidor chama, com a conta que acabou de criar. Não troca uma conta que já existe.
+create function startia.brand_account(p_user uuid, p_account text, p_wallet text) returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update startia.brands set asaas_account = p_account, wallet_id = lower(p_wallet) where owner_id = p_user and wallet_id = '';
+  return found;
+end $$;
 
 /* ---------- mensalidade do cliente final: só o servidor chama ---------- */
 -- Refaz o prazo. Pagou, entra na hora; venceu sem pagar, para no dia seguinte. Quem foi bloqueado continua bloqueado.
@@ -608,6 +616,6 @@ grant execute on function startia.my_home(), startia.start_sub(), startia.create
   startia.conversation_messages(uuid), startia.delete_conversation(uuid) to authenticated;
 grant execute on function startia.sub_link(uuid, text, text), startia.sub_payment(text, text, text, integer, date, date, text), startia.sub_end(text), startia.sub_info(uuid), startia.platform_price(),
   startia.ai_margin(), startia.topup_new(uuid, uuid, text, text, integer, text), startia.topup_payment(text, text, integer, date), startia.topups_open(uuid, uuid),
-  startia.member_info(uuid, text), startia.member_link(uuid, text, text, integer), startia.member_payment(text, text, text, integer, date, date, text), startia.member_sub_end(text), startia.closed_subs() to service_role;
+  startia.member_info(uuid, text), startia.member_link(uuid, text, text, integer), startia.member_payment(text, text, text, integer, date, date, text), startia.member_sub_end(text), startia.closed_subs(), startia.brand_account(uuid, text, text) to service_role;
 grant execute on function startia.public_brand(text), startia.ai_begin(uuid, text, uuid, text, text, integer, bigint, boolean, integer), startia.ai_job(uuid, jsonb), startia.ai_get_job(uuid, uuid),
   startia.ai_finish(uuid, integer, bigint, text, jsonb), startia.ai_fail(uuid) to service_role;

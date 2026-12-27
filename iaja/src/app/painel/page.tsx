@@ -30,5 +30,5 @@ export default async function PaginaPainel() {
   if (!marca) return <CriarMarca dono={dono} site={enderecoDoSite()} />;
   const [{ data: clientes }, { data: margem }] = await Promise.all([supabase.rpc("brand_members"), createAdminClient().rpc("ai_margin")]);
   return <Painel marca={marca} clientes={(clientes ?? []) as Cliente[]} ias={iasPublicas()} link={`${enderecoDoSite()}/m/${marca.slug}`} dono={dono} nome={casa.name} sub={sub} preco={casa.price_cents} ligado={ligado}
-    taxa={casa.client_fee_pct} carteira={casa.wallet as Carteira} precos={precosDeUso(dono ? 0 : margem ?? 0)} />;
+    email={user.email ?? ""} taxa={casa.client_fee_pct} carteira={casa.wallet as Carteira} precos={precosDeUso(dono ? 0 : margem ?? 0)} />;
 }

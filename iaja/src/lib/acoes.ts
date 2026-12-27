@@ -165,7 +165,7 @@ export async function conferirSaldo(): Promise<Estado> {
 }
 
 /* ---------- quem revende ---------- */
-type DadosMarca = { name?: string; tagline?: string; color?: string; logo?: string; price_cents?: number; off?: string[]; whatsapp?: string; wallet_id?: string; ai_mode?: "included" | "client" };
+type DadosMarca = { name?: string; tagline?: string; color?: string; logo?: string; price_cents?: number; off?: string[]; whatsapp?: string; ai_mode?: "included" | "client" };
 
 /** Um toque e a plataforma está no ar: loja, chat e área de clientes já saem com o nome da pessoa. */
 export async function criarMarca(p: { name: string; color: string; logo: string; price_cents: number }): Promise<Estado> {
@@ -180,7 +180,6 @@ export async function criarMarca(p: { name: string; color: string; logo: string;
 
 export async function salvarMarca(p: DadosMarca): Promise<Estado> {
   if (p.whatsapp) { const n = p.whatsapp.replace(/\D/g, ""); if (n.length < 10 || n.length > 13) return { erro: "Escreva o WhatsApp com DDD." }; p = { ...p, whatsapp: n.length <= 11 ? `55${n}` : n }; }
-  if (p.wallet_id && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(p.wallet_id.trim())) return { erro: "Confira a carteira do Asaas: são 36 letras e números, com 4 traços." };
   const { error } = await (await createClient()).rpc("save_brand", { p });
   if (error) return { erro: error.message === "assinatura" ? "Sua mensalidade não está em dia." : "Não consegui salvar. O nome precisa ter de 2 a 28 letras e o preço, de R$ 29 a R$ 999." };
   revalidatePath("/painel");
@@ -195,6 +194,37 @@ export async function mudarCliente(id: string, acao: "release" | "block" | "unbl
   if (assinatura) try { await cancelaNoAsaas(assinatura); await encerra(assinatura); }
   catch (e) { console.error("bloqueio", e); return { erro: "Cliente bloqueado, mas não consegui cancelar a cobrança dele. Toque em Bloquear de novo." }; }
   return {};
+}
+
+/** Abre a conta de recebimento de quem revende: uma subconta da conta principal no Asaas. A parte dele em cada venda cai nela.
+ *  Quando a central de pagamentos própria existir, é só esta função que passa a chamar por ela. */
+export async function criarContaDeRecebimento(_: Estado, f: FormData): Promise<Estado> {
+  const { supabase, user } = await quem();
+  const t = (k: string) => String(f.get(k) || "").trim(), n = (k: string) => t(k).replace(/\D/g, ""), doc = n("cpf"), empresa = doc.length === 14, renda = Number(t("renda").replace(",", "."));
+  if (!asaasLigado()) return { erro: "O pagamento pelo site ainda não foi ligado." };
+  if (doc.length !== 11 && !empresa) return { erro: "Digite um CPF ou CNPJ válido." };
+  if (!empresa && !/^\d{4}-\d{2}-\d{2}$/.test(t("nascimento"))) return { erro: "Escreva a data de nascimento." };
+  if (empresa && !["MEI", "LIMITED", "INDIVIDUAL", "ASSOCIATION"].includes(t("tipo"))) return { erro: "Escolha o tipo da empresa." };
+  if (n("celular").length !== 11) return { erro: "Escreva o celular com DDD." };
+  if (n("cep").length !== 8) return { erro: "O CEP tem 8 números." };
+  if (!(renda > 0) || !t("nome") || !t("rua") || !t("numero") || !t("bairro") || !t("email")) return { erro: "Preencha todos os campos." };
+  try {
+    const { data: casa, error } = await supabase.rpc("my_home");
+    if (error) throw new Error(error.message);
+    if (!casa?.sub.ok || !casa.brand) return { erro: "Sua mensalidade não está em dia." };
+    if (casa.brand.receives) return { erro: "Você já tem uma conta de recebimento." };
+    const c = await asaas<{ id: string; walletId: string }>("/accounts", { corpo: {
+      name: t("nome"), email: t("email"), cpfCnpj: doc, ...(empresa ? { companyType: t("tipo") } : { birthDate: t("nascimento") }), mobilePhone: n("celular"), incomeValue: renda,
+      address: t("rua"), addressNumber: t("numero"), province: t("bairro"), postalCode: n("cep"),
+    } });
+    // A chave da subconta também vem na resposta. Não guardamos: a conta principal pode criar outra quando precisar.
+    const grava = () => createAdminClient().rpc("brand_account", { p_user: user.id, p_account: c.id, p_wallet: c.walletId });
+    let r = await grava();
+    if (r.error) r = await grava();
+    if (r.error || !r.data) { console.error("subconta criada e não gravada", c.id); throw new Error(r.error?.message ?? "já tinha conta"); }
+  } catch (e) { return falhaDoPagamento(e); }
+  revalidatePath("/painel");
+  return { certo: "Conta criada." };
 }
 
 /* ---------- cliente final ---------- */

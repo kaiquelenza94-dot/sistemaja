@@ -12,7 +12,7 @@ dono (StartIA) > quem revende (paga R$ 129,90 por mês e tem a plataforma com no
 
 ## Dinheiro
 - **Mensalidade de quem revende**: R$ 129,90, inteira da StartIA.
-- **Venda ao cliente final**: 88% vão direto para a carteira do Asaas de quem revende (split de valor fixo) e 12% ficam com a StartIA, que paga dali a taxa do Asaas. Em R$ 97: R$ 85,36 e R$ 11,64.
+- **Venda ao cliente final**: 88% vão direto para a conta de recebimento de quem revende, que é subconta da nossa (split de valor fixo) e 12% ficam com a StartIA, que paga dali a taxa do Asaas. Em R$ 97: R$ 85,36 e R$ 11,64.
 - **Uso das IAs**: custo real mais 20%, sempre pago antes. Quem revende escolhe em Minha marca:
   IA incluída (padrão), que sai do saldo dele, ou IA à parte, que sai do saldo que o próprio cliente coloca.
   Preço e escolha valem para quem assina dali em diante; quem já assina continua com o combinado.
@@ -40,8 +40,9 @@ dono (StartIA) > quem revende (paga R$ 129,90 por mês e tem a plataforma com no
    As outras variáveis estão em `.env.example`. Sem a chave, as IAs daquele fornecedor não aparecem para ninguém. Dá para começar com uma só.
 4. **Limite de gasto**: em cada conta, usar saldo pré-pago ou teto mensal, sem recarga automática.
 5. **Asaas**: criar `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN`, começar pelo sandbox e, em `/dono`, tocar em Ligar os avisos de pagamento.
-   A divisão das vendas vem desligada em conta nova: ligar no Asaas em Integrações > Segurança. A carteira de quem revende é de uma conta de fora, e a documentação diz que ela precisa estar na lista de carteiras autorizadas: conferir com o suporte do Asaas como incluir (as carteiras aparecem em `/dono`).
-   Não usamos subcontas: só CNPJ pode criar, e no período de avaliação são até 10, com R$ 2.000 cada.
+   A divisão das vendas vem desligada em conta nova: ligar no Asaas em Integrações > Segurança. Quem revende abre a conta de recebimento em Minha marca: é uma subconta da nossa conta (`criarContaDeRecebimento` em `src/lib/acoes.ts`), e a parte dele vai para a carteira dela.
+   A conta principal precisa ser CNPJ. No período de avaliação do Asaas são até 10 subcontas, R$ 2.000 em cobranças por subconta e 60 dias, até aprovarem.
+   Hoje é a subconta comum: o titular recebe e-mail do Asaas, cria a senha e saca por lá. Para ele fazer tudo na central de pagamentos própria, o Asaas precisa habilitar o modelo BaaS, com a marca e os textos dele nas telas.
 6. **Dono**: criar a conta no site, abrir `/painel` e rodar uma vez no banco:
    `update startia.profiles set is_owner = true where id = (select id from auth.users where email = 'SEU EMAIL');`
 7. Publicar de novo depois de mudar uma chave.

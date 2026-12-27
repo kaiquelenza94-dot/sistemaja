@@ -10,24 +10,25 @@ import type { IaPublica } from "@/lib/ia/catalogo";
 import { mudarCliente, sair, salvarMarca, type Estado } from "@/lib/acoes";
 import { brl, corDaMarca, custoEmReais, data, reais, type MarcaPublica } from "@/lib/marca";
 import { PARA_CLIENTE, PARA_REVENDER } from "@/lib/tutoriais";
+import { ContaRecebimento } from "./ContaRecebimento";
 import { Mensalidade, type Sub } from "./Mensalidade";
 import { Saldo, saldoBaixo, type Carteira } from "./Saldo";
 
-export type MinhaMarca = Omit<MarcaPublica, "open" | "sells"> & { status: "active" | "blocked" | "pending"; max_clients: number; active_clients: number; wallet_id: string; sales_cents: number; spent_micros: number };
+export type MinhaMarca = Omit<MarcaPublica, "open" | "sells"> & { status: "active" | "blocked" | "pending"; max_clients: number; active_clients: number; receives: boolean; sales_cents: number; spent_micros: number };
 export type Cliente = { id: string; name: string; email: string; status: string; paid_until: string | null; credits: number; spent_micros: number; mode: "included" | "client"; ok: boolean; you: boolean };
 const MENU = { inicio: ["Início", "casa", "Início"], marca: ["Minha marca", "pincel", "Marca"], ias: ["IAs disponíveis", "chip", "IAs"], clientes: ["Clientes", "gente", "Clientes"], saldo: ["Saldo das IAs", "sobe", "Saldo"], tutoriais: ["Tutoriais", "livro", "Ajuda"], mensalidade: ["Minha mensalidade", "din", "Plano"] } as const;
 type Aba = keyof typeof MENU;
 const ABAS = Object.keys(MENU) as Aba[];
 
-export function Painel({ marca, clientes, ias, link, dono, nome, sub, preco, ligado, carteira, precos, taxa }: { marca: MinhaMarca; clientes: Cliente[]; ias: IaPublica[]; link: string; dono: boolean; nome: string; sub: Sub; preco: number; ligado: boolean; carteira: Carteira; precos: Record<string, number>; taxa: number }) {
+export function Painel({ marca, clientes, ias, link, dono, nome, sub, preco, ligado, carteira, precos, taxa, email }: { marca: MinhaMarca; clientes: Cliente[]; ias: IaPublica[]; link: string; dono: boolean; nome: string; sub: Sub; preco: number; ligado: boolean; carteira: Carteira; precos: Record<string, number>; taxa: number; email: string }) {
   const [aba, setAba] = useState<Aba>("inicio");
   const [copiou, setCopiou] = useState(false);
   const copiar = async () => { await navigator.clipboard.writeText(link); setCopiou(true); setTimeout(() => setCopiou(false), 2000); };
   const botao = <button className="btn" onClick={copiar}><Ic n="copia" />{copiou ? "Link copiado" : "Copiar link de venda"}</button>;
   const cab = <><Logo nome={marca.name} logo={marca.logo} /><div><b>{marca.name}</b><small>Área de quem revende</small></div></>;
-  const entra = marca.sales_cents, recebe = dono || !!marca.wallet_id, esperando = clientes.filter((c) => !c.you && c.status === "pending").length;
+  const entra = marca.sales_cents, recebe = dono || marca.receives, esperando = clientes.filter((c) => !c.you && c.status === "pending").length;
   const mensal = dono ? 0 : preco, baixo = !dono && saldoBaixo(carteira), clientesDeFato = clientes.some((c) => !c.you && c.paid_until);
-  const passos: [string, boolean, Aba][] = [["Plataforma criada", true, "marca"], ["Colocar a sua logo", !!marca.logo, "marca"], ["Ligar o recebimento das vendas", recebe, "marca"], ...(dono ? [] : [["Colocar saldo para as IAs", carteira.topups.some((t) => t.state === "paid"), "saldo"] as [string, boolean, Aba]]), ["Fazer a primeira venda", clientesDeFato, "clientes"]];
+  const passos: [string, boolean, Aba][] = [["Plataforma criada", true, "marca"], ["Colocar a sua logo", !!marca.logo, "marca"], ["Criar a conta de recebimento", recebe, "marca"], ...(dono ? [] : [["Colocar saldo para as IAs", carteira.topups.some((t) => t.state === "paid"), "saldo"] as [string, boolean, Aba]]), ["Fazer a primeira venda", clientesDeFato, "clientes"]];
   return (
     <div className="shell marca" style={corDaMarca(marca.color)}>
       <aside className="lado"><div className="cab row">{cab}</div><h6>Meu negócio</h6>
@@ -50,7 +51,7 @@ export function Painel({ marca, clientes, ias, link, dono, nome, sub, preco, lig
             <Cartao i="sobe" c="#34d399" t="Sobra para você" v={brl(entra - mensal - marca.spent_micros / 1e4)} h={dono ? "antes de impostos e taxas" : `já sem a mensalidade de ${brl(preco)}`} />
           </div>
           <div className="card"><h3>Para começar a vender</h3><ul className="passos">{passos.map(([t, feito, a]) => <li key={t} className={feito ? "ok" : ""}><i aria-hidden="true">{feito ? "✓" : ""}</i>{t}{!feito && <button className="lk" onClick={() => setAba(a)}>Fazer agora</button>}</li>)}</ul></div></>}
-        {aba === "marca" && <EditarMarca marca={marca} dono={dono} taxa={taxa} />}
+        {aba === "marca" && <EditarMarca marca={marca} dono={dono} taxa={taxa} email={email} ligado={ligado} />}
         {aba === "ias" && <EscolherIas marca={marca} ias={ias} precos={precos} />}
         {aba === "saldo" && <><h1>Saldo das IAs</h1>{dono ? <div className="card" style={{ maxWidth: 560 }}><p>Nas suas vendas diretas não há saldo: o uso vai para as suas contas das IAs. Neste mês foram {reais(marca.spent_micros)}.</p></div> : <Saldo carteira={carteira} gasto={marca.spent_micros} ligado={ligado} />}</>}
         {aba === "clientes" && <><div className="row sp"><h1>Clientes</h1>{botao}</div><Clientes clientes={clientes} dono={dono} /></>}
@@ -64,8 +65,8 @@ export function Painel({ marca, clientes, ias, link, dono, nome, sub, preco, lig
 
 const Cartao = ({ t, v, h, i, c }: { t: string; v: string; h: string; i: NomeIcone; c: string }) => <div className="card kpi" style={{ "--c": c } as React.CSSProperties}><div className="row"><Tom n={i} c={c} /><div><p className="mut">{t}</p><p className="num">{v}</p></div></div><small>{h}</small></div>;
 
-function EditarMarca({ marca, dono, taxa }: { marca: MinhaMarca; dono: boolean; taxa: number }) {
-  const [f, setF] = useState({ name: marca.name, tagline: marca.tagline, color: marca.color, logo: marca.logo, preco: String(marca.price_cents / 100), whatsapp: marca.whatsapp.replace(/^55(?=\d{10,11}$)/, ""), wallet_id: marca.wallet_id, ai_mode: marca.ai_mode });
+function EditarMarca({ marca, dono, taxa, email, ligado }: { marca: MinhaMarca; dono: boolean; taxa: number; email: string; ligado: boolean }) {
+  const [f, setF] = useState({ name: marca.name, tagline: marca.tagline, color: marca.color, logo: marca.logo, preco: String(marca.price_cents / 100), whatsapp: marca.whatsapp.replace(/^55(?=\d{10,11}$)/, ""), ai_mode: marca.ai_mode });
   const [r, setR] = useState<Estado>({});
   const [indo, vai] = useTransition();
   const muda = (p: Partial<typeof f>) => { setF((x) => ({ ...x, ...p })); setR({}); };
@@ -78,9 +79,7 @@ function EditarMarca({ marca, dono, taxa }: { marca: MinhaMarca; dono: boolean; 
       <h3>Como você recebe</h3>
       <label className="f">Preço por mês que você cobra (R$)<input type="number" min={29} max={999} step="0.01" required value={f.preco} onChange={(e) => muda({ preco: e.target.value })} /></label>
       {dono ? <p className="mut">Nas suas vendas diretas o valor inteiro cai na sua conta do Asaas.</p> : <>
-        <p className="mut">De cada mensalidade paga, {100 - taxa}% são seus: <b>{brl(Math.round(Number(f.preco) * (100 - taxa)))}</b>. Os outros {taxa}% já incluem a taxa do pagamento.</p>
-        <label className="f">Sua carteira do Asaas (Wallet ID)<input type="text" maxLength={36} placeholder="00000000-0000-0000-0000-000000000000" value={f.wallet_id} onChange={(e) => muda({ wallet_id: e.target.value })} /></label>
-        <small>É para lá que o dinheiro das vendas vai, direto. O passo a passo está em Tutoriais.</small></>}
+        <p className="mut">De cada mensalidade paga, {100 - taxa}% são seus: <b>{brl(Math.round(Number(f.preco) * (100 - taxa)))}</b>. Os outros {taxa}% já incluem a taxa do pagamento.</p></>}
       <h3>Quem paga o uso das IAs</h3>
       {([["included", "IA incluída", "O cliente paga só a mensalidade e já usa. É mais fácil de vender."], ["client", "IA à parte", "O cliente paga a mensalidade e coloca o próprio saldo para usar."]] as const).map(([v, t, d]) => <label key={v} className="row" style={{ flexWrap: "nowrap", alignItems: "flex-start", cursor: "pointer" }}>
         <input type="radio" name="ai_mode" checked={f.ai_mode === v} onChange={() => muda({ ai_mode: v })} style={{ width: 20, height: 20, flex: "none", marginTop: 3 }} /><span><b>{t}</b><br /><small>{d}</small></span></label>)}
@@ -90,7 +89,7 @@ function EditarMarca({ marca, dono, taxa }: { marca: MinhaMarca; dono: boolean; 
       <button className="btn" disabled={indo}>{indo ? "Salvando" : "Salvar"}</button>
       {r.erro && <p className="erro" role="alert">{r.erro}</p>}{r.certo && <p className="certo" role="status">{r.certo}</p>}
     </form>
-    <div className="fica"><Previa nome={f.name} frase={f.tagline} cor={f.color} logo={f.logo} preco={Number(f.preco)} /><Link className="btn sec" href={`/m/${marca.slug}`}>Ver minha página</Link></div>
+    <div className="fica" style={dono ? undefined : { position: "static", alignContent: "start" }}><Previa nome={f.name} frase={f.tagline} cor={f.color} logo={f.logo} preco={Number(f.preco)} /><Link className="btn sec" href={`/m/${marca.slug}`}>Ver minha página</Link>{!dono && <ContaRecebimento pronta={marca.receives} ligado={ligado} email={email} />}</div>
   </div></>;
 }
 
