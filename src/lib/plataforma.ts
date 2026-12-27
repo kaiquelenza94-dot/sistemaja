@@ -14,7 +14,7 @@ export const NICHE_SHOW: Record<string, NicheShow> = {
   salao: { color: "#f472b6", icon: "heart", who: "Salão, estética, manicure, cílios e sobrancelha", points: ["Ficha de anamnese com alertas", "Fotos de antes e depois", "Sessões, pacotes e retornos"] },
   petshop: { color: "#fb923c", icon: "gift", who: "Pet shops e banho e tosa", points: ["Agenda de banho e tosa", "Planos mensais para pets", "Lembrete de retorno e fidelidade"] },
   personal: { color: "#4ade80", icon: "dumbbell", who: "Estúdios, personal trainers e aulas em grupo", points: ["Matrículas e mensalidades", "Aplicativo do aluno com treino", "Avaliação física e check-in"] },
-  musculacao: { color: "#ff9a5c", icon: "dumbbell", who: "Personal online, consultorias e quem treina na academia", points: ["Cada série com carga e repetição", "Cronômetro de descanso", "Recordes e evolução por exercício"] },
+  musculacao: { color: "#ff9a5c", icon: "dumbbell", who: "App para vender a quem quer treinar sozinho", points: ["Monta a semana pelo objetivo e pelos dias", "Boneco 3D ensina cada exercício", "Cargas, recordes e evolução"] },
   restaurante: { color: "#f87171", icon: "bag", who: "Restaurante, pizzaria, lanchonete, açaí e doceria", points: ["Cardápio digital e pedido pelo link", "PDV, mesas e painel da cozinha", "Entregas próprias e estoque"] },
   clinica: { color: "#45bcd3", icon: "stetho", who: "Clínicas, dentistas, psicólogos, fisio e nutrição", points: ["Agenda por profissional e sala", "Prontuário com acesso restrito", "Receitas, convênios e recibos"] },
   imobiliaria: { color: "#7c98ff", icon: "home", who: "Imobiliárias e corretores autônomos", points: ["Site com busca de imóveis", "Leads, funil e visitas", "Contratos, aluguéis e comissões"] },

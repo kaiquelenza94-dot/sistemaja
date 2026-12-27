@@ -7,7 +7,6 @@ import ClinicTeam from "@/components/clinica/Team";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
-import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodTeam from "@/components/food/FoodTeam";
@@ -37,7 +36,7 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
     <div className="space-y-6">
       <div className="card space-y-3">
         <h2 className="font-bold">Equipe</h2>
-        <p className="text-sm text-slate-500">{isStudio(s.niche_slug) ? isGym(s.niche_slug) ? "Cada professor tem os próprios alunos e horários marcados." : "Cada professor tem os próprios alunos, aulas e horários individuais." : "Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos."}</p>
+        <p className="text-sm text-slate-500">{isStudio(s.niche_slug) ? "Cada professor tem os próprios alunos, aulas e horários individuais." : "Cada profissional tem sua própria agenda. Os clientes podem escolher com quem querem ser atendidos."}</p>
         {pros?.map((p) => (
           <div key={p.id} className="flex flex-wrap items-center gap-2">
             <form action={saveProfessional} className="flex flex-1 gap-2">
@@ -52,7 +51,7 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
               <span className="text-sm text-slate-500">%</span>
               <button className="btn-outline">Comissão</button>
             </form>
-            {isStudio(s.niche_slug) && !isGym(s.niche_slug) && <form action={saveClassPay} className="flex items-center gap-1">
+            {isStudio(s.niche_slug) && <form action={saveClassPay} className="flex items-center gap-1">
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={`${base}/admin/equipe`} />
               <span className="text-sm text-slate-500">R$</span>
               <input name="class_pay" defaultValue={((p.class_pay_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input w-24" aria-label="Valor por aula dada" />
@@ -74,7 +73,7 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
       <div className="card space-y-3">
         <h2 className="font-bold">App do {isStudio(s.niche_slug) ? "professor" : "profissional"}</h2>
         <p className="text-sm text-slate-500">
-          {isStudio(s.niche_slug) ? isGym(s.niche_slug) ? "Cada professor pode ter o próprio acesso pelo celular: vê os alunos, monta fichas, acompanha as cargas e os ganhos." : "Cada professor pode ter o próprio acesso pelo celular: vê as aulas e os alunos dele, monta treinos e acompanha os ganhos." : "Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão."}{" "}
+          {isStudio(s.niche_slug) ? "Cada professor pode ter o próprio acesso pelo celular: vê as aulas e os alunos dele, monta treinos e acompanha os ganhos." : "Cada profissional pode ter o próprio acesso pelo celular: vê só a agenda dele, fecha os atendimentos e acompanha a comissão."}{" "}
           Peça para ele criar uma conta no seu site e depois escolha a conta dele aqui. O endereço do app é <b className="brand-text">{base || ""}/pro</b>.
         </p>
         {pros?.filter((p) => p.active).map((p) => (

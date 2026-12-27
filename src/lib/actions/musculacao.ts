@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { getUser } from "@/lib/supabase/server";
-import { done, friendly, opt, str } from "@/lib/form";
+import { MEASURES } from "@/lib/estudio";
+import { dec, done, friendly, opt, str } from "@/lib/form";
 import type { FormState } from "@/lib/actions/estudio";
+import { buildPlan, goalOf, isGoal, isLevel, parseDays, planNotes } from "@/lib/plano";
 
 export type FinishInput = {
   id: string; workoutId: string; minutes: number; effort: number; notes: string;
@@ -33,23 +35,51 @@ export async function saveMyWorkout(_: FormState, form: FormData): Promise<FormS
   let items: unknown = [];
   try { items = JSON.parse(str(form, "items")); } catch { return { error: "Confira os exercícios." }; }
   const list = (Array.isArray(items) ? items : []).filter((i) => i && typeof i.name === "string" && i.name.trim());
-  if (!str(form, "name")) return { error: "Dê um nome à ficha (ex.: Treino A)." };
+  if (!str(form, "name")) return { error: "Dê um nome ao treino (ex.: Treino extra)." };
   if (!list.length) return { error: "Adicione pelo menos um exercício." };
   const { error } = await supabase.rpc("save_my_workout", { p_system: str(form, "system_id"), p_id: opt(form, "id"), p_name: str(form, "name"), p_goal: opt(form, "goal"), p_notes: opt(form, "notes", 1000), p_items: list });
   if (error) return { error: friendly(error.message) };
-  done(form, null, "Ficha salva. Bom treino!");
+  done(form, null, "Treino salvo. Bora!");
 }
 
-export async function takeWorkout(form: FormData) {
+/** Monta a semana de treino pelo objetivo, dias e experiência. O treino sai sempre daqui, nunca do navegador. */
+export async function createPlan(_: FormState, form: FormData): Promise<FormState> {
   const { supabase } = await getUser();
-  const { error } = await supabase.rpc("take_workout", { p_workout: str(form, "id") });
-  done(form, error, "Ficha adicionada aos seus treinos.");
+  const goal = str(form, "goal"), level = str(form, "level"), days = parseDays(str(form, "days"));
+  if (!isGoal(goal) || !isLevel(level)) return { error: "Escolha o seu objetivo e a sua experiência." };
+  if (days.length < 2 || days.length > 6) return { error: "Escolha de 2 a 6 dias." };
+  const { error } = await supabase.rpc("save_plan", { p_system: str(form, "system_id"), p_goal: goal, p_level: level, p_notes: planNotes(goal, level),
+    p_days: buildPlan(goal, level, days).map((d) => ({ weekday: d.weekday, name: d.name, goal: goalOf(goal).label, items: d.items })) });
+  if (error) return { error: friendly(error.message) };
+  done(form, null, "Seu treino da semana está pronto!");
+}
+
+/** Peso e medidas anotados pela própria pessoa. */
+export async function saveMyMeasure(form: FormData) {
+  const { supabase } = await getUser();
+  const h = dec(form, "height_cm");
+  const { error } = await supabase.rpc("save_my_measure", { p_system: str(form, "system_id"), p_weight: dec(form, "weight_kg"), p_height: h && h < 3 ? Math.round(h * 100) : h, // 1,70 vira 170
+    p_measures: Object.fromEntries(MEASURES.flatMap(([k]) => { const v = dec(form, `m_${k}`); return v ? [[k, v]] : []; })) });
+  done(form, error, "Medidas guardadas.");
+}
+
+export async function dropMyMeasure(form: FormData) {
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("drop_my_measure", { p_id: str(form, "id") });
+  done(form, error, "Medida apagada.");
+}
+
+/** A própria pessoa assina um plano à venda. */
+export async function joinPlan(form: FormData) {
+  const { supabase } = await getUser();
+  const { error } = await supabase.rpc("join_plan", { p_system: str(form, "system_id"), p_plan: str(form, "plan_id") });
+  done(form, error, "Assinatura criada. Agora é só pagar a primeira mensalidade.");
 }
 
 export async function dropMyWorkout(form: FormData) {
   const { supabase } = await getUser();
   const { error } = await supabase.rpc("drop_my_workout", { p_id: str(form, "id") });
-  done(form, error, "Ficha apagada. O histórico de cargas continua guardado.");
+  done(form, error, "Treino apagado. O histórico de cargas continua guardado.");
 }
 
 export async function deleteSession(form: FormData) {
@@ -58,18 +88,10 @@ export async function deleteSession(form: FormData) {
   done(form, error, "Treino apagado do histórico.");
 }
 
-/** Dono: libera ou esconde um modelo para o aluno pegar sozinho. */
-export async function shareWorkout(form: FormData) {
-  const { supabase } = await getUser();
-  const on = str(form, "on") === "1";
-  const { error } = await supabase.from("workouts").update({ shared: on }).eq("id", str(form, "id")).eq("system_id", str(form, "system_id")).is("student_id", null);
-  done(form, error, on ? "Ficha liberada: os alunos já podem pegar no app." : "Ficha escondida dos alunos.");
-}
-
-/** Dono: treinar só com a matrícula em dia, ou aberto para quem criar conta. */
+/** Dono: aberto para quem criar conta, ou 7 dias grátis e depois só quem assina. */
 export async function saveTrainingRule(form: FormData) {
   const { supabase } = await getUser();
   const open = str(form, "open_training") === "1";
   const { error } = await supabase.from("studio_settings").update({ open_training: open }).eq("system_id", str(form, "system_id"));
-  done(form, error, open ? "Qualquer aluno com conta pode treinar pelo app." : "Agora só treina pelo app quem está com a matrícula em dia.");
+  done(form, error, open ? "Qualquer pessoa com conta pode treinar pelo app." : "Agora são 7 dias grátis e depois só treina quem assina.");
 }

@@ -33,7 +33,7 @@ export const loadStudents = (supabase: SupabaseClient, systemId: string) =>
 export type Notice = { studentId: string; name: string; phone: string | null; kind: string; ref: string; title: string; detail: string; message: string; sent: boolean };
 export const NOTICE_KINDS: [string, string][] = [
   ["vence", "Mensalidade vencendo"], ["atraso", "Mensalidade atrasada"], ["contrato", "Contrato acabando"], ["aula", "Aula de amanhã"],
-  ["ausente", "Aluno sumido"], ["avaliacao", "Hora da avaliação"], ["aniversario", "Aniversário"],
+  ["ausente", "Parou de treinar"], ["avaliacao", "Hora da avaliação"], ["aniversario", "Aniversário"],
 ];
 
 /** Quem precisa de um recado hoje, com a mensagem pronta. Já enviados voltam marcados. */
@@ -89,7 +89,7 @@ export async function loadNotices(supabase: SupabaseClient, system: { id: string
     if (away >= 10) add(e.student_id, "ausente", c ?? e.starts_on, `Sem treinar há ${away >= 60 ? "60+" : away} dias`, c ? `${gym ? "Último treino" : "Último check-in"} ${br(c)}` : gym ? "Nenhum treino registrado" : "Nenhum check-in ainda",
       (n) => `Oi, ${n}! Sentimos sua falta na ${system.name} 😊 Está tudo bem? Quer ajuda para encaixar o treino na sua semana?`);
     const a = lastA.get(e.student_id), since = a ? diffDays(today, a) : started;
-    if ((!gym || a) && since >= cfg.assessment_days || (!gym && !a && started >= 7)) add(e.student_id, "avaliacao", a ?? "primeira", a ? "Hora de refazer a avaliação" : "Ainda sem avaliação física", a ? `Última em ${br(a)}` : `Aluno desde ${br(e.starts_on)}`,
+    if (!gym && (since >= cfg.assessment_days || (!a && started >= 7))) add(e.student_id, "avaliacao", a ?? "primeira", a ? "Hora de refazer a avaliação" : "Ainda sem avaliação física", a ? `Última em ${br(a)}` : `Aluno desde ${br(e.starts_on)}`,
       (n) => `Oi, ${n}! ${a ? "Está na hora de refazer sua avaliação física para ver sua evolução" : "Vamos marcar sua primeira avaliação física"} na ${system.name}. Qual o melhor dia para você?`);
   }
   for (const s of students) if (s.birthday && s.birthday.slice(5) === today.slice(5)) add(s.id, "aniversario", today.slice(0, 4), "Aniversário hoje 🎉", s.birthday.slice(8) + "/" + s.birthday.slice(5, 7),

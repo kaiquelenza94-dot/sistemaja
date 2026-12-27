@@ -4,6 +4,7 @@ import { allRows } from "@/lib/estudio-dados";
 import { addDays } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import type { LastTime, Session, SetRow } from "@/lib/musculacao";
+import type { Goal, Level } from "@/lib/plano";
 
 /** Treinos registrados de um aluno, com todas as séries (até 1 ano). */
 export async function loadTraining(supabase: SupabaseClient, studentId: string, days = 365) {
@@ -27,3 +28,8 @@ export function lastTimes(sessions: Session[], sets: SetRow[]): Record<string, L
   }
   return out;
 }
+
+export type Plan = { goal: Goal; level: Level; days: number[]; created_at: string };
+/** O que a pessoa respondeu quando o app montou a semana (null para quem ainda não montou). */
+export const loadPlan = async (supabase: SupabaseClient, studentId: string) =>
+  (await supabase.from("training_plans").select("goal, level, days, created_at").eq("student_id", studentId).maybeSingle()).data as Plan | null;

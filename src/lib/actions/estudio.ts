@@ -30,14 +30,14 @@ export async function saveStudent(form: FormData) {
     health_notes: opt(form, "health_notes", 1000), notes: opt(form, "notes", 2000), professional_id: opt(form, "professional_id"),
     active: form.get("active") !== "off",
   };
-  if (!row.name) done(form, { message: "Digite o nome do aluno." });
+  if (!row.name) done(form, { message: "Digite o nome." });
   if (id) {
     const { error } = await supabase.from("students").update(row).eq("id", id).eq("system_id", systemId);
     done(form, error, "Cadastro salvo.");
   }
   const { data, error } = await supabase.from("students").insert(row).select("id").single();
   if (data) form.set("back", `${str(form, "list")}/${data.id}?aba=matricula`);
-  done(form, error, "Aluno cadastrado. Agora faça a matrícula.");
+  done(form, error, "Cadastro salvo. Agora escolha o plano.");
 }
 
 /* ---------- Matrículas e mensalidades ---------- */
@@ -49,7 +49,7 @@ export async function enroll(form: FormData) {
     p_due_day: int(form, "due_day", 1, 28, 0) || null, p_price: str(form, "price") ? parseMoney(form.get("price")) : null,
     p_auto_renew: form.get("auto_renew") === "on",
   });
-  done(form, error, "Matrícula feita e mensalidades geradas.");
+  done(form, error, "Plano ativado e mensalidades geradas.");
 }
 
 export async function renew(form: FormData) {
@@ -63,7 +63,7 @@ export async function renew(form: FormData) {
 export async function cancelEnrollment(form: FormData) {
   const { supabase } = await staff(form, true);
   const { error } = await supabase.rpc("cancel_enrollment", { p_enrollment: str(form, "id"), p_reason: str(form, "reason") });
-  done(form, error, "Matrícula cancelada. As mensalidades futuras foram canceladas.");
+  done(form, error, "Plano cancelado. As mensalidades futuras foram canceladas.");
 }
 
 export async function toggleAutoRenew(form: FormData) {
@@ -315,7 +315,7 @@ export async function payMyTuition(_: FormState, form: FormData): Promise<FormSt
     db.from("system_members").select("asaas_customer_id").eq("system_id", c.system_id).eq("user_id", user.id).maybeSingle(),
     db.from("studio_settings").select("late_fee_pct, interest_month_pct").eq("system_id", c.system_id).maybeSingle(),
   ]);
-  if (!sys?.payments_enabled || !secret?.asaas_api_key) return { error: "O estúdio ainda não ativou o pagamento online. Combine pelo WhatsApp." };
+  if (!sys?.payments_enabled || !secret?.asaas_api_key) return { error: "O pagamento online ainda não está ativo. Combine pelo WhatsApp." };
   let url: string | null = null;
   try {
     const r = await createOnePayment({

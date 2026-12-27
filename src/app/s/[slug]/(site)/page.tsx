@@ -15,7 +15,9 @@ import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodHome from "@/components/food/FoodHome";
 import { currentStudent } from "@/lib/aluno";
+import Flash from "@/components/estudio/Flash";
 import NoStudent from "@/components/estudio/NoStudent";
+import GymLanding from "@/components/musculacao/GymLanding";
 import GymHome from "@/components/musculacao/GymHome";
 import StudentHome from "@/components/estudio/StudentHome";
 import Schedule from "@/components/estudio/Schedule";
@@ -40,7 +42,11 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   const studio = isStudio(s.niche_slug);
   if (studio && user) {
     const { me } = await currentStudent(slug, "/");
-    return me ? <div className="space-y-5"><PromoStrip systemId={s.id} base={base} to="/mensalidades" />{isGym(s.niche_slug) ? <GymHome supabase={supabase} system={s} base={base} me={me} /> : <StudentHome supabase={supabase} system={s} base={base} me={me} />}</div> : <NoStudent />;
+    return me ? <div className="space-y-5"><PromoStrip systemId={s.id} base={base} to="/mensalidades" /><Flash sp={await searchParams} />{isGym(s.niche_slug) ? <GymHome supabase={supabase} system={s} base={base} me={me} /> : <StudentHome supabase={supabase} system={s} base={base} me={me} />}</div> : <NoStudent gym={isGym(s.niche_slug)} />;
+  }
+  if (isGym(s.niche_slug)) {
+    const { data: rule } = await supabase.rpc("training_rule", { p_system: s.id });
+    return <div className="space-y-6"><PromoStrip systemId={s.id} base={base} to="/cadastro" /><GymLanding s={s} base={base} plans={(plans ?? []).filter((p) => p.kind !== "pacote")} trial={rule === false} /></div>;
   }
   if (!user) {
     const [{ data: pros }, { data: hours }, { data: reviews }, { data: stats }] = await Promise.all([
@@ -51,10 +57,10 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
     ]);
     return (
       <div className="space-y-6">
-      <PromoStrip systemId={s.id} base={base} to={isGym(s.niche_slug) ? "/cadastro" : studio ? "/experimental" : undefined} />
+      <PromoStrip systemId={s.id} base={base} to={studio ? "/experimental" : undefined} />
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
         reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()}
-        studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} />, gym: isGym(s.niche_slug) } : undefined} />
+        studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} /> } : undefined} />
       </div>
     );
   }

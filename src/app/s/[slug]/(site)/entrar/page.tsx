@@ -19,7 +19,7 @@ export default async function TenantLogin({ params, searchParams }: PageProps<"/
   if (user) redirect(next);
   return (
     <main className="flex justify-center p-6">
-      <AuthForm next={next} title={s.name} subtitle={isFood(s.niche_slug) ? "Entre ou crie sua conta para juntar selos e repetir pedidos." : isGym(s.niche_slug) ? "Entre ou crie sua conta para treinar e registrar suas cargas." : isStudio(s.niche_slug) ? "Entre ou crie sua conta de aluno." : isRealty(s.niche_slug) || isLaw(s.niche_slug) ? "Entre ou crie sua conta de cliente." : isClinic(s.niche_slug) ? "Entre ou crie sua conta de paciente." : "Entre ou crie sua conta para agendar."} startOnSignup={sp.cadastro === "1"} forgotHref={`${base}/esqueci-senha`} />
+      <AuthForm next={next} title={s.name} subtitle={isFood(s.niche_slug) ? "Entre ou crie sua conta para juntar selos e repetir pedidos." : isGym(s.niche_slug) ? "Crie sua conta e o app monta o seu treino da semana." : isStudio(s.niche_slug) ? "Entre ou crie sua conta de aluno." : isRealty(s.niche_slug) || isLaw(s.niche_slug) ? "Entre ou crie sua conta de cliente." : isClinic(s.niche_slug) ? "Entre ou crie sua conta de paciente." : "Entre ou crie sua conta para agendar."} startOnSignup={sp.cadastro === "1"} forgotHref={`${base}/esqueci-senha`} />
     </main>
   );
 }

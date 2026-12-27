@@ -1,22 +1,28 @@
--- Treino de musculação (nicho "musculacao"): o aluno monta ou recebe a ficha, registra carga e repetições
--- de cada série e acompanha a evolução. Usa as mesmas tabelas de alunos, treinos e mensalidades do nicho "personal",
+-- Treino de musculação (nicho "musculacao"): aplicativo para quem quer treinar sozinho. A pessoa diz o objetivo e os
+-- dias da semana, o app monta o treino dividido nesses dias, ensina cada exercício e registra as cargas.
+-- Quem revende cuida das assinaturas. Usa as mesmas tabelas de pessoas, treinos e mensalidades do nicho "personal",
 -- então o registro de cargas vale para os dois.
 
--- ===== 1) Fichas: grupo muscular, fichas prontas liberadas e fichas montadas pelo aluno =====
+-- ===== 1) Treinos: grupo muscular, dia da semana e treinos da própria pessoa =====
 alter table public.workout_exercises add column if not exists muscle text;
-alter table public.workouts add column if not exists shared boolean not null default false;      -- modelo que o aluno pode pegar sozinho
-alter table public.workouts add column if not exists by_student boolean not null default false;  -- montada pelo próprio aluno
--- Quando desligado, só treina pelo app quem está com a matrícula em dia.
+alter table public.workouts add column if not exists by_student boolean not null default false;  -- montado pela própria pessoa ou pelo app
+alter table public.workouts add column if not exists weekday smallint check (weekday between 0 and 6);  -- 0 = domingo; vazio = treino avulso
+-- Ligado: todos com conta treinam. Desligado: 7 dias grátis e depois só quem está com a assinatura em dia.
 alter table public.studio_settings add column if not exists open_training boolean not null default true;
 
-create or replace function public.is_student_of(p_system uuid) returns boolean
-language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.students where system_id = p_system and user_id = auth.uid() and active)
-$$;
-create policy "treinos: modelos liberados" on public.workouts for select to authenticated
-  using (student_id is null and shared and active and public.is_student_of(system_id));
-create policy "exercícios: modelos liberados" on public.workout_exercises for select to authenticated
-  using (exists (select 1 from public.workouts w where w.id = workout_id and w.student_id is null and w.shared and w.active and public.is_student_of(w.system_id)));
+-- O que a pessoa respondeu para o app montar a semana dela.
+create table if not exists public.training_plans (
+  student_id uuid primary key references public.students(id) on delete cascade,
+  system_id uuid not null references public.systems(id) on delete cascade,
+  goal text not null check (goal in ('emagrecer','massa','ambos')),
+  level text not null check (level in ('comecando','treino')),
+  days smallint[] not null check (cardinality(days) between 2 and 6),
+  created_at timestamptz not null default now()
+);
+create index if not exists training_plans_system_idx on public.training_plans (system_id);
+alter table public.training_plans enable row level security;
+create policy "plano de treino: equipe" on public.training_plans for select to authenticated using (public.is_system_admin(system_id));
+create policy "plano de treino: própria pessoa" on public.training_plans for select to authenticated using (public.is_my_student(student_id));
 
 -- ===== 2) Treinos registrados, série por série =====
 create table if not exists public.workout_sessions (
@@ -67,7 +73,7 @@ revoke execute on function public.drop_session_log() from public, anon, authenti
 drop trigger if exists workout_sessions_drop_log on public.workout_sessions;
 create trigger workout_sessions_drop_log after delete on public.workout_sessions for each row execute function public.drop_session_log();
 
--- Pode treinar pelo app? Com a regra ligada, segue a matrícula e as mensalidades.
+-- Pode treinar pelo app? Aberto para todos, ou 7 dias grátis e depois segue a assinatura e as mensalidades.
 create or replace function public.can_train(p_student uuid) returns table (ok boolean, reason text)
 language plpgsql stable security definer set search_path = '' as $$
 declare st public.students;
@@ -78,8 +84,17 @@ begin
   if not st.active then return query select false, 'Cadastro inativo'; return; end if;
   if coalesce((select open_training from public.studio_settings where system_id = st.system_id), true) then
     return query select true, null::text; return; end if;
+  if st.created_at > now() - interval '7 days' and not exists (select 1 from public.enrollments where student_id = st.id) then
+    return query select true, null::text; return; end if;
   return query select a.ok, a.reason from public.student_access(p_student) a;
 end $$;
+
+-- A página de venda diz "7 dias grátis" só quando essa é a regra. Aberta a visitantes, devolve apenas o sim ou não.
+create or replace function public.training_rule(p_system uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select c.open_training from public.studio_settings c join public.systems s on s.id = c.system_id where s.id = p_system and s.niche_slug = 'musculacao' and s.active), true)
+$$;
+grant execute on function public.training_rule(uuid) to anon, authenticated;
 
 -- Fim do treino: grava a sessão e as séries de uma vez. O celular guarda tudo até aqui, então sinal ruim não perde treino.
 create or replace function public.finish_workout(p_id uuid, p_workout uuid, p_minutes int, p_effort int, p_notes text, p_sets jsonb)
@@ -151,47 +166,72 @@ begin
   return nid;
 end $$;
 
--- O aluno monta a própria ficha. As que o professor montou ele não altera.
+-- A pessoa monta ou ajusta um treino. Os que um professor montou (nicho personal) ela não altera.
 create or replace function public.save_my_workout(p_system uuid, p_id uuid, p_name text, p_goal text, p_notes text, p_items jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare st uuid; wid uuid := p_id;
 begin
   select id into st from public.students where system_id = p_system and user_id = auth.uid() and active;
   if st is null or not exists (select 1 from public.systems where id = p_system and niche_slug = 'musculacao' and active) then raise exception 'Sem permissão'; end if;
-  if coalesce(trim(p_name), '') = '' then raise exception 'Dê um nome à ficha'; end if;
+  if coalesce(trim(p_name), '') = '' then raise exception 'Dê um nome ao treino'; end if;
   if jsonb_array_length(coalesce(p_items, '[]')) not between 1 and 40 then raise exception 'Coloque de 1 a 40 exercícios'; end if;
   if wid is null then
-    if (select count(*) from public.workouts where student_id = st and by_student) >= 30 then raise exception 'Você já tem 30 fichas. Apague uma para criar outra.'; end if;
+    if (select count(*) from public.workouts where student_id = st and by_student) >= 30 then raise exception 'Você já tem 30 treinos. Apague um para criar outro.'; end if;
     insert into public.workouts (system_id, student_id, name, goal, notes, by_student)
     values (p_system, st, left(trim(p_name), 60), left(p_goal, 80), left(p_notes, 1000), true) returning id into wid;
   else
     update public.workouts set name = left(trim(p_name), 60), goal = left(p_goal, 80), notes = left(p_notes, 1000) where id = wid and student_id = st and by_student;
-    if not found then raise exception 'Essa ficha é do seu professor. Peça a ele para mudar.'; end if;
+    if not found then raise exception 'Treino não encontrado'; end if;
     delete from public.workout_exercises where workout_id = wid;
   end if;
   perform public.put_exercises(wid, p_items);
   return wid;
 end $$;
 
-create or replace function public.take_workout(p_workout uuid) returns uuid
-language plpgsql security definer set search_path = '' as $$
-declare w public.workouts; st uuid; nid uuid;
+-- Guarda a semana montada pelo app. Refazer troca os treinos da semana; os avulsos e o histórico de cargas ficam.
+create or replace function public.save_plan(p_system uuid, p_goal text, p_level text, p_notes text, p_days jsonb)
+returns void language plpgsql security definer set search_path = '' as $$
+declare st uuid; d jsonb; wid uuid; n int := case when jsonb_typeof(p_days) = 'array' then jsonb_array_length(p_days) else 0 end;
 begin
-  select * into w from public.workouts where id = p_workout and student_id is null and shared and active;
-  select id into st from public.students where system_id = w.system_id and user_id = auth.uid() and active;
-  if w.id is null or st is null then raise exception 'Ficha não encontrada'; end if;
-  if (select count(*) from public.workouts where student_id = st and by_student) >= 30 then raise exception 'Você já tem 30 fichas. Apague uma para pegar outra.'; end if;
-  insert into public.workouts (system_id, student_id, name, goal, notes, by_student) values (w.system_id, st, w.name, w.goal, w.notes, true) returning id into nid;
-  insert into public.workout_exercises (workout_id, position, name, muscle, sets, reps, load, rest, notes, video_url)
-  select nid, position, name, muscle, sets, reps, load, rest, notes, video_url from public.workout_exercises where workout_id = w.id;
-  return nid;
+  select id into st from public.students where system_id = p_system and user_id = auth.uid() and active for update;
+  if st is null or not exists (select 1 from public.systems where id = p_system and niche_slug = 'musculacao' and active) then raise exception 'Sem permissão'; end if;
+  if n not between 2 and 6 or (select count(distinct x->>'weekday') from jsonb_array_elements(p_days) x) <> n then raise exception 'Escolha de 2 a 6 dias diferentes'; end if;
+  if exists (select 1 from jsonb_array_elements(p_days) x where jsonb_typeof(x->'items') is distinct from 'array' or jsonb_array_length(x->'items') not between 1 and 20) then raise exception 'Confira os exercícios'; end if;
+  insert into public.training_plans (student_id, system_id, goal, level, days)
+  values (st, p_system, p_goal, p_level, (select array_agg((x->>'weekday')::smallint order by o) from jsonb_array_elements(p_days) with ordinality q(x, o)))
+  on conflict (student_id) do update set goal = excluded.goal, level = excluded.level, days = excluded.days, created_at = now();
+  delete from public.workouts where student_id = st and by_student and weekday is not null;
+  for d in select * from jsonb_array_elements(p_days) loop
+    insert into public.workouts (system_id, student_id, name, goal, notes, by_student, weekday)
+    values (p_system, st, left(d->>'name', 60), left(d->>'goal', 80), left(p_notes, 1000), true, (d->>'weekday')::smallint) returning id into wid;
+    perform public.put_exercises(wid, d->'items');
+  end loop;
+  update public.students set goal = case p_goal when 'emagrecer' then 'Emagrecer' when 'massa' then 'Ganhar massa' else 'Emagrecer e ganhar massa' end where id = st;
+end $$;
+
+-- A pessoa assina sozinha um dos planos à venda, sempre pelo preço do plano. A primeira mensalidade vence hoje.
+create or replace function public.join_plan(p_system uuid, p_plan uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare st public.students; pl public.client_plans; eid uuid; t date := public.br_today();
+begin
+  select * into st from public.students where system_id = p_system and user_id = auth.uid() and active for update;
+  select * into pl from public.client_plans where id = p_plan and system_id = p_system and active and kind = 'plano';
+  if st.id is null or not exists (select 1 from public.systems where id = p_system and niche_slug = 'musculacao' and active) then raise exception 'Sem permissão'; end if;
+  if pl.id is null then raise exception 'Escolha um plano'; end if;
+  if exists (select 1 from public.enrollments where student_id = st.id and status = 'active') then raise exception 'Você já tem uma assinatura ativa'; end if;
+  if exists (select 1 from public.tuition_charges where student_id = st.id and status = 'open' and due_on < t) then raise exception 'Existe uma mensalidade vencida. Acerte antes de assinar de novo.'; end if;
+  if (select count(*) from public.enrollments where student_id = st.id and created_at > now() - interval '1 day') >= 3 then raise exception 'Muitas tentativas hoje. Fale com a equipe.'; end if;
+  insert into public.enrollments (system_id, student_id, plan_id, plan_name, price_cents, weekly_limit, due_day, starts_on, months, ends_on, auto_renew)
+  values (p_system, st.id, pl.id, pl.name, pl.price_cents, pl.weekly_limit, least(28, extract(day from t)::int), t, pl.duration_months, (t + make_interval(months => pl.duration_months))::date - 1, true)
+  returning id into eid;
+  perform public.add_charges(eid);
 end $$;
 
 create or replace function public.drop_my_workout(p_id uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   delete from public.workouts where id = p_id and by_student and public.is_my_student(student_id);
-  if not found then raise exception 'Essa ficha é do seu professor. Peça a ele para tirar.'; end if;
+  if not found then raise exception 'Treino não encontrado'; end if;
 end $$;
 
 -- ===== 4) O cadastro pelo site e o pedido de contato valem para os dois nichos =====
@@ -221,60 +261,48 @@ begin
   on conflict do nothing;
 end $$;
 
+-- Peso e medidas anotados pela própria pessoa (no nicho personal quem mede é a equipe).
+create or replace function public.save_my_measure(p_system uuid, p_weight numeric, p_height numeric, p_measures jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare st uuid; m jsonb; t date := public.br_today();
+begin
+  select id into st from public.students where system_id = p_system and user_id = auth.uid() and active for update;
+  if st is null or not exists (select 1 from public.systems where id = p_system and niche_slug = 'musculacao' and active) then raise exception 'Sem permissão'; end if;
+  select coalesce(jsonb_object_agg(k, v), '{}') into m from jsonb_each(coalesce(p_measures, '{}')) x(k, v)
+   where k in ('torax','cintura','abdomen','quadril','braco','coxa','panturrilha') and jsonb_typeof(v) = 'number' and v::text::numeric between 10 and 300;
+  if p_weight is null and m = '{}' then raise exception 'Preencha o peso ou alguma medida'; end if;
+  if p_weight not between 25 and 400 or p_height not between 100 and 250 then raise exception 'Confira o peso e a altura'; end if;
+  -- Uma anotação por dia: medir de novo no mesmo dia corrige a anterior.
+  delete from public.body_assessments where student_id = st and assessed_on = t;
+  insert into public.body_assessments (system_id, student_id, assessed_on, weight_kg, height_cm, measures)
+  values (p_system, st, t, p_weight, coalesce(p_height, (select height_cm from public.body_assessments where student_id = st and height_cm is not null order by assessed_on desc limit 1)), m);
+end $$;
+
+create or replace function public.drop_my_measure(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.body_assessments b using public.systems s where b.id = p_id and s.id = b.system_id and s.niche_slug = 'musculacao' and public.is_my_student(b.student_id);
+  if not found then raise exception 'Medida não encontrada'; end if;
+end $$;
+
 do $$ declare f text; begin
-  foreach f in array array['is_student_of(uuid)','can_train(uuid)','finish_workout(uuid,uuid,int,int,text,jsonb)','save_my_workout(uuid,uuid,text,text,text,jsonb)',
-    'take_workout(uuid)','drop_my_workout(uuid)','save_workout(uuid,uuid,uuid,text,text,text,uuid,date,jsonb)'] loop
+  foreach f in array array['save_my_measure(uuid,numeric,numeric,jsonb)','drop_my_measure(uuid)','can_train(uuid)','finish_workout(uuid,uuid,int,int,text,jsonb)','save_my_workout(uuid,uuid,text,text,text,jsonb)',
+    'drop_my_workout(uuid)','save_plan(uuid,text,text,text,jsonb)','join_plan(uuid,uuid)','save_workout(uuid,uuid,uuid,text,text,text,uuid,date,jsonb)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
 
--- ===== 5) O nicho e as fichas que já vêm montadas =====
+-- ===== 5) O nicho =====
 insert into public.niches (slug, name, engine, icon, description, sort, defaults) values
-('musculacao', 'Treino de musculação', 'agenda', '🏋️', 'Fichas de treino, registro de cargas série por série, descanso cronometrado e evolução.', 7,
- '{"color":"#ea580c","tagline":"Cada treino mais forte que o anterior.","first_pro":"Professor 1","pro_label":"Professor",
-   "services":[{"name":"Consultoria de treino","duration":45,"price":9000},{"name":"Avaliação física","duration":60,"price":10000}],
-   "plans":[],
-   "studio_plans":[{"name":"Aplicativo de treino","price":2990,"months":1,"benefits":["Fichas prontas","Registro de cargas","Gráficos de evolução"]},
-     {"name":"Consultoria mensal","price":9990,"months":1,"benefits":["Ficha montada pelo professor","Ajuste todo mês","Aplicativo de treino"]},
-     {"name":"Consultoria trimestral","price":7990,"months":3,"benefits":["Ficha montada pelo professor","Avaliação física a cada 3 meses","Aplicativo de treino"]}],
-   "workouts":[
-    {"name":"Iniciante · Corpo todo","goal":"Primeiros meses, 3x por semana","notes":"Comece leve e aprenda o movimento. Aumente a carga só quando fizer todas as repetições com folga.","items":[
-      ["Leg press","Pernas","3","12","60 s"],["Puxada frontal","Costas","3","12","60 s"],["Supino máquina","Peito","3","12","60 s"],["Mesa flexora","Posterior","3","12","60 s"],["Desenvolvimento máquina","Ombros","2","12","60 s"],["Prancha","Abdômen","3","30 s","45 s"]]},
-    {"name":"ABC · Treino A","goal":"Peito, ombros e tríceps","items":[
-      ["Supino reto","Peito","4","8-10","90 s"],["Supino inclinado com halteres","Peito","3","10","90 s"],["Crucifixo","Peito","3","12","60 s"],["Elevação lateral","Ombros","4","12","60 s"],["Tríceps corda","Tríceps","3","12","60 s"],["Tríceps testa","Tríceps","3","10","60 s"]]},
-    {"name":"ABC · Treino B","goal":"Costas e bíceps","items":[
-      ["Puxada frontal","Costas","4","10","90 s"],["Remada curvada","Costas","4","8-10","90 s"],["Remada baixa","Costas","3","12","60 s"],["Crucifixo inverso","Ombros","3","12","60 s"],["Rosca direta","Bíceps","3","10","60 s"],["Rosca martelo","Bíceps","3","12","60 s"]]},
-    {"name":"ABC · Treino C","goal":"Pernas e abdômen","items":[
-      ["Agachamento livre","Pernas","4","8-10","120 s"],["Leg press","Pernas","3","12","90 s"],["Cadeira extensora","Pernas","3","12","60 s"],["Stiff","Posterior","3","10","90 s"],["Mesa flexora","Posterior","3","12","60 s"],["Panturrilha em pé","Panturrilha","4","15","45 s"],["Abdominal supra","Abdômen","3","20","45 s"]]},
-    {"name":"Pernas e glúteos","goal":"Foco em glúteos","items":[
-      ["Elevação pélvica","Glúteos","4","10","90 s"],["Agachamento livre","Pernas","4","10","90 s"],["Afundo","Glúteos","3","12","60 s"],["Stiff","Posterior","3","12","60 s"],["Cadeira abdutora","Glúteos","3","15","45 s"],["Panturrilha sentado","Panturrilha","4","15","45 s"]]}]}')
+('musculacao', 'Treino de musculação', 'agenda', '🏋️', 'App para treinar sozinho: monta a semana, ensina cada exercício e registra as cargas.', 7,
+ '{"color":"#ea580c","tagline":"Seu treino da semana pronto, com cada exercício explicado.","first_pro":"Equipe","pro_label":"Equipe","services":[],"plans":[],
+   "studio_plans":[{"name":"Mensal","price":2990,"months":1,"benefits":["Treino da semana montado para você","Vídeo de cada exercício","Registro de cargas e recordes"]},
+     {"name":"Trimestral","price":2490,"months":3,"benefits":["Tudo do mensal","Economize todo mês"]},
+     {"name":"Anual","price":1990,"months":12,"benefits":["Tudo do mensal","O menor preço por mês"]}]}')
 on conflict (slug) do nothing;
 update public.niches set suggested_price_cents = 7990 where slug = 'musculacao';
 
-create or replace function public.studio_defaults() returns trigger
-language plpgsql security definer set search_path = '' as $$
-declare d jsonb; i jsonb; wd jsonb; w uuid;
-begin
-  insert into public.studio_settings (system_id) values (new.id) on conflict do nothing;
-  select defaults into d from public.niches where slug = new.niche_slug;
-  for i in select * from jsonb_array_elements(coalesce(d->'studio_plans', '[]')) loop
-    insert into public.client_plans (system_id, name, price_cents, duration_months, weekly_limit, benefits)
-    values (new.id, i->>'name', (i->>'price')::int, (i->>'months')::int, (i->>'weekly')::int, coalesce(i->'benefits', '[]'));
-  end loop;
-  for i in select * from jsonb_array_elements(coalesce(d->'classes', '[]')) loop
-    for wd in select * from jsonb_array_elements(i->'days') loop
-      insert into public.gym_classes (system_id, name, weekday, starts, capacity) values (new.id, i->>'name', wd::int, (i->>'at')::time, (i->>'cap')::int);
-    end loop;
-  end loop;
-  for i in select * from jsonb_array_elements(coalesce(d->'workouts', '[]')) loop
-    insert into public.workouts (system_id, name, goal, notes, shared) values (new.id, i->>'name', i->>'goal', i->>'notes', true) returning id into w;
-    insert into public.workout_exercises (workout_id, position, name, muscle, sets, reps, rest)
-    select w, o, x->>0, x->>1, x->>2, x->>3, x->>4 from jsonb_array_elements(i->'items') with ordinality q(x, o);
-  end loop;
-  return new;
-end $$;
-revoke execute on function public.studio_defaults() from anon, authenticated, public;
 drop trigger if exists systems_studio_defaults on public.systems;
 create trigger systems_studio_defaults after insert on public.systems for each row
   when (new.niche_slug in ('personal','musculacao')) execute function public.studio_defaults();

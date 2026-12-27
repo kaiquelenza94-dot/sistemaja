@@ -52,7 +52,7 @@ export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base
   const popular = plans.length > 1 ? [...plans].sort((a, b) => b.price_cents - a.price_cents)[plans.length > 2 ? 1 : 0].id : null;
   return (
     <section id="planos" className="space-y-5">
-      {studio ? <SectionTitle kicker="Planos" title="Escolha o seu ritmo" sub={gym ? "Do aplicativo sozinho ao acompanhamento com professor." : "Treino, aulas e acompanhamento no aplicativo inclusos."} /> : <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />}
+      {studio ? <SectionTitle kicker="Planos" title="Escolha o seu ritmo" sub={gym ? "Quanto mais tempo, menor o preço por mês." : "Treino, aulas e acompanhamento no aplicativo inclusos."} /> : <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <div key={p.id} className={`card vitrine-card relative flex flex-col p-6 ${p.id === popular ? "vitrine-pop" : ""}`}>
@@ -77,17 +77,16 @@ export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base
 export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio }: {
   s: Sys; base: string; services: Service[]; plans: Plan[]; pros: { id: string; name: string }[]; hours: Hour[]; reviews: Review[]; stats: Stats; now: Date;
   /** Nicho estúdio: grade de aulas e pedido de aula experimental no lugar do agendamento. */
-  studio?: { schedule: React.ReactNode; trial: React.ReactNode; gym?: boolean };
+  studio?: { schedule: React.ReactNode; trial: React.ReactNode };
 }) {
   const wa = s.whatsapp?.replace(/\D/g, "");
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
   const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
-  const gym = !!studio?.gym;
-  const cta = gym ? { href: `${base}/cadastro`, label: "Começar a treinar" } : studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
+  const cta = studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
   const minPrice = services.filter((x) => x.price_cents > 0).reduce((m, x) => Math.min(m, x.price_cents), Infinity);
   const minPlan = plans.length ? brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "") : "—";
   const nums: [string, string][] = studio ? [
-    ["App", "treino e evolução no celular"], [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : gym ? "seu treino sempre à mão" : "reserva de aulas online"],
+    ["App", "treino e evolução no celular"], [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : "reserva de aulas online"],
     [`${Math.max(pros.length, 1)}`, pros.length === 1 ? "professor" : "professores"], [minPlan, "planos a partir de"],
   ] : [
     [stats && stats.done_count > 0 ? `${stats.done_count}+` : `${services.length}`, stats && stats.done_count > 0 ? "atendimentos realizados" : "serviços disponíveis"],
@@ -134,15 +133,12 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
         </div>
       </section>
 
-      {gym ? (
-        <section className="space-y-5"><SectionTitle kicker="O aplicativo" title="Do primeiro ao último quilo" sub="Tudo que você anotava no papel, com conta feita e sem perder nada." />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[["📝", "Fichas prontas ou a sua", "Pegue um modelo, receba do professor ou monte do zero."], ["🏋️", "Série por série", "Carga e repetição da última vez aparecem na hora de treinar."], ["⏱️", "Descanso cronometrado", "O tempo começa sozinho quando você marca a série."], ["📈", "Recordes e gráficos", "Veja a carga subir em cada exercício."]].map(([e, t, d]) => <div key={t} className="card p-6"><p className="text-2xl"><span className="emo">{e}</span></p><p className="mt-3 font-bold text-slate-900">{t}</p><p className="mt-1 text-sm text-slate-500">{d}</p></div>)}</div></section>
-      ) : studio ? (
+      {studio ? (
         <section id="aulas" className="space-y-5"><SectionTitle kicker="Aulas" title="A semana no estúdio" sub="Horários, professores e vagas em tempo real." />{studio.schedule}</section>
       ) : <ServicesSection services={services} base={base} />}
 
       <section className="grid gap-4 md:grid-cols-3">
-        {(gym ? [["01", "Crie a sua conta", "Leva menos de um minuto, pelo celular."], ["02", "Escolha a ficha", "Pronta, sua ou montada pelo professor."], ["03", "Treine e registre", "Marque as séries e acompanhe os recordes."]] : studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
+        {(studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
           <div key={n} className="card p-6">
             <p className={`${display.className} text-4xl font-bold brand-text`}>{n}</p>
             <p className="mt-3 font-bold text-slate-900">{t}</p>
@@ -151,7 +147,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
         ))}
       </section>
 
-      <PlansSection plans={plans} base={base} studio={!!studio} gym={gym} />
+      <PlansSection plans={plans} base={base} studio={!!studio} />
       {studio && <ServicesSection services={services} base={base} studio />}
 
       {pros.length > 0 && (
@@ -207,9 +203,9 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
       </section>
 
       <section className="vitrine-hero rounded-[2rem] px-6 py-12 text-center">
-        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>{gym ? "Seu próximo recorde começa aqui" : studio ? "Sua primeira aula começa aqui" : "Seu próximo horário está a um toque"}</h2>
-        <p className="mx-auto mt-3 max-w-md text-slate-300">{gym ? "Crie a conta e registre o primeiro treino ainda hoje." : studio ? "Deixe seu contato e combinamos o melhor dia para você." : "Escolha o serviço, o profissional e o horário. Simples assim."}</p>
-        {studio && !gym ? <div className="mx-auto mt-7 max-w-xl">{studio.trial}</div> : <Link href={gym ? cta.href : `${base}/agendar`} className="btn mt-7 px-8 py-3 text-base">{gym ? cta.label : "Agendar agora"}</Link>}
+        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>{studio ? "Sua primeira aula começa aqui" : "Seu próximo horário está a um toque"}</h2>
+        <p className="mx-auto mt-3 max-w-md text-slate-300">{studio ? "Deixe seu contato e combinamos o melhor dia para você." : "Escolha o serviço, o profissional e o horário. Simples assim."}</p>
+        {studio ? <div className="mx-auto mt-7 max-w-xl">{studio.trial}</div> : <Link href={`${base}/agendar`} className="btn mt-7 px-8 py-3 text-base">Agendar agora</Link>}
       </section>
 
       <div className="fixed inset-x-4 bottom-4 z-30 sm:hidden">

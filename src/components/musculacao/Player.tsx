@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { finishWorkout, type FinishResult } from "@/lib/actions/musculacao";
 import { brShort, type Workout } from "@/lib/estudio";
-import { EFFORT, clock, kg, loadOf, muscleOf, restSeconds, setCount, suggest, target, type LastTime } from "@/lib/musculacao";
+import { EFFORT, clock, doseText, kg, loadOf, muscleOf, restSeconds, setCount, showSet, suggest, target, type LastTime } from "@/lib/musculacao";
+import HowTo from "./HowTo";
 
 type Line = { kg: string; reps: string; done: boolean };
 type Saved = { id: string; start: number; lines: Record<string, Line[]> };
-type Ex = { name: string; muscle: string; sets: number; reps: string; rest: number; max: number; time: boolean; load: number; notes?: string | null; video?: string | null };
+type Ex = { name: string; muscle: string; sets: number; reps: string; rest: number; max: number; unit: "min" | "s" | null; load: number; notes?: string | null; video?: string | null };
 
 const clockNow = () => Date.now();
 const num = (v: string) => Number(v.replace(",", ".")) || 0;
+const unitName = (e: Ex) => (e.unit === "min" ? "Minutos" : e.unit === "s" ? "Segundos" : "Repetições");
+const dose = (e: Ex) => [doseText(String(e.sets), e.reps || String(e.max)), e.rest > 0 && `descanso ${clock(e.rest)}`].filter(Boolean).join(" · ");
 const txt = (v: number) => (v ? String(v).replace(".", ",") : "");
 const read = (k: string): Saved | null => { try { const s = JSON.parse(localStorage.getItem(k) ?? "null"); return s?.id && s.lines ? s : null; } catch { return null; } };
 const write = (k: string, s: Saved | null) => { try { if (s) localStorage.setItem(k, JSON.stringify(s)); else localStorage.removeItem(k); } catch { /* navegador sem armazenamento: segue só na tela */ } };
@@ -29,7 +32,7 @@ export default function Player({ w, last, back, progress }: { w: Workout; last: 
   const key = `treino:${w.id}`;
   const list: Ex[] = [...w.workout_exercises].sort((a, b) => a.position - b.position).map((e) => {
     const t = target(e.reps);
-    return { name: e.name, muscle: muscleOf(e.name, e.muscle), sets: setCount(e.sets), reps: e.reps ?? "", rest: restSeconds(e.rest), max: t.max, time: t.time, load: loadOf(e.load), notes: e.notes, video: e.video_url };
+    return { name: e.name, muscle: muscleOf(e.name, e.muscle), sets: setCount(e.sets), reps: e.reps ?? "", rest: restSeconds(e.rest), max: t.max, unit: t.unit, load: loadOf(e.load), notes: e.notes, video: e.video_url };
   });
   const [s, setS] = useState<Saved | null>(null);
   const [now, setNow] = useState(0);
@@ -54,7 +57,7 @@ export default function Player({ w, last, back, progress }: { w: Workout; last: 
 
   const fresh = (e: Ex, i: number): Line => {
     const l = last[e.name], sug = suggest(l, e.sets, e.max, e.muscle), prev = l?.sets[Math.min(i, l.sets.length - 1)];
-    return { kg: txt(sug?.up ? sug.kg : prev?.kg ?? e.load), reps: String(e.time ? prev?.reps ?? e.max : e.max), done: false };
+    return { kg: txt(sug?.up ? sug.kg : prev?.kg ?? e.load), reps: String(e.unit ? prev?.reps ?? e.max : e.max), done: false };
   };
   function start() {
     const old = read(key), t = clockNow(), ok = old && t - old.start < 12 * 3600e3 ? old : null;
@@ -100,8 +103,8 @@ export default function Player({ w, last, back, progress }: { w: Workout; last: 
   if (!s) return (
     <div className="space-y-4">
       <section className="hero-grad rounded-3xl border border-slate-200 p-7"><h2 className="text-3xl font-bold">{w.name}</h2><p className="mt-1 text-slate-600">{[w.goal, `${list.length} exercícios`, `${list.reduce((t, e) => t + e.sets, 0)} séries`].filter(Boolean).join(" · ")}</p>
-        <button onClick={start} className="btn mt-5 px-8 py-3 text-base">Começar treino</button><p className="mt-3 text-xs text-slate-500">Parou no meio? É só tocar aqui de novo neste celular: ele continua de onde você estava.</p></section>
-      <ol className="card divide-y divide-slate-100 py-1">{list.map((e, i) => { const l = last[e.name]; return <li key={i} className="flex items-center gap-3 py-3"><span className="brand-soft brand-text flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold">{i + 1}</span><div className="min-w-0 flex-1"><p className="font-semibold">{e.name}</p><p className="text-sm text-slate-500">{e.sets} x {e.reps || e.max} · descanso {clock(e.rest)}</p></div><span className="text-right text-xs text-slate-400">{l ? <>última vez<br /><b className="text-slate-600">{kg(Math.max(...l.sets.map((x) => x.kg)))}</b></> : e.muscle}</span></li>; })}</ol>
+        <button onClick={start} className="btn mt-5 px-8 py-3 text-base">Começar treino</button><p className="mt-3 text-xs text-slate-500">Toque no boneco para ver como fazer. Parou no meio? É só voltar aqui neste celular: o app continua de onde você estava.</p></section>
+      <ol className="card divide-y divide-slate-100 py-1">{list.map((e, i) => { const l = last[e.name]; return <li key={i} className="flex items-center gap-3 py-3"><span className="brand-soft brand-text flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold">{i + 1}</span><div className="min-w-0 flex-1"><p className="font-semibold">{e.name}</p><p className="text-sm text-slate-500">{dose(e)}</p></div><span className="text-right text-xs text-slate-400">{l && Math.max(...l.sets.map((x) => x.kg)) > 0 ? <>última vez<br /><b className="text-slate-600">{kg(Math.max(...l.sets.map((x) => x.kg)))}</b></> : e.muscle}</span><HowTo name={e.name} /></li>; })}</ol>
       {w.notes && <p className="card text-sm text-slate-500">{w.notes}</p>}
     </div>
   );
@@ -119,14 +122,14 @@ export default function Player({ w, last, back, progress }: { w: Workout; last: 
         const k = `${i}:${e.name}`, lines = s.lines[k], l = last[e.name], sug = suggest(l, e.sets, e.max, e.muscle), ok = lines.every((x) => x.done);
         return (
           <section key={k} aria-label={e.name} className={`card p-4 ${ok ? "opacity-70" : ""}`}>
-            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-bold">{ok && "✅ "}{e.name}</h3><p className="text-xs text-slate-500">{e.muscle} · {e.sets} x {e.reps || e.max} · descanso {clock(e.rest)}</p></div>{e.video && <a href={e.video} target="_blank" rel="noopener noreferrer" className="btn-outline px-3 py-1.5 text-xs">▶ Vídeo</a>}</div>
+            <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h3 className="font-bold">{ok && "✅ "}{e.name}</h3><p className="text-xs text-slate-500">{e.muscle} · {dose(e)}</p></div>{e.video && <a href={e.video} target="_blank" rel="noopener noreferrer" className="btn-outline px-3 py-1.5 text-xs">▶ Vídeo</a>}<HowTo name={e.name} /></div>
             {e.notes && <p className="mt-1 text-xs text-slate-400">{e.notes}</p>}
-            {l && <p className="mt-2 text-xs text-slate-500">Última vez ({brShort(l.date)}): {l.sets.map((x) => (x.kg ? `${txt(x.kg)}×${x.reps}` : x.reps)).join(", ")}{sug?.up && <b className="block text-emerald-600">Você completou tudo. Tente {kg(sug.kg)} hoje, se a execução estiver boa.</b>}</p>}
-            <div className="mt-3 grid grid-cols-[1.75rem_1fr_1fr_3rem] items-center gap-2 text-xs text-slate-500"><span>Série</span><span className="text-center">Carga (kg)</span><span className="text-center">{e.time ? "Segundos" : "Repetições"}</span><span className="text-center">Feita</span></div>
+            {l && <p className="mt-2 text-xs text-slate-500">Última vez ({brShort(l.date)}): {l.sets.map((x) => showSet(e.name, x.kg, x.reps)).join(", ")}{sug?.up && <b className="block text-emerald-600">Você completou tudo. Tente {kg(sug.kg)} hoje, se a execução estiver boa.</b>}</p>}
+            <div className="mt-3 grid grid-cols-[1.75rem_1fr_1fr_3rem] items-center gap-2 text-xs text-slate-500"><span>Série</span><span className="text-center">Carga (kg)</span><span className="text-center">{unitName(e)}</span><span className="text-center">Feita</span></div>
             {lines.map((x, n) => (
               <div key={n} className="mt-2 grid grid-cols-[1.75rem_1fr_1fr_3rem] items-center gap-2">
                 <span className="text-center font-bold text-slate-400">{n + 1}</span>
-                {(["kg", "reps"] as const).map((f) => <input key={f} aria-label={`${f === "kg" ? "Carga" : e.time ? "Segundos" : "Repetições"} da série ${n + 1} de ${e.name}`} inputMode={f === "kg" ? "decimal" : "numeric"} maxLength={6} value={x[f]} placeholder={f === "kg" ? "0" : String(e.max)} onFocus={(ev) => ev.target.select()}
+                {(["kg", "reps"] as const).map((f) => <input key={f} aria-label={`${f === "kg" ? "Carga" : unitName(e)} da série ${n + 1} de ${e.name}`} inputMode={f === "kg" ? "decimal" : "numeric"} maxLength={6} value={x[f]} placeholder={f === "kg" ? "0" : String(e.max)} onFocus={(ev) => ev.target.select()}
                   onChange={(ev) => { const v = ev.target.value.replace(f === "kg" ? /[^\d.,]/g : /\D/g, ""); put(k, (a) => a.map((y, m) => (m === n || (f === "kg" && m > n && !y.done && y.kg === x.kg) ? { ...y, [f]: v } : y))); }} className="input px-2 py-2.5 text-center text-base font-semibold" />)}
                 <button onClick={() => check(k, n, e)} aria-pressed={x.done} aria-label={`Série ${n + 1} de ${e.name} feita`} className={`h-11 w-full rounded-xl border text-lg font-bold transition ${x.done ? "brand-grad border-transparent text-white" : "border-slate-300 text-slate-400"}`}>✓</button>
               </div>

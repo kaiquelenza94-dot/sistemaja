@@ -3,6 +3,10 @@ import { todayBR } from "@/lib/format";
 
 export const isStudio = (niche: string) => niche === "personal" || niche === "musculacao";
 
+/** O painel é o mesmo nos dois nichos. Quem vende o app de musculação tem clientes e assinaturas, não alunos e matrículas. */
+const APP_WORDS: [RegExp, string][] = [[/Matricular aluno/g, "Nova assinatura"], [/matricula um aluno/g, "cria uma assinatura"], [/Matriculados/g, "Assinantes"], [/Matricular/g, "Assinar"], [/Matrícula/g, "Assinatura"], [/matrícula/g, "assinatura"], [/Aluno/g, "Cliente"], [/aluno/g, "cliente"]];
+export const wording = (gym: boolean) => (t: string) => (gym ? APP_WORDS.reduce((x, [a, b]) => x.replace(a, b), t) : t);
+
 const D = 86400000;
 const noon = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
 /** Datas sempre em YYYY-MM-DD. */

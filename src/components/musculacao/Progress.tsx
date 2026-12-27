@@ -3,15 +3,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { br, brShort, diffDays } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import { loadTraining } from "@/lib/musculacao-dados";
-import { EFFORT, exerciseStats, kg, volume, weekMuscles, weekStreak, type SetRow } from "@/lib/musculacao";
+import { EFFORT, exerciseStats, kg, showSet, volume, weekMuscles, weekStreak, type SetRow } from "@/lib/musculacao";
 import { deleteSession } from "@/lib/actions/musculacao";
 import ConfirmButton from "@/components/ConfirmButton";
 import EvolutionChart from "@/components/estudio/EvolutionChart";
 
-/** Evolução das cargas. O aluno vê a dele e a equipe vê a de cada aluno (mine apaga treinos do histórico). */
+/** Evolução das cargas. A pessoa vê a dela e a equipe vê a de cada um (mine apaga treinos do histórico). */
 export default async function Progress({ supabase, studentId, here, ex, mine }: { supabase: SupabaseClient; studentId: string; here: string; ex?: string; mine?: boolean }) {
   const { sessions, sets } = await loadTraining(supabase, studentId), today = todayBR();
-  if (!sessions.length) return <p className="card text-center text-sm text-slate-500">{mine ? "Seus recordes e gráficos aparecem depois do primeiro treino registrado." : "Este aluno ainda não registrou cargas pelo app."}</p>;
+  if (!sessions.length) return <p className="card text-center text-sm text-slate-500">{mine ? "Seus recordes e gráficos aparecem depois do primeiro treino registrado." : "Nenhum treino registrado pelo app ainda."}</p>;
   const stats = exerciseStats(sessions, sets), loaded = stats.filter((s) => s.best > 0), sel = loaded.find((s) => s.name === ex) ?? loaded[0];
   const week = weekMuscles(sessions, sets, today), max = Math.max(1, ...week.map(([, n]) => n));
   const bySession = new Map<string, SetRow[]>();
@@ -38,7 +38,7 @@ export default async function Progress({ supabase, studentId, here, ex, mine }: 
       <div className="card"><h3 className="font-bold">Histórico de treinos</h3>
         {sessions.slice(0, 30).map((s) => { const l = [...(bySession.get(s.id) ?? [])].sort((a, b) => a.position - b.position || a.set_no - b.set_no), names = [...new Set(l.map((x) => x.exercise))]; return (
           <details key={s.id} className="mt-3 border-t border-slate-100 pt-3"><summary className="flex cursor-pointer justify-between gap-3 text-sm"><span><b>{s.workout_name}</b><span className="block text-xs text-slate-500">{br(s.done_on)} · {s.minutes} min · {l.length} séries{s.effort ? ` · ${EFFORT[s.effort - 1].toLowerCase()}` : ""}</span></span><span className="shrink-0 text-slate-500">{kg(Math.round(volume(l)))}</span></summary>
-            <ul className="mt-2 space-y-1 text-sm">{names.map((n) => <li key={n} className="flex justify-between gap-3"><span>{n}</span><span className="text-right text-slate-500">{l.filter((x) => x.exercise === n).map((x) => (Number(x.load_kg) ? `${Number(x.load_kg).toLocaleString("pt-BR")}×${x.reps}` : x.reps)).join(", ")}</span></li>)}</ul>
+            <ul className="mt-2 space-y-1 text-sm">{names.map((n) => <li key={n} className="flex justify-between gap-3"><span>{n}</span><span className="text-right text-slate-500">{l.filter((x) => x.exercise === n).map((x) => showSet(n, Number(x.load_kg), x.reps)).join(", ")}</span></li>)}</ul>
             {s.notes && <p className="mt-2 text-xs text-slate-500">“{s.notes}”</p>}
             {mine && <form action={deleteSession} className="mt-2"><input type="hidden" name="id" value={s.id} /><input type="hidden" name="back" value={here} /><ConfirmButton message="Apagar este treino do histórico? As cargas dele saem dos gráficos.">Apagar</ConfirmButton></form>}
           </details>); })}</div>

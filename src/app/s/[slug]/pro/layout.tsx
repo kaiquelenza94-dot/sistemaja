@@ -5,7 +5,6 @@ import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
-import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood, jobLabel } from "@/lib/restaurante";
 import OrderAlert from "@/components/food/OrderAlert";
@@ -44,7 +43,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
     );
   }
   const p = `${base}/pro`;
-  const gym = isGym(s.niche_slug), studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
   const { data: st } = food ? await supabase.from("food_staff").select("job").eq("professional_id", pro.id).maybeSingle() : { data: null };
   const reminders = hasReminders(s.niche_slug);
   const { data: rem } = reminders ? await supabase.from("reminder_settings").select("message").eq("system_id", s.id).maybeSingle() : { data: null };
@@ -54,9 +53,9 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       systemName={s.name}
       subtitle={food ? `App: ${jobLabel(st?.job ?? "garcom")}` : studio ? "App do professor" : "App do profissional"}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
-      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [gym ? { href: p, label: "Horários", icon: "agenda" } : { href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : undefined}
+      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : undefined}
       items={food ? jobItems : studio ? [
-        ...(gym ? [] : [{ href: `${p}/aulas`, label: "Minhas aulas", icon: "agenda", group: "Meu dia" }]),
+        { href: `${p}/aulas`, label: "Minhas aulas", icon: "agenda", group: "Meu dia" },
         { href: `${p}/alunos`, label: "Meus alunos", icon: "clientes", group: "Meu dia" },
         { href: p, label: "Horários individuais", icon: "list", group: "Meu dia", exact: true },
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },

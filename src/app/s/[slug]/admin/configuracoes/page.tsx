@@ -61,12 +61,12 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
       {gymCfg && <TrainingRule systemId={s.id} back={`${await tenantBase(s.slug)}/admin/configuracoes`} open={gymCfg.open_training ?? true} />}
       {law && <LawConfig slug={s.slug} sp={await searchParams} />}
       {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : <div className="card">
-        <h2 className="font-bold">Receber pagamentos dos {studio ? "alunos" : "clientes"}</h2>
+        <h2 className="font-bold">Receber pagamentos dos {studio && !gymCfg ? "alunos" : "clientes"}</h2>
         {s.payments_enabled ? (
           <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. {law ? "Os honorários" : "As mensalidades"} caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
         ) : (
           <>
-            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber {law ? "os honorários" : "as mensalidades"} dos seus {studio ? "alunos" : "clientes"}. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
+            <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber {law ? "os honorários" : "as mensalidades"} dos seus {studio && !gymCfg ? "alunos" : "clientes"}. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>
             <PaymentsForm systemId={s.id} />
           </>
         )}

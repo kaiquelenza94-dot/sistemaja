@@ -80,18 +80,18 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     ? user
       ? [
           { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
-          { href: `${base}/treinos`, label: "Meus treinos", icon: "dumbbell", group: "Menu" },
+          { href: `${base}/treinos`, label: "Minha semana", icon: "dumbbell", group: "Menu" },
+          { href: `${base}/como-fazer`, label: "Como fazer", icon: "play", group: "Menu" },
           { href: `${base}/cargas`, label: "Cargas e recordes", icon: "chart", group: "Menu" },
-          { href: `${base}/evolucao`, label: "Medidas do corpo", icon: "ruler", group: "Menu" },
-          { href: `${base}/mensalidades`, label: "Mensalidades", icon: "card", group: "Minha conta" },
-          { href: `${base}/agendar`, label: "Marcar horário", icon: "agenda", group: "Minha conta" },
-          { href: `${base}/meus-agendamentos`, label: "Meus agendamentos", icon: "list", group: "Minha conta" },
-          { href: `${base}/avisos`, label: "Mural de avisos", icon: "bell", group: "Minha conta" },
+          { href: `${base}/evolucao`, label: "Peso e medidas", icon: "ruler", group: "Menu" },
+          { href: `${base}/mensalidades`, label: "Minha assinatura", icon: "card", group: "Minha conta" },
+          { href: `${base}/avisos`, label: "Avisos", icon: "bell", group: "Minha conta" },
           { href: `${base}/perfil`, label: "Meu perfil", icon: "user", group: "Minha conta" },
         ]
       : [
           { href: base || "/", label: "Início", icon: "home", group: "Menu", exact: true },
-          { href: `${base}/cadastro`, label: "Criar minha conta", icon: "plus", group: "Menu" },
+          { href: `${base}/cadastro`, label: "Montar meu treino", icon: "plus", group: "Menu" },
+          { href: `${base}/como-fazer`, label: "Como fazer", icon: "play", group: "Menu" },
           { href: `${base}/entrar`, label: "Entrar", icon: "login", group: "Menu" },
         ]
     : studio
@@ -134,16 +134,16 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
-      titles={{ [`${base}/treinar`]: "Treino", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
+      titles={{ [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
       systemName={s.name}
-      subtitle={s.tagline ?? (law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : studio ? "App do aluno" : "Agendamento online")}
+      subtitle={s.tagline ?? (law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : gym ? "Seu treino da semana" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
       bottomNav={law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, gym ? { href: `${base}/cargas`, label: "Evolução", icon: "chart" } : { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
         : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }
-        : gym ? { title: "Bora treinar?", text: "Registre as cargas e veja a sua evolução.", href: user ? `${base}/treinos` : `${base}/cadastro`, label: user ? "Abrir meus treinos" : "Criar minha conta", icon: "dumbbell" }
+        : gym ? { title: "Bora treinar?", text: "Seu treino da semana com cada exercício explicado.", href: user ? `${base}/treinos` : `${base}/cadastro`, label: user ? "Abrir minha semana" : "Montar meu treino", icon: "dumbbell" }
         : studio ? { title: "Conheça o estúdio", text: "Marque uma aula experimental.", href: `${base}/experimental`, label: "Quero experimentar", icon: "gift" }
         : law ? { title: "Precisa de orientação?", text: "Conte o assunto em poucas palavras.", href: `${base}/contato`, label: "Falar com o escritório", icon: "chat" }
         : realty ? { title: "Tem um imóvel?", text: "Venda ou alugue com a gente.", href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }
