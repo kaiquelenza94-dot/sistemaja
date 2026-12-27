@@ -17,7 +17,7 @@ const foto = async (p, n) => { const largo = await p.evaluate(() => document.doc
 
 // ---------- entrada ----------
 const d = await abre();
-for (const x of ['', '/sistemas', '/revendedores', '/assinaturas', '/avisos', '/ajustes']) { await d.goto(S + '/painel' + x); assert(d.url().endsWith('/entrar'), x); } ok('painel fechado sem login', true);
+for (const x of ['', '/sistemas', '/revendedores', '/relatorios', '/relatorios/baixar', '/assinaturas', '/avisos', '/ajustes']) { await d.goto(S + '/painel' + x); assert(d.url().endsWith('/entrar'), x); } ok('painel fechado sem login', true);
 const entra = async (e, s) => { await d.goto(S + '/entrar'); await d.getByLabel('E-mail').fill(e); await d.getByLabel('Senha').fill(s); await d.getByRole('button', { name: 'Entrar' }).click(); };
 await entra('dono@teste.test', 'errada'); await d.getByText('E-mail ou senha incorretos').waitFor(); ok('senha errada', true);
 await entra('outro@teste.test', 'senha-de-teste'); await d.getByText('não tem acesso ao painel').waitFor(); ok('conta que não é dona fica de fora', true);
@@ -48,7 +48,9 @@ ok('planos em centavos', sql(`select string_agg(codigo||centavos, ',' order by c
 // ---------- revendedor ----------
 await d.goto(S + '/painel/revendedores'); const rev = async (cart, v) => { await d.getByLabel('Nome').last().fill('Rita Souza'); await d.getByLabel('Código da carteira').last().fill(cart); await d.getByLabel('Quanto').last().fill(v); await d.getByRole('button', { name: 'Cadastrar' }).click(); };
 await rev('00000000-0000-4000-8000-000000000001', '30'); await d.getByText('é a da sua própria conta').waitFor(); ok('não deixa dividir com a própria conta', true);
-const CART = '11111111-2222-4333-8444-555555555555'; await rev(CART, '95'); await d.getByText('vai até 90%').waitFor(); await rev(CART, '30'); await d.getByText('Rita Souza, 30%').waitFor(); await d.getByText('Rita Souza, 30%').click(); await foto(d, 'revendedores');
+const CART = '11111111-2222-4333-8444-555555555555'; await rev(CART, '95'); await d.getByText('vai até 90%').waitFor(); await rev(CART, '30'); await d.getByText('Sua taxa 10%, comissão dele 30%').waitFor(); await d.getByText('Sua taxa 10%').click();
+await d.getByText('Cadastrar um sistema dele').click(); await d.getByLabel('Nome do sistema').fill('Barbearia Top'); await d.getByLabel('Preço por mês').fill('79,90'); await d.getByLabel('Criado em').selectOption({ label: 'StartIA' }); await d.getByRole('button', { name: 'Cadastrar sistema' }).click(); await d.getByText('Barbearia Top', { exact: true }).waitFor();
+ok('sistema do revendedor guardado à parte', sql(`select codigo||centavos from central.planos where revendedor_id is not null`) === 'barbearia-top-rita-souza7990'); await foto(d, 'revendedores');
 
 // ---------- o sistema que recebe os avisos usa o arquivo de integração ----------
 process.env.CENTRAL_URL = S; process.env.CENTRAL_CHAVE = chave; process.env.CENTRAL_SEGREDO = sql(`select avisos_segredo from central.sistemas where slug = 'startia'`);
@@ -116,6 +118,16 @@ await c.goto(S + '/assinar/startia/revenda?r=nao-existe'); await compra('Zé Dia
 await asaas(`/${fin.cob.at(-1).id}/CONFIRMED?forma=CREDIT_CARD`); const comi = Math.round(12791 * 0.3); ok('comissão sobre o valor líquido', sql(`select liquido||'-'||comissao||forma from central.pagamentos where id = '${fin.cob.at(-1).id}'`) === `12791-${comi}CREDIT_CARD`);
 await ate('venda por link avisa pelo e-mail', () => chegou.some((a) => a.evento === 'acesso.liberado' && a.ref === null && a.email === 'bia@teste.test')); ok('consulta pelo e-mail', (await C.acesso({ email: 'bia@teste.test' })).liberado);
 
+// ---------- revendedor vende o sistema dele: a parte do dono é a taxa ----------
+await c.goto(S + '/assinar/startia/barbearia-top-rita-souza'); await compra('Leo Pires', 'leo@teste.test', '39053344705'); await c.getByAltText('QR Code do Pix').waitFor(); fin = await asaas(); const a3 = fin.assin.at(-1);
+ok('revendedor fica com 90%', a3.value === 79.9 && a3.split[0].walletId === CART && a3.split[0].percentualValue === 90); await asaas(`/${fin.cob.at(-1).id}/RECEIVED`);
+ok('taxa do dono sobre o líquido', sql(`select centavos||'-'||liquido||'-'||comissao from central.pagamentos where id = '${fin.cob.at(-1).id}'`) === '7990-7791-7012');
+const C2 = '11111111-2222-4333-8444-777777777777'; ok('sistema cadastra revendedor pela API', (await C.cadastrarRevendedor({ codigo: 'davi', nome: 'Davi', carteira: C2 })).taxa === 10 && (await C.cadastrarRevendedor({ codigo: 'davi', nome: 'Davi', carteira: C2 })).codigo === 'davi');
+await assert.rejects(C.cadastrarRevendedor({ codigo: 'davi', nome: 'X', carteira: CART }), /de outro revendedor/); await assert.rejects(C.cadastrarRevendedor({ codigo: 'eu', nome: 'X', carteira: '00000000-0000-4000-8000-000000000001' }), /sua própria conta/); ok('ninguém troca a carteira de outro pela API', sql(`select carteira from central.revendedores where codigo = 'davi'`) === C2);
+const pet = await C.salvarSistemaDoRevendedor({ revendedor: 'davi', codigo: 'pet-facil', nome: 'Pet Fácil', preco: 11900 }); await C.salvarSistemaDoRevendedor({ revendedor: 'davi', codigo: 'pet-facil', nome: 'Pet Fácil', preco: 12900 }); ok('repetir o sistema atualiza o preço', pet.link.endsWith('/assinar/startia/pet-facil') && sql(`select string_agg(centavos::text, ',') from central.planos where codigo = 'pet-facil'`) === '12900');
+await assert.rejects(C.salvarSistemaDoRevendedor({ revendedor: 'davi', codigo: 'revenda', nome: 'X', preco: 500 }), /outro plano/); await assert.rejects(C.salvarSistemaDoRevendedor({ revendedor: 'davi', codigo: 'barbearia-top-rita-souza', nome: 'X', preco: 500 }), /outro plano/); ok('revendedor não mexe no plano dos outros', sql(`select centavos from central.planos where codigo = 'revenda'`) === '12990');
+await assert.rejects(C.criarAssinatura({ ...pedido, ref: 'z1', revendedor: 'davi' }), /não vende este plano/); await assert.rejects(C.criarAssinatura({ ...pedido, ref: 'z1', plano: 'pet-facil', revendedor: 'rita-souza' }), /outro revendedor/); ok('cada um vende só o que pode', true);
+
 // ---------- cancelar e voltar ----------
 const x = await C.cancelarAssinatura('cliente-1'); ok('cancelou no Asaas', x.cancelada && !(await asaas()).assin.some((a) => a.id === sub1)); ok('período pago continua', (await C.acesso({ ref: 'cliente-1' })).liberado);
 const antes = chegou.length; await C.criarAssinatura(pedido); fin = await asaas(); ok('quem volta só paga quando o período acaba', fin.assin.at(-1).nextDueDate > HOJE, fin.assin.at(-1).nextDueDate);
@@ -124,15 +136,20 @@ ok('fim da antiga não bloqueia quem assinou de novo', !chegou.slice(antes).some
 
 // ---------- painel ----------
 await d.goto(S + '/painel'); await d.getByRole('heading', { name: 'Pagamentos recebidos' }).waitFor(); const soma = sql(`select sum(centavos) from central.pagamentos where estado = 'paga' and pago_em >= date_trunc('month', central.hoje())`);
-ok('total do mês bate com o banco', (await d.locator('.nums b').first().innerText()).replace(/\D/g, '') === soma, soma); await foto(d, 'painel');
-ok('dias somam o total do mês', sql(`select sum(x::int) from jsonb_array_elements_text(central.resumo(date_trunc('month', central.hoje())::date)->'dias') x`) === soma); ok('uma coluna por dia', (await d.locator('.dias span').count()) >= 28);
-await d.getByLabel('Sistema', { exact: true }).selectOption({ label: 'SistemaJá' }); await d.getByRole('button', { name: 'Filtrar' }).click(); await d.getByText('Nenhum pagamento neste mês').waitFor(); ok('filtro por sistema', true);
-const cel = await abre(true); await cel.context().addCookies(await d.context().cookies()); for (const [u, n] of [['', 'painel'], ['/assinaturas', 'clientes'], ['/sistemas', 'sistemas'], ['/revendedores', 'revendedores'], ['/ajustes', 'ajustes']]) { await cel.goto(S + '/painel' + u); await foto(cel, `celular-${n}`); }
+const nums = (l) => l.allInnerTexts().then((x) => x.map((t) => Number(t.replace(/\D/g, '')))), fecha = ([v, ...x]) => v === x.reduce((a, b) => a + b, 0), minhas = await nums(d.locator('.conta').nth(0).locator('dd')), deles = await nums(d.locator('.conta').nth(1).locator('dd'));
+ok('as duas contas somam o total do mês', minhas[0] + deles[0] === Number(soma), `${minhas} ${deles} ${soma}`); ok('cada conta fecha', fecha(minhas) && fecha(deles) && deles[3] === 12791 - comi + 779, `${minhas} | ${deles}`); ok('você ganhou = as duas partes', (await nums(d.locator('.nums b').first()))[0] === minhas[2] + deles[3]); await foto(d, 'painel');
+ok('dias somam o total do mês', sql(`select sum(x::int) from jsonb_array_elements_text(central.relatorio(date_trunc('month', central.hoje())::date, central.hoje())->'dias') x`) === soma); ok('uma coluna por dia', (await d.locator('.dias span').count()) >= 28);
+await d.getByRole('link', { name: 'De revendedores' }).click(); await d.waitForURL(/tipo=revenda/); await d.getByText('Leo Pires').waitFor(); ok('lista só as dos revendedores', !(await d.getByText('João Lima').count()));
+await d.goto(S + '/painel/relatorios'); await foto(d, 'relatorios'); const baixa = async (f) => { const r = await d.context().request.get(S + '/painel/relatorios/baixar?' + f); return (await r.text()).trim().split('\r\n'); };
+const csv = await baixa(''); ok('arquivo traz todos os pagamentos', csv.length - 1 === Number(sql(`select count(*) from central.pagamentos where estado = 'paga' and pago_em between date_trunc('month', central.hoje()) and central.hoje()`)) && csv.some((x) => x.includes('"Leo Pires"') && x.endsWith(';79,90;1,99;70,12;7,79')), csv.join('\n'));
+ok('arquivo respeita o filtro', (await baixa('tipo=minhas')).every((x, i) => !i || x.includes('"Venda sua"'))); sql(`update central.assinaturas set nome = '=1+1' where email = 'leo@teste.test'`); ok('nome não vira fórmula na planilha', (await baixa('')).some((x) => x.includes(`"'=1+1"`))); sql(`update central.assinaturas set nome = 'Leo Pires' where email = 'leo@teste.test'`);
+await d.goto(S + '/painel'); await d.getByLabel('Sistema', { exact: true }).selectOption({ label: 'SistemaJá' }); await d.getByRole('button', { name: 'Filtrar' }).click(); await d.getByText('Nenhum pagamento neste período').waitFor(); ok('filtro por sistema', true);
+const cel = await abre(true); await cel.context().addCookies(await d.context().cookies()); for (const [u, n] of [['', 'painel'], ['/assinaturas', 'clientes'], ['/sistemas', 'sistemas'], ['/revendedores', 'revendedores'], ['/relatorios', 'relatorios'], ['/ajustes', 'ajustes']]) { await cel.goto(S + '/painel' + u); await foto(cel, `celular-${n}`); }
 await cel.goto(S + '/painel'); ok('menu guardado no celular', !(await cel.locator('#menu').isVisible())); await cel.getByRole('button', { name: 'Abrir o menu' }).click(); await cel.waitForTimeout(300); if (FOTOS) await cel.screenshot({ path: `${FOTOS}/celular-menu.png` }); ok('menu abre na esquerda', (await cel.locator('#menu').boundingBox()).x === 0);
 await cel.locator('#menu').getByRole('link', { name: 'Clientes' }).click(); await cel.getByRole('heading', { name: 'Clientes' }).waitFor(); ok('escolher uma página fecha o menu', !(await cel.locator('#menu').isVisible()));
 await cel.goto(S + '/painel/assinaturas?busca=bia'); ok('busca', (await cel.locator('details summary', { hasText: 'Bia Reis' }).count()) === 1 && !(await cel.getByText('João Lima').count()));
 await cel.locator('summary', { hasText: 'Bia Reis' }).click(); await cel.locator('summary', { hasText: 'Cancelar assinatura' }).click(); await cel.getByRole('button', { name: 'Sim, cancelar' }).click(); await ate('dono cancela pelo painel', () => sql(`select cancelada from central.assinaturas where email = 'bia@teste.test'`) === 't');
 
 // ---------- o banco fechado para quem não é o servidor ----------
-for (const papel of ['anon', 'authenticated']) for (const q of ['select * from central.assinaturas', 'select * from central.sistemas', `select central.resumo(current_date)`]) assert.throws(() => sql(`set role ${papel}; ${q}`), /permission denied/); ok('banco fechado para visitante e para logado', true);
+for (const papel of ['anon', 'authenticated']) for (const q of ['select * from central.assinaturas', 'select * from central.sistemas', `select central.relatorio(current_date, current_date)`]) assert.throws(() => sql(`set role ${papel}; ${q}`), /permission denied/); ok('banco fechado para visitante e para logado', true);
 ok('nenhum erro no navegador', !erros.length, erros.join('\n')); await b.close(); site.close(); console.log(`${feitos} conferências`); process.exit(0);

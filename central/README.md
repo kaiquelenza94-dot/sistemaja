@@ -5,7 +5,7 @@ O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação
 
 | Parte | Onde |
 |---|---|
-| Painel único de vendas, clientes, sistemas, revendedores, avisos e ajustes | `/painel` |
+| Painel único de vendas, relatórios, clientes, sistemas, revendedores, avisos e ajustes | `/painel` |
 | Tela de pagamento (Pix, boleto e cartão) | `/pagar/<assinatura>` |
 | Link de venda, com ou sem revendedor | `/assinar/<sistema>/<plano>?r=<revendedor>` |
 | Ligação com os sistemas | `/api/v1` e `integracao/central.ts` |
@@ -16,7 +16,11 @@ O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação
 3. A central avisa o sistema: `acesso.liberado`, `acesso.bloqueado` ou `cobranca.lembrete`. Se ele não responder, ela tenta de novo por até quatro dias.
 4. Atrasou mais que a tolerância (3 dias, muda em Ajustes): bloqueia. Pagou: volta. Cancelou: vale até o fim do período pago. Estorno e contestação contam como não pago.
 
-**Revendedor**: a parte dele é separada pelo Asaas na hora do pagamento e cai direto na conta Asaas dele. A porcentagem é sobre o valor líquido, já sem a tarifa.
+**Suas vendas e vendas de revendedores**: o painel e os relatórios separam as duas. Nas suas, vendido menos a tarifa é seu. Nas dos revendedores sai também a parte deles, que o Asaas separa na hora e deposita na conta Asaas de cada um. As porcentagens são sobre o valor líquido, já sem a tarifa. O revendedor pode vender:
+- **o sistema que ele criou**, pelo preço dele: você fica com a sua taxa (10% de início; muda em Ajustes e em cada revendedor);
+- **um plano seu**, pelo link com `?r=`: ele fica com a comissão cadastrada.
+
+Nos dois casos a cobrança é criada na sua conta Asaas: estorno e contestação do cliente final chegam a você.
 
 **Marca**: Pix e boleto aparecem na sua página, sem nada do Asaas. Restam dois lugares fora do nosso controle: o aplicativo do banco de quem paga mostra o nome cadastrado na conta Asaas (e pode mostrar o Asaas como instituição), e o cartão é digitado na página do Asaas com a sua logo, para o número do cartão nunca passar pelo nosso servidor.
 
@@ -36,6 +40,11 @@ Copiar `integracao/central.ts` para o sistema e cadastrar na hospedagem dele `CE
 ```ts
 const { link } = await criarAssinatura({ ref: usuario.id, nome, email, documento, plano: "revenda", revendedor: "rita-souza" });
 const { liberado } = await acesso({ ref: usuario.id });
+```
+Quando alguém cria um sistema para revender, o seu sistema cadastra os dois e recebe o link de venda:
+```ts
+await cadastrarRevendedor({ codigo: "rita-souza", nome, email, carteira: walletId });
+const { link } = await salvarSistemaDoRevendedor({ revendedor: "rita-souza", codigo: "barbearia-top", nome: "Barbearia Top", preco: 7990 });
 ```
 O exemplo do endereço que recebe os avisos está no fim do arquivo. Quem compra pelo link de venda chega sem `ref`: o sistema reconhece pelo e-mail.
 

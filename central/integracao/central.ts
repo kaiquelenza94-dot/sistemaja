@@ -13,6 +13,10 @@ async function chama<T>(caminho: string, metodo = "GET", corpo?: unknown): Promi
 /** Cria a assinatura e devolve o link da tela de pagamento. `ref` é o código do cliente no seu sistema; repetir devolve a mesma. */
 export const criarAssinatura = (p: { ref: string; nome: string; email: string; documento: string; plano: string; revendedor?: string }) =>
   chama<{ assinatura: string; link: string }>("/assinaturas", "POST", p);
+/** Cadastra quem revende. Repetir com a mesma carteira não muda nada. `carteira` é o walletId da conta Asaas dele. */
+export const cadastrarRevendedor = (p: { codigo: string; nome: string; email?: string; carteira: string }) => chama<{ codigo: string; taxa: number }>("/revendedores", "POST", p);
+/** Sistema que o revendedor criou e vende pelo preço dele (`preco` em centavos). Repetir o mesmo `codigo` atualiza. */
+export const salvarSistemaDoRevendedor = (p: { revendedor: string; codigo: string; nome: string; preco: number; ativo?: boolean }) => chama<{ plano: string; link: string }>("/planos", "POST", p);
 /** Para as cobranças. O período já pago continua valendo. */
 export const cancelarAssinatura = (ref: string) => chama<{ cancelada: true; pago_ate: string | null }>(`/assinaturas?ref=${encodeURIComponent(ref)}`, "DELETE");
 /** Situação na hora. Quem comprou pelo link de venda não tem `ref`: consulte pelo e-mail. */
@@ -21,7 +25,7 @@ export const acesso = (quem: { ref: string } | { email: string }) =>
 
 export type AvisoDaCentral = {
   id: string; evento: "acesso.liberado" | "acesso.bloqueado" | "cobranca.lembrete"; quando: string; assinatura: string;
-  ref: string | null; nome: string; email: string; plano: string; pago_ate: string | null; link: string; vence?: string; centavos?: number;
+  ref: string | null; nome: string; email: string; plano: string; revendedor: string | null; pago_ate: string | null; link: string; vence?: string; centavos?: number;
 };
 /** Confere se o aviso veio mesmo da central (até 5 minutos atrás) e devolve o conteúdo; null = recuse com 401. */
 export async function lerAviso(req: Request): Promise<AvisoDaCentral | null> {

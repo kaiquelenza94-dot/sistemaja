@@ -8,9 +8,9 @@ const I: Record<string, string> = {
   vendas: "M4 20V11M10 20V4M16 20v-7M22 20H2", clientes: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M17 4a4 4 0 0 1 0 7M19 15a6 6 0 0 1 3 5v1",
   sistemas: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   revendedores: "M7 7h.01M3 5v6l10 10 8-8L11 3H5a2 2 0 0 0-2 2Z", avisos: "M6 9a6 6 0 0 1 12 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4",
-  ajustes: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
+  relatorios: "M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h7", ajustes: "M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4",
 };
-const ITENS = [["/painel", "Vendas", "vendas"], ["/painel/assinaturas", "Clientes", "clientes"], ["/painel/sistemas", "Sistemas", "sistemas"], ["/painel/revendedores", "Revendedores", "revendedores"], ["/painel/avisos", "Avisos", "avisos"], ["/painel/ajustes", "Ajustes", "ajustes"]];
+const ITENS = [["/painel", "Vendas", "vendas"], ["/painel/relatorios", "Relatórios", "relatorios"], ["/painel/assinaturas", "Clientes", "clientes"], ["/painel/sistemas", "Sistemas", "sistemas"], ["/painel/revendedores", "Revendedores", "revendedores"], ["/painel/avisos", "Avisos", "avisos"], ["/painel/ajustes", "Ajustes", "ajustes"]];
 const Icone = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 /** Menu na lateral esquerda. No celular ele fica guardado e abre pelo botão, por cima da página. */

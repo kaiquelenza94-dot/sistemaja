@@ -14,10 +14,10 @@ export async function pega<T>(consulta: PromiseLike<{ data: unknown; error: { me
   return data as T;
 }
 
-export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean };
+export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean; taxa: number };
 export type Sistema = { id: string; slug: string; nome: string; cor: string; logo: string; avisos_url: string; avisos_segredo: string; volta_url: string; ativo: boolean };
-export type Plano = { id: string; sistema_id: string; codigo: string; nome: string; centavos: number; ativo: boolean };
-export type Revendedor = { id: string; codigo: string; nome: string; email: string; carteira: string; tipo: "percentual" | "fixo"; valor: number; ativo: boolean };
+export type Plano = { id: string; sistema_id: string; codigo: string; nome: string; centavos: number; ativo: boolean; revendedor_id: string | null };
+export type Revendedor = { id: string; codigo: string; nome: string; email: string; carteira: string; tipo: "percentual" | "fixo"; valor: number; taxa: number; ativo: boolean };
 export type Assinatura = {
   id: string; sistema_id: string; plano_id: string; revendedor_id: string | null; ref: string | null; nome: string; email: string; centavos: number;
   comissao_tipo: "percentual" | "fixo" | null; comissao_valor: number | null; asaas_cliente: string | null; asaas_assinatura: string | null;

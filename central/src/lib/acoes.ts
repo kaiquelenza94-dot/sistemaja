@@ -6,10 +6,11 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { resumo } from "@/lib/api";
 import { asaas, asaasLigado, confereAssinatura, ErroAsaas, EVENTOS } from "@/lib/asaas";
-import { cancelar } from "@/lib/assinar";
+import { cancelar, Recusa } from "@/lib/assinar";
 import { rodaDepois, rodaTarefas } from "@/lib/avisos";
 import { banco, config, pega, type Assinatura } from "@/lib/banco";
 import { centavos, ehUuid, paraCodigo } from "@/lib/formato";
+import { carteira, salvaProduto } from "@/lib/revenda";
 import { exigeDono, login } from "@/lib/sessao";
 import { enderecoDoSite } from "@/lib/site";
 
@@ -20,7 +21,7 @@ class Aviso extends Error {}
 async function comoDono(faz: () => Promise<Estado>): Promise<Estado> {
   await exigeDono();
   try { const r = await faz(); revalidatePath("/painel", "layout"); return r; } catch (e) {
-    if (e instanceof Aviso || e instanceof ErroAsaas) return { erro: e.message };
+    if (e instanceof Aviso || e instanceof ErroAsaas || e instanceof Recusa) return { erro: e.message };
     if ((e as { code?: string }).code === "23505") return { erro: "Já existe outro com este endereço ou código." };
     console.error("painel", e);
     return { erro: "Não consegui salvar. Tente de novo." };
@@ -92,15 +93,19 @@ export const salvarPlano = async (_: Estado, f: FormData) => comoDono(async () =
 });
 
 export const salvarRevendedor = async (_: Estado, f: FormData) => comoDono(async () => {
-  const nome = t(f, "nome").slice(0, 80), carteira = t(f, "carteira").toLowerCase(), tipo = t(f, "tipo") === "fixo" ? "fixo" : "percentual", v = centavos(f.get("valor"));
+  const nome = t(f, "nome").slice(0, 80), tipo = t(f, "tipo") === "fixo" ? "fixo" : "percentual", v = centavos(f.get("valor")), taxa = centavos(f.get("taxa")) / 100;
   if (!nome) throw new Aviso("Escreva o nome do revendedor.");
-  if (!ehUuid(carteira)) throw new Aviso("Confira o código da carteira. Ele tem este formato: 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f.");
-  if (!(v > 0) || (tipo === "percentual" && v > 9000)) throw new Aviso(tipo === "percentual" ? "A comissão vai até 90%." : "Escreva o valor da comissão.");
-  if (asaasLigado() && (await asaas<{ data: { id: string }[] }>("/wallets/")).data.some((w) => w.id === carteira)) throw new Aviso("Esta carteira é a da sua própria conta. Use a carteira da conta Asaas do revendedor.");
-  const dados = { nome, email: t(f, "email").slice(0, 200), carteira, tipo, valor: tipo === "percentual" ? v / 100 : v, ativo: f.get("ativo") !== null || !f.get("id") };
+  if (!(v >= 0) || (tipo === "percentual" && v > 9000)) throw new Aviso(tipo === "percentual" ? "A comissão vai até 90%." : "Escreva o valor da comissão.");
+  if (!(taxa >= 1 && taxa <= 90)) throw new Aviso("Sua taxa vai de 1 a 90%.");
+  const dados = { nome, email: t(f, "email").slice(0, 200), carteira: await carteira(t(f, "carteira")), tipo, valor: tipo === "percentual" ? v / 100 : v, taxa, ativo: f.get("ativo") !== null || !f.get("id") };
   const db = banco();
   await pega(f.get("id") ? db.from("revendedores").update(dados).eq("id", id(f)) : db.from("revendedores").insert({ ...dados, codigo: codigo(nome) }));
   return { certo: f.get("id") ? "Salvo. Vale para as próximas vendas." : "Revendedor cadastrado." };
+});
+export const criarProduto = async (_: Estado, f: FormData) => comoDono(async () => {
+  const revendedor = await pega<{ id: string; codigo: string }>(banco().from("revendedores").select("id, codigo").eq("id", id(f)).single());
+  await salvaProduto({ sistema: id(f, "sistema"), revendedor, nome: t(f, "nome"), centavos: centavos(f.get("preco")) });
+  return { certo: "Sistema cadastrado. O link de venda está na lista." };
 });
 
 const assinatura = (f: FormData) => pega<Assinatura>(banco().from("assinaturas").select("*").eq("id", id(f)).single());
@@ -129,8 +134,10 @@ export const salvarMarca = async (_: Estado, f: FormData) => comoDono(async () =
 });
 export const salvarRegras = async (_: Estado, f: FormData) => comoDono(async () => {
   const [tolerancia, lembrete] = ["tolerancia", "lembrete"].map((k) => Number(t(f, k)));
+  const taxa = centavos(f.get("taxa")) / 100;
+  if (!(taxa >= 1 && taxa <= 90)) throw new Aviso("Sua taxa vai de 1 a 90%.");
   if (![tolerancia, lembrete].every((n) => Number.isInteger(n) && n >= 0 && n <= 30)) throw new Aviso("Use de 0 a 30 dias.");
-  await pega(banco().from("config").update({ tolerancia, lembrete, emails_asaas: f.get("emails_asaas") === "on" }).eq("id", true));
+  await pega(banco().from("config").update({ tolerancia, lembrete, emails_asaas: f.get("emails_asaas") === "on", taxa }).eq("id", true));
   after(rodaDepois);
   return { certo: "Salvo." };
 });

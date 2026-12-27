@@ -44,6 +44,9 @@ code,.cod{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anyw
 .segredo{padding:14px;border-radius:10px;background:var(--claro);display:grid;gap:8px}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:650;color:var(--marca)}details[open] summary{margin-bottom:10px}
 .vazio{padding:10px 0;color:var(--suave);max-width:60ch}
+.conta{margin:14px 0 0;font-variant-numeric:tabular-nums}.conta div{display:flex;justify-content:space-between;gap:16px;padding:9px 0}.conta dt{color:var(--suave)}.conta dd{margin:0;white-space:nowrap}.conta .total{margin-top:4px;border-top:1px solid var(--linha);padding-top:13px;font-weight:700;font-size:18px}.conta .total dt{color:inherit}
+.abas{display:flex;flex-wrap:wrap;gap:6px}.abas a{min-height:44px;padding:0 16px;display:flex;align-items:center;border:1px solid var(--linha);border-radius:99px;background:var(--papel);color:inherit;text-decoration:none;font-weight:550;font-size:15px}.abas a[aria-current]{background:var(--marca);border-color:var(--marca);color:#fff}
+.filtros{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end}
 
 /* pagamento */
 .balcao{min-height:100dvh;padding:28px 16px 48px;background:linear-gradient(var(--marca) 0 210px,var(--fundo) 210px)}
@@ -69,5 +72,5 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
  .papel{padding:18px}
  .tab thead{display:none}.tab,.tab tbody,.tab tr,.tab td{display:block}.tab tr{padding:12px 0;border-bottom:1px solid var(--linha)}.tab tr:last-child{border:0}.tab td,.tab .n{border:0;padding:3px 0;display:flex;justify-content:space-between;gap:14px;text-align:right}.tab td[data-t]::before{content:attr(data-t);color:var(--suave);text-align:left;flex:none}.tab td:not([data-t]){text-align:left}
 }
-@media print{.balcao{background:#fff}.meios,.btn,.espera,.nao-imprime{display:none!important}}
+@media print{.barra,.menu{display:none!important}.casca{display:block}.miolo{padding:0;max-width:none}.papel{break-inside:avoid}.balcao{background:#fff}.meios,.btn,.espera,.nao-imprime{display:none!important}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

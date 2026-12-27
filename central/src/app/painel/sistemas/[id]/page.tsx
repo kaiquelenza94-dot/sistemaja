@@ -11,10 +11,10 @@ export default async function UmSistema({ params }: PageProps<"/painel/sistemas/
   await exigeDono();
   const { id } = await params, s = ehUuid(id) ? await pega<(Sistema & { planos: Plano[] }) | null>(banco().from("sistemas").select("*, planos(*)").eq("id", id).maybeSingle()) : null;
   if (!s) notFound();
-  const planos = s.planos.sort((a, b) => a.centavos - b.centavos), eu = <input type="hidden" name="id" value={s.id} />;
+  const planos = s.planos.filter((p) => !p.revendedor_id).sort((a, b) => a.centavos - b.centavos), eu = <input type="hidden" name="id" value={s.id} />;
   return <><h1>{s.nome}</h1><div className="duas">
     <div className="pilha">
-      <section className="papel pilha"><h2>Planos mensais</h2>
+      <section className="papel pilha"><h2>Seus planos mensais</h2>
         {planos.map((p) => <details key={p.id}><summary>{p.nome}, {brl(p.centavos)} por mês{!p.ativo && " (fora de venda)"}</summary><div className="pilha">
           <p><small>Link de venda</small><br /><a className="cod" href={`/assinar/${s.slug}/${p.codigo}`}>{enderecoDoSite()}/assinar/{s.slug}/{p.codigo}</a></p><p><small>Código do plano no sistema: <code>{p.codigo}</code></small></p>
           <Formulario acao={salvarPlano} botao="Salvar plano" sec><input type="hidden" name="id" value={p.id} /><label className="campo">Preço por mês<input type="text" inputMode="decimal" name="preco" defaultValue={(p.centavos / 100).toFixed(2).replace(".", ",")} required /></label><label className="fila"><input type="checkbox" name="ativo" defaultChecked={p.ativo} /> À venda</label></Formulario></div></details>)}

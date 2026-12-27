@@ -22,10 +22,15 @@ export async function assinar(sistema: Sistema, plano: Plano, p: Pedido): Promis
     if (ja) return retoma(ja, plano, doc);
   }
   let rev: Revendedor | null = null;
-  if (p.revendedor) {
-    rev = await pega<Revendedor | null>(db.from("revendedores").select("*").eq("codigo", p.revendedor).eq("ativo", true).maybeSingle());
+  // Sistema do próprio revendedor: a venda é sempre dele, e a parte do dono é a taxa
+  const dele = !!plano.revendedor_id;
+  if (dele || p.revendedor) {
+    const q = db.from("revendedores").select("*").eq("ativo", true);
+    rev = await pega<Revendedor | null>((dele ? q.eq("id", plano.revendedor_id!) : q.eq("codigo", p.revendedor!)).maybeSingle());
+    if (rev && dele && p.revendedor && p.revendedor !== rev.codigo) throw new Recusa("Este sistema é de outro revendedor.", 409);
+    if (rev && !dele && !Number(rev.valor)) throw new Recusa("Este revendedor não vende este plano.", 409);
     if (!rev) throw new Recusa("Este link de revenda não está mais ativo.", 404);
-    if (rev.tipo === "fixo" && rev.valor > plano.centavos * 0.8) throw new Recusa("A comissão deste revendedor é maior do que este plano permite.", 409);
+    if (!dele && rev.tipo === "fixo" && rev.valor > plano.centavos * 0.8) throw new Recusa("A comissão deste revendedor é maior do que este plano permite.", 409);
   }
   // CPF não é guardado aqui: quem reconhece a pessoa é o Asaas
   const cliente = (await asaas<{ data: { id: string }[] }>(`/customers?cpfCnpj=${doc}&email=${encodeURIComponent(email)}&limit=1`)).data[0]?.id ?? null;
@@ -42,7 +47,7 @@ export async function assinar(sistema: Sistema, plano: Plano, p: Pedido): Promis
   try {
     nova = await pega<Assinatura>(db.from("assinaturas").insert({
       sistema_id: sistema.id, plano_id: plano.id, revendedor_id: rev?.id ?? null, ref, nome, email, centavos: plano.centavos,
-      comissao_tipo: rev?.tipo ?? null, comissao_valor: rev?.valor ?? null, origem: p.origem ?? null,
+      comissao_tipo: dele ? "percentual" : rev?.tipo ?? null, comissao_valor: dele ? 100 - Number(rev!.taxa) : rev?.valor ?? null, origem: p.origem ?? null,
     }).select("*").single());
   } catch (e) {
     if ((e as { code?: string }).code === "23505") throw new Recusa("Este pedido já está em andamento. Tente de novo em instantes.", 409);
@@ -102,7 +107,7 @@ async function primeiroVencimento(a: Assinatura) {
 
 export async function cancelar(a: Assinatura) {
   if (a.cancelada) return;
-  if (!a.asaas_assinatura) { await pega(banco().from("assinaturas").update({ cancelada: true }).eq("id", a.id).is("asaas_assinatura", null)); return; }
+  if (!a.asaas_assinatura) { await pega(banco().from("assinaturas").update({ cancelada: true, cancelada_em: new Date().toISOString() }).eq("id", a.id).is("asaas_assinatura", null)); return; }
   await cancelaNoAsaas(a.asaas_assinatura);
   await pega(banco().rpc("encerra", { p_assinatura: a.asaas_assinatura }));
 }
