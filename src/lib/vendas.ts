@@ -9,6 +9,8 @@ export const NICHE_FEATURES: Record<string, string[]> = {
   petshop: [...BASE, "Planos mensais de banho e tosa", "Lembrete de retorno e fidelidade"],
   personal: ["Alunos, matrículas e mensalidades com cobrança e renovação", "Aplicativo do aluno com treino, evolução, aulas e QR code de entrada", "Agenda de aulas com vagas, reserva online e chamada",
     "Avaliação física com gráficos de evolução", "Funil de vendas e aula experimental pelo site", "Avisos prontos no WhatsApp para vencimento, atraso e aluno sumido", "Comissão dos professores, caixa e relatórios de inadimplência"],
+  musculacao: ["A pessoa diz se quer emagrecer, ganhar massa ou os dois, e o app monta o treino", "Ela escolhe os dias da semana e o app divide todos os músculos neles", "29 exercícios com boneco 3D, onde pega, passo a passo falado e erros comuns", "Registro de cargas, cronômetro de descanso, recordes e gráficos", "O cliente final assina e paga pelo app, e você acompanha tudo no painel",
+    "Você não precisa ser professor nem montar treino para ninguém"],
   restaurante: ["Cardápio digital com fotos para lanche, pastel, pizza, açaí, doce ou marmita", "Pedido pelo link para entrega ou retirada, sem taxa de aplicativo", "Tem mesas? Comandas, pedido por QR code e o garçom no celular", "PDV, controle de caixa e impressão dos pedidos", "Painel da cozinha com tempo de cada pedido",
     "Entregas próprias com bairros, taxas e acerto do entregador", "Estoque de ingredientes, ficha técnica e lucro de cada produto", "Cupons, fidelidade, clientes e campanhas no WhatsApp", "Pix com QR code do valor certo e relatórios de vendas"],
   clinica: ["Agenda médica por profissional, sala e unidade, com agendamento online", "Prontuário eletrônico com acesso só de quem atende e registro de cada abertura", "Receitas, pedidos de exame, atestados e anamnese prontos para imprimir", "Confirmação por link, lembretes prontos no WhatsApp e controle de retornos", "Odontograma para dentistas e teleconsulta para quem oferece",
@@ -23,6 +25,7 @@ export const NICHE_FEATURES: Record<string, string[]> = {
 const NICHE_FOR: Record<string, { lead: string; list: string[] }> = {
   salao: { lead: "Um sistema só, que serve para:", list: ["Salão de beleza", "Clínica de estética", "Manicure e pedicure", "Nail designer", "Sobrancelha e cílios", "Esmalteria"] },
   restaurante: { lead: "Serve para quem vende comida:", list: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"] },
+  musculacao: { lead: "Feito para vender direto a quem quer treinar:", list: ["Quem quer emagrecer", "Quem quer ganhar massa", "Quem está começando na academia", "Quem treina sem professor", "Quem voltou a treinar"] },
   clinica: { lead: "Um sistema só, que serve para:", list: ["Clínica médica", "Consultório", "Odontologia", "Psicologia", "Fisioterapia", "Nutrição", "Fonoaudiologia"] },
   advocacia: { lead: "Um sistema só, que serve para:", list: ["Escritório de advocacia", "Advogado autônomo", "Sociedade de advogados", "Departamento jurídico"] },
   imobiliaria: { lead: "Um sistema só, que serve para:", list: ["Imobiliária", "Corretor autônomo", "Administradora de aluguel", "Equipe de vendas", "Loteadora"] },
@@ -32,10 +35,10 @@ export const nicheFor = (niche: string | null | undefined) => NICHE_FOR[key(nich
 export const nicheForLead = (niche: string | null | undefined) => NICHE_FOR[key(niche)]?.lead ?? "";
 
 /** Emoji do nicho nos textos prontos e no app da equipe. */
-const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", restaurante: "🍽️", clinica: "🩺", imobiliaria: "🏠", advocacia: "⚖️" };
+const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petshop: "🐶", personal: "💪", musculacao: "🏋️", restaurante: "🍽️", clinica: "🩺", imobiliaria: "🏠", advocacia: "⚖️" };
 export const nicheEmoji = (niche: string | null | undefined) => EMOJI[key(niche)] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */
-export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "clinica" ? "Clínica Vida Plena" : slug === "advocacia" ? "Andrade & Lima Advocacia" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
+export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "musculacao" ? "Carga Máxima" : slug === "clinica" ? "Clínica Vida Plena" : slug === "advocacia" ? "Andrade & Lima Advocacia" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
 
 export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[key(niche)] ?? BASE;

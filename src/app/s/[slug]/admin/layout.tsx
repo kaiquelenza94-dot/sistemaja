@@ -17,6 +17,7 @@ import { daysLeft } from "@/lib/metrics";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { hasHealthRecord } from "@/lib/estetica";
@@ -43,7 +44,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const { count: todayCount } = await supabase.from("appointments").select("id", { count: "exact", head: true })
     .eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", d0.toISOString()).lt("starts_at", new Date(d0.getTime() + 86400000).toISOString());
   const a = `${base}/admin`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const gym = isGym(s.niche_slug), studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
   const { count: newOrders } = food ? await supabase.from("food_orders").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("status", "new") : { count: 0 };
   const { data: due } = who?.can(["medico", "recepcao"]) ? await supabase.rpc("clinic_messages", { p_system: s.id }) : { data: null };
   const { data: realtyDue } = agent ? await supabase.rpc("realty_queue", { p_system: s.id }) : { data: null };
@@ -68,6 +69,20 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
     { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
     { href: `${a}/integracoes`, label: "Pagamentos e apps", icon: "card", group: "Sistema" },
+    { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
+  ] : gym ? [
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
+    { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
+    { href: `${a}/alunos`, label: "Clientes", icon: "clientes", group: "Operação" },
+    { href: `${a}/notificacoes`, label: "Recados prontos", icon: "bell", group: "Operação" },
+    { href: `${a}/planos`, label: "Planos à venda", icon: "planos", group: "Vendas" },
+    { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Vendas" },
+    { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Vendas" },
+    { href: `${a}/avisos`, label: "Avisos no app", icon: "layers", group: "Vendas" },
+    { href: `${a}/mensalidades`, label: "Mensalidades", icon: "card", group: "Financeiro" },
+    { href: `${a}/matriculas`, label: "Assinaturas", icon: "repeat", group: "Financeiro" },
+    { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
+    { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
   ] : studio ? [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
@@ -131,12 +146,12 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
       titles={law ? { [`${a}/pecas`]: "Peça" } : agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : undefined}
-      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : gym ? [{ href: `${a}/alunos`, label: "Clientes", icon: "clientes" }, { href: `${a}/mensalidades`, label: "Receber", icon: "card" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={s.offer_id && role === "admin" ? [...items, { href: `${base}/assinatura`, label: "Minha assinatura", icon: "card", group: "Sistema" }] : items}
-      tip={{ title: law ? "Site e área do cliente" : agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
-      search={clinic ? { action: `${a}/pacientes`, placeholder: "Buscar pacientes..." } : studio ? { action: `${a}/alunos`, placeholder: "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
+      tip={{ title: law ? "Site e área do cliente" : agent ? "Seu site imobiliário" : clinic ? "Site e área do paciente" : food ? "Seu cardápio digital" : gym ? "O app dos seus clientes" : studio ? "Seu site e o app do aluno" : "Seu site de agendamento", text: `Veja como seus ${gym ? "clientes" : studio ? "alunos" : clinic ? "pacientes" : "clientes"} enxergam o sistema.`, href: base || "/", label: "Abrir site" }}
+      search={clinic ? { action: `${a}/pacientes`, placeholder: "Buscar pacientes..." } : studio ? { action: `${a}/alunos`, placeholder: gym ? "Buscar clientes..." : "Buscar alunos..." } : { action: `${a}/clientes`, placeholder: "Buscar clientes..." }}
       bell={law ? { href: law.can(["socio", "advogado", "secretaria", "financeiro"]) ? `${a}/mensagens` : `${a}/tarefas`, count: (lawDue as unknown[] | null)?.length ?? 0 } : agent ? { href: `${a}/mensagens`, count: (realtyDue as unknown[] | null)?.length ?? 0 } : clinic ? { href: who?.can(["medico", "recepcao"]) ? `${a}/mensagens` : `${a}/contas`, count: (due as unknown[] | null)?.length ?? 0 } : food ? { href: `${a}/pedidos`, count: newOrders ?? 0 } : { href: studio ? `${a}/notificacoes` : `${a}/agenda`, count: todayCount ?? 0 }}
       userName={law?.staff && law.me ? law.me.name : who?.staff && who.me ? who.me.name : agent?.staff && agent.me ? agent.me.name : user.email?.split("@")[0] ?? "Admin"}
       userSub={backHref ? <a href={backHref} className="hover:underline">← Meus sistemas</a> : who?.staff || agent?.staff || law?.staff ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">{law ? lawJobLabel(law.job!) : agent ? realtyJobLabel(agent.job!) : jobLabel(who!.job!)} · Sair</button></form> : "Administrador"}

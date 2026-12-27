@@ -1,5 +1,6 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
 import { nicheKey } from "@/lib/estetica";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isClinic } from "@/lib/clinica";
 import { isLaw } from "@/lib/advocacia";
@@ -111,6 +112,28 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Relatórios e escolha o período.", "Veja recebido, despesas, lucro e inadimplência.", "Confira matrículas novas e cancelamentos.", "Mais abaixo: valor por plano, origem dos alunos e motivos de saída."] },
   { id: "est-divulgar", title: "Divulgar a aula experimental", desc: "Site, link da bio, QR code e textos prontos.", min: 1, niches: ["personal"],
     steps: ["Entre em Divulgar.", "Copie o link do site e o da página de links.", "Baixe o QR code da aula experimental e cole na recepção.", "Use os textos prontos: quem preenche cai no funil."] },
+  { id: "mus-config", title: "Configurar o seu app", desc: "Nome, cor, logo e a regra dos 7 dias grátis.", min: 1, niches: ["musculacao"],
+    steps: ["Entre em Configurações.", "Preencha nome, frase, WhatsApp e escolha a cor.", "Em Quem pode treinar pelo app, deixe aberto ou use 7 dias grátis.", "Salve: o app dos seus clientes muda na hora."] },
+  { id: "mus-planos", title: "Montar os planos que você vende", desc: "Preço, duração e o que está incluso.", min: 1, niches: ["musculacao"],
+    steps: ["Entre em Planos à venda: três já vêm prontos.", "Abra um plano e mude o preço.", "Escreva o que está incluso e salve.", "O cliente assina sozinho em Minha assinatura."] },
+  { id: "mus-divulgar", title: "Divulgar e vender o app", desc: "Site, link da bio, QR code e textos.", min: 1, niches: ["musculacao"],
+    steps: ["Entre em Divulgar e copie o link.", "Coloque a página de links na bio do Instagram.", "Baixe o QR code.", "Use os textos prontos para quem quer emagrecer ou ganhar massa."] },
+  { id: "mus-comecar", title: "Como o cliente monta o treino", desc: "Objetivo, dias da semana e pronto.", min: 1, niches: ["musculacao"],
+    steps: ["O cliente cria a conta e escolhe o objetivo.", "Ele diz quantas vezes vai treinar e em quais dias.", "Conta se está começando ou já treina.", "O app divide os músculos nos dias e monta a semana."] },
+  { id: "mus-fazer", title: "Ver como fazer cada exercício", desc: "O boneco, o zoom no músculo e o passo a passo falado.", min: 1, niches: ["musculacao"],
+    steps: ["Toque no boneco de qualquer exercício.", "O vídeo dá zoom no músculo: em vermelho é onde pega, em laranja o que ajuda.", "Toque em Ouvir para o passo a passo falado.", "Use a câmera lenta e confira os erros comuns."] },
+  { id: "mus-treinar", title: "Treinar e registrar as cargas", desc: "Séries, carga, repetições e descanso.", min: 1, niches: ["musculacao"],
+    steps: ["Na tela de início, toque em Começar treino.", "A carga da última vez já vem preenchida.", "Marque a série feita: o descanso começa sozinho.", "No fim, diga como foi e toque em Concluir treino."] },
+  { id: "mus-mudar", title: "Mudar objetivo, dias ou exercícios", desc: "A semana muda e o histórico fica.", min: 1, niches: ["musculacao"],
+    steps: ["Em Minha semana, toque em Mudar objetivo ou dias.", "Escolha de novo e toque em Montar de novo.", "Para mudar só um dia, abra Trocar exercícios.", "Suas cargas e recordes continuam guardados."] },
+  { id: "mus-evolucao", title: "Recordes, peso e evolução", desc: "Gráficos de carga, recordes e medidas.", min: 1, niches: ["musculacao"],
+    steps: ["Abra Cargas e recordes e escolha o exercício.", "Veja o gráfico, os recordes e as séries por músculo.", "Em Peso e medidas, anote o seu peso.", "O gráfico mostra a mudança com o tempo."] },
+  { id: "mus-clientes", title: "Acompanhar os seus clientes", desc: "Quem treina, quem assina e quem parou.", min: 1, niches: ["musculacao"],
+    steps: ["No Dashboard, veja os treinos do mês e o objetivo de cada um.", "Em Clientes, filtre quem está sem assinatura.", "Abra um cliente para ver plano, treinos e medidas.", "Chame no WhatsApp com um toque."] },
+  { id: "mus-mensalidade", title: "Receber as mensalidades", desc: "Quem pagou, quem atrasou e a cobrança pronta.", min: 1, niches: ["musculacao"],
+    steps: ["Entre em Mensalidades.", "Em Atrasadas, use o botão verde para cobrar no WhatsApp.", "Quando o cliente pagar, clique em Receber.", "O valor entra no Caixa na hora."] },
+  { id: "mus-recados", title: "Chamar quem parou de treinar", desc: "Mensagens prontas para cada situação.", min: 1, niches: ["musculacao"],
+    steps: ["Entre em Recados prontos.", "O sistema acha quem está há 10 dias ou mais sem treinar.", "Clique em Enviar para abrir o WhatsApp com a mensagem pronta.", "Depois marque Já avisei."] },
   { id: "rest-cardapio", title: "Montar o cardápio", desc: "Categorias, produtos, foto, promoção e esgotado.", min: 1, niches: ["restaurante"],
     steps: ["Entre em Cardápio.", "Em Novo produto, digite o nome, a categoria e o preço e clique em Criar produto.", "Coloque a foto e a descrição e clique em Salvar produto.", "Acabou hoje? Use Marcar esgotado e ele some do site na hora."] },
   { id: "rest-pizza", title: "Pizza com até 4 sabores", desc: "Tamanhos, quantos sabores e metade salgada, metade doce.", min: 1, niches: ["restaurante"],
@@ -348,7 +371,7 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "criar-sistema", title: "Criar o seu sistema", desc: "Escolha o nicho, o nome, a logo, a cor, o preço e os dias grátis.", min: 2,
-    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, clínica, imobiliária, advocacia...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
+    steps: ["Entre em Meus sistemas e links.", "Escolha o nicho (barbearia, salão e estética, delivery, musculação, clínica, imobiliária, advocacia...) e digite o nome do seu sistema.", "Envie a sua logo e escolha um tema de cor.", "Defina o preço mensal e os dias de teste grátis e clique em Criar sistema."] },
   { id: "pagina-venda", title: "Usar a página de venda", desc: "O link que você manda: o cliente se cadastra e recebe o acesso na hora.", min: 1,
     steps: ["Em Meus sistemas e links, clique em Copiar link.", "Mande no WhatsApp, no Instagram ou use em anúncios.", "Quem se cadastra recebe usuário e senha e o sistema já montado.", "Acompanhe os novos clientes em Clientes por nicho."] },
   { id: "site-vendas", title: "Montar o seu site de vendas", desc: "Um site com a sua marca mostrando todos os sistemas que você vende.", min: 1,
@@ -374,6 +397,8 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
 const ORDEM_SISTEMA = ["configuracoes", "servico", "profissional", "horarios", "comissao", "agendamento", "agendamento-online", "confirmacao", "lembretes", "fila", "cliente", "atendimento", "despesas", "produto", "pacotes", "planos", "fidelidade", "anamnese", "procedimentos", "fotos", "sessoes", "retornos", "campanha", "avisos", "divulgar", "relatorios", "app-profissional", "notas-fiscais"];
 /** Estúdio e personal: ordem própria. Só entram vídeos gravados no próprio estúdio. */
 const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", "est-aluno", "est-app-aluno", "est-mensalidade", "est-renovacao", "est-chamada", "est-checkin", "est-treino", "est-avaliacao", "est-notificacoes", "est-funil", "est-divulgar", "est-comissao", "est-app-professor", "est-relatorios", "est-servico", "est-produto", "est-despesas", "est-campanha", "est-avisos"];
+/** Treino de musculação: só vídeos gravados no próprio sistema. */
+const ORDEM_MUSCULACAO = ["mus-config", "mus-planos", "mus-divulgar", "mus-comecar", "mus-fazer", "mus-treinar", "mus-mudar", "mus-evolucao", "mus-clientes", "mus-mensalidade", "mus-recados"];
 /** Delivery próprio: só vídeos gravados no próprio sistema de comida. */
 const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-notificacoes", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
 /** Clínicas e consultórios: só vídeos gravados na própria clínica. */
@@ -396,6 +421,7 @@ const TEXTOS: Record<string, Record<string, Partial<Tutorial>>> = {
 export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   const niche = nicheKey(slug);
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
+  if (isGym(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_MUSCULACAO.includes(t.id)), ORDEM_MUSCULACAO);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
   if (isLaw(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ADVOCACIA.includes(t.id)), ORDEM_ADVOCACIA);
   if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);

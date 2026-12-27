@@ -10,11 +10,15 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, dateTime } from "@/lib/format";
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { HistoryRow, LoyaltyCard, UpcomingRow } from "@/components/MemberBits";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodHome from "@/components/food/FoodHome";
 import { currentStudent } from "@/lib/aluno";
+import Flash from "@/components/estudio/Flash";
 import NoStudent from "@/components/estudio/NoStudent";
+import GymLanding from "@/components/musculacao/GymLanding";
+import GymHome from "@/components/musculacao/GymHome";
 import StudentHome from "@/components/estudio/StudentHome";
 import Schedule from "@/components/estudio/Schedule";
 import TrialForm from "@/components/estudio/TrialForm";
@@ -38,7 +42,11 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   const studio = isStudio(s.niche_slug);
   if (studio && user) {
     const { me } = await currentStudent(slug, "/");
-    return me ? <div className="space-y-5"><PromoStrip systemId={s.id} base={base} to="/mensalidades" /><StudentHome supabase={supabase} system={s} base={base} me={me} /></div> : <NoStudent />;
+    return me ? <div className="space-y-5"><PromoStrip systemId={s.id} base={base} to="/mensalidades" /><Flash sp={await searchParams} />{isGym(s.niche_slug) ? <GymHome supabase={supabase} system={s} base={base} me={me} /> : <StudentHome supabase={supabase} system={s} base={base} me={me} />}</div> : <NoStudent gym={isGym(s.niche_slug)} />;
+  }
+  if (isGym(s.niche_slug)) {
+    const { data: rule } = await supabase.rpc("training_rule", { p_system: s.id });
+    return <div className="space-y-6"><PromoStrip systemId={s.id} base={base} to="/cadastro" /><GymLanding s={s} base={base} plans={(plans ?? []).filter((p) => p.kind !== "pacote")} trial={rule === false} /></div>;
   }
   if (!user) {
     const [{ data: pros }, { data: hours }, { data: reviews }, { data: stats }] = await Promise.all([

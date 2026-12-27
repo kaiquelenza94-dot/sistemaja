@@ -30,7 +30,7 @@ export default function NicheCards({ niches }: { niches: NicheRow[] }) {
               </ul>
               <div className="mt-auto flex items-end justify-between gap-3 border-t border-white/10 pt-4">
                 {n.suggested_price_cents ? (
-                  <p className="text-xs text-slate-300">Sugestão para revender<br /><b className="text-base text-white">{brl(n.suggested_price_cents)}</b>/mês</p>
+                  <p className="text-xs text-slate-300">{s?.clientPrice ? "Sugestão por cliente final" : "Sugestão para revender"}<br /><b className="text-base text-white">{brl(s?.clientPrice ?? n.suggested_price_cents)}</b>/mês</p>
                 ) : <span />}
                 <span className="nicho-cta">Criar este <span aria-hidden>→</span></span>
               </div>

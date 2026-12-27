@@ -1,16 +1,18 @@
+import Link from "next/link";
 import { currentStudent } from "@/lib/aluno";
 import { br, type Workout } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import { logWorkout } from "@/lib/actions/estudio";
+import { EFFORT, isGym } from "@/lib/musculacao";
+import MyWeek from "@/components/musculacao/MyWeek";
 import Flash from "@/components/estudio/Flash";
 import NoStudent from "@/components/estudio/NoStudent";
 import WorkoutView from "@/components/estudio/WorkoutView";
 
-const EFFORT = ["Muito leve", "Leve", "Na medida", "Pesado", "Muito pesado"];
-
 export default async function MeusTreinos({ params, searchParams }: PageProps<"/s/[slug]/treinos">) {
   const { s, base, supabase, me } = await currentStudent((await params).slug, "/treinos");
-  if (!me) return <NoStudent />;
+  if (!me) return <NoStudent gym={isGym(s.niche_slug)} />;
+  if (isGym(s.niche_slug)) return <div className="space-y-4"><Flash sp={await searchParams} /><MyWeek supabase={supabase} systemId={s.id} base={base} me={me} /></div>;
   const [{ data }, { data: logs }] = await Promise.all([
     supabase.from("workouts").select("id, name, goal, notes, professional_id, ends_on, active, student_id, workout_exercises(*)").eq("student_id", me.id).eq("active", true).order("name"),
     supabase.from("workout_logs").select("workout_id, done_on, effort").eq("student_id", me.id).order("done_on", { ascending: false }).limit(200),
@@ -32,11 +34,12 @@ export default async function MeusTreinos({ params, searchParams }: PageProps<"/
             <summary className="flex cursor-pointer items-center justify-between gap-3"><span><b className="text-lg">{w.name}</b><span className="block text-sm text-slate-500">{[w.goal, `${w.workout_exercises.length} exercícios`, l && `último em ${br(l)}`].filter(Boolean).join(" · ")}</span></span>{w.id === next && l !== today && <span className="badge brand-soft brand-text">Próximo treino</span>}</summary>
             <div className="mt-3 border-t border-slate-100"><WorkoutView w={w} /></div>
             {w.notes && <p className="border-t border-slate-100 py-2 text-sm text-slate-500">{w.notes}</p>}
-            {l === today ? <p className="border-t border-slate-100 pt-3 text-center font-semibold text-emerald-600">✅ Concluído hoje</p> : (
-              <form action={logWorkout} className="flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
+            <div className="border-t border-slate-100 pt-3"><Link href={`${base}/treinar/${w.id}`} className="btn w-full py-3">Treinar e registrar cargas</Link></div>
+            {l === today ? <p className="pt-3 text-center font-semibold text-emerald-600">✅ Concluído hoje</p> : (
+              <form action={logWorkout} className="mt-3 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-3">
                 <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="workout_id" value={w.id} /><input type="hidden" name="student_id" value={me.id} /><input type="hidden" name="back" value={`${base}/treinos`} />
                 <label className="min-w-40 flex-1 text-xs text-slate-500">Como foi o treino?<select name="effort" defaultValue="3" className="input mt-1">{EFFORT.map((e, i) => <option key={e} value={i + 1}>{e}</option>)}</select></label>
-                <button className="btn">Concluir treino</button>
+                <button className="btn-outline">Concluir sem registrar</button>
               </form>)}
           </details>
         );

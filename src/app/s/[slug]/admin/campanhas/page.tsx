@@ -11,7 +11,8 @@ import { loadReturns } from "@/lib/retornos";
 import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
-import { allRows, loadStudents } from "@/lib/estudio-dados";
+import { isGym } from "@/lib/musculacao";
+import { allRows, loadPresence, loadStudents } from "@/lib/estudio-dados";
 import ConfirmButton from "@/components/ConfirmButton";
 
 type Camp = { id: string; title: string; message: string; audience: string; discount_pct: number | null; coupon: string | null; starts_on: string; ends_on: string | null; show_on_site: boolean; active: boolean; sent_count: number };
@@ -26,6 +27,11 @@ const MODELOS_ESTUDIO = [
   { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 Neste mês você ganha {desconto} de desconto na próxima mensalidade da {salao}. É só falar o cupom {cupom}." },
   { title: "Volte a treinar", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não aparece na {salao} 💪 Volte esta semana e ganhe {desconto} de desconto. Cupom: {cupom}." },
   { title: "Indique um amigo", audience: "todos", discount_pct: 20, coupon: "AMIGO", message: "{nome}, traga um amigo para a {salao}! Quando ele se matricular, você ganha {desconto} de desconto na mensalidade. Cupom: {cupom}." },
+];
+const MODELOS_APP = [
+  { title: "Volte a treinar", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não treina com o {salao} 💪 Seu treino da semana está pronto. Volte e ganhe {desconto} de desconto na mensalidade. Cupom: {cupom}." },
+  { title: "Indique um amigo", audience: "todos", discount_pct: 20, coupon: "AMIGO", message: "{nome}, chame um amigo para treinar com o {salao}! Quando ele assinar, você ganha {desconto} de desconto na mensalidade. Cupom: {cupom}." },
+  { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 Neste mês você ganha {desconto} de desconto na mensalidade do {salao}. Cupom: {cupom}." },
 ];
 const MODELOS_FOOD = [
   { title: "Volta pra gente", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que você não pede na {salao} 😋 Separamos {desconto} de desconto para hoje. É só usar o cupom {cupom} no nosso cardápio:" },
@@ -47,7 +53,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
   const camps = (data ?? []) as Camp[];
   const sel = camps.find((c) => c.id === sp.c);
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), modelos = food ? MODELOS_FOOD : studio ? MODELOS_ESTUDIO : MODELOS, publicos = food ? FOOD_PUBLICO : studio ? ESTUDIO_PUBLICO : AUDIENCES;
+  const gym = isGym(s.niche_slug), studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), modelos = food ? MODELOS_FOOD : gym ? MODELOS_APP : studio ? MODELOS_ESTUDIO : MODELOS, publicos = food ? FOOD_PUBLICO : gym ? ESTUDIO_PUBLICO.map(([k, l]): [string, string] => [k, k === "todos" ? "Todos os clientes" : l]) : studio ? ESTUDIO_PUBLICO : AUDIENCES;
   const publico = (k: string) => publicos.find(([x]) => x === k)?.[1] ?? audienceLabel(k);
   const modelo = typeof sp.modelo === "string" ? modelos[Number(sp.modelo)] : undefined;
   const today = todayBR();
@@ -57,7 +63,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   if (sel && studio) {
     const cut = new Date(new Date(`${today}T00:00:00-03:00`).getTime() - 15 * 86400000).toISOString();
     const [students, recent] = await Promise.all([loadStudents(supabase, s.id),
-      sel.audience === "sumidos" ? allRows<{ student_id: string }>((x, y) => supabase.from("checkins").select("student_id").eq("system_id", s.id).eq("allowed", true).gte("at", cut).order("id").range(x, y)) : []]);
+      sel.audience === "sumidos" ? loadPresence(supabase, s.id, isGym(s.niche_slug), cut) : []]);
     const seen = new Set(recent.map((r) => r.student_id));
     audience = students.filter((x) => (sel.audience === "aniversariantes" ? x.birthday?.slice(5, 7) === today.slice(5, 7) : sel.audience === "sumidos" ? !seen.has(x.id) && x.created_at < cut : true));
   } else if (sel && food) {
@@ -146,7 +152,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
           <Link href={`${base}/admin/campanhas`} className="text-sm text-slate-500 hover:underline">← Campanhas</Link>
           <details className="card"><summary className="cursor-pointer font-bold">Editar “{sel.title}”</summary><div className="mt-4">{form(sel)}</div></details>
           <div className="card space-y-1">
-            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? (studio ? "aluno" : "cliente") : studio ? "alunos" : "clientes"} · {publico(sel.audience)}</h2>
+            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? (studio && !gym ? "aluno" : "cliente") : studio && !gym ? "alunos" : "clientes"} · {publico(sel.audience)}</h2>
             <p className="text-sm text-slate-500">Cada botão abre o WhatsApp com a mensagem pronta e personalizada. Envio automático em massa entra quando conectarmos a API oficial do WhatsApp.</p>
           </div>
           {audience.length === 0 ? <p className="card text-center text-slate-500">Ninguém nesse público agora.</p> : (

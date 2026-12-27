@@ -47,12 +47,12 @@ export function ServicesSection({ services, base, studio }: { services: Service[
   );
 }
 
-export function PlansSection({ plans, base, studio }: { plans: Plan[]; base: string; studio?: boolean }) {
+export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base: string; studio?: boolean; gym?: boolean }) {
   if (!plans.length) return null;
   const popular = plans.length > 1 ? [...plans].sort((a, b) => b.price_cents - a.price_cents)[plans.length > 2 ? 1 : 0].id : null;
   return (
     <section id="planos" className="space-y-5">
-      {studio ? <SectionTitle kicker="Planos" title="Escolha o seu ritmo" sub="Treino, aulas e acompanhamento no aplicativo inclusos." /> : <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />}
+      {studio ? <SectionTitle kicker="Planos" title="Escolha o seu ritmo" sub={gym ? "Quanto mais tempo, menor o preço por mês." : "Treino, aulas e acompanhamento no aplicativo inclusos."} /> : <SectionTitle kicker="Clube de assinatura" title="Fique sempre em dia" sub="Planos mensais e pacotes com desconto para você economizar e ter prioridade." />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {plans.map((p) => (
           <div key={p.id} className={`card vitrine-card relative flex flex-col p-6 ${p.id === popular ? "vitrine-pop" : ""}`}>
@@ -63,10 +63,10 @@ export function PlansSection({ plans, base, studio }: { plans: Plan[]; base: str
             <div className="vitrine-line my-5" />
             <ul className="flex-1 space-y-2 text-sm text-slate-600">
               {studio && <li className="flex gap-2"><Check />{p.duration_months === 1 ? "Mensal, sem fidelidade" : `Contrato de ${p.duration_months} meses`}</li>}
-              <li className="flex gap-2"><Check />{studio ? (p.weekly_limit ? `${p.weekly_limit} ${p.weekly_limit === 1 ? "aula" : "aulas"} por semana` : "Aulas à vontade") : p.included_visits ? `${p.included_visits} atendimentos${p.kind === "pacote" ? " no pacote" : " por mês"}` : "Atendimentos ilimitados"}</li>
+              {!gym && <li className="flex gap-2"><Check />{studio ? (p.weekly_limit ? `${p.weekly_limit} ${p.weekly_limit === 1 ? "aula" : "aulas"} por semana` : "Aulas à vontade") : p.included_visits ? `${p.included_visits} atendimentos${p.kind === "pacote" ? " no pacote" : " por mês"}` : "Atendimentos ilimitados"}</li>}
               {(p.benefits as string[]).filter((b) => !studio || !/^(\d+ aulas? por semana|aulas à vontade)$/i.test(b)).map((b) => <li key={b} className="flex gap-2"><Check />{b}</li>)}
             </ul>
-            <Link href={studio ? `${base}/experimental?plano=${encodeURIComponent(p.name)}` : `${base}/meu-plano?plano=${p.id}`} className={`${p.id === popular ? "btn" : "btn-outline"} mt-6 w-full`}>{studio ? "Quero este plano" : "Assinar agora"}</Link>
+            <Link href={gym ? `${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/mensalidades`)}` : studio ? `${base}/experimental?plano=${encodeURIComponent(p.name)}` : `${base}/meu-plano?plano=${p.id}`} className={`${p.id === popular ? "btn" : "btn-outline"} mt-6 w-full`}>{studio ? "Quero este plano" : "Assinar agora"}</Link>
           </div>
         ))}
       </div>

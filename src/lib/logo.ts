@@ -57,6 +57,11 @@ const GLYPHS: Record<string, Glyph[]> = {
     { body: '<path d="M6 18v12M12 13v22M36 13v22M42 18v12M12 24h24"/>' },
     { body: '<path d="M27 4L10 27h13l-2 17 17-24H25z"/>', fill: true },
   ],
+  musculacao: [
+    { body: '<path d="M4 24h40M10 14v20M16 10v28M32 10v28M38 14v20"/>' },
+    { body: '<path d="M16 20a8 8 0 1 1 16 0"/><path d="M14 20h20l5 9a14 14 0 1 1-30 0z"/>' },
+    { body: '<path d="M7 38l11-12 8 7 15-20M31 13h10v10"/>' },
+  ],
   restaurante: [
     { body: '<path d="M14 5v12a5 5 0 0 0 10 0V5M19 5v38M35 43V27M35 27c-5 0-6-5-6-10 0-7 3-12 6-12z"/>' },
     { body: '<path d="M6 13c11-7 25-7 36 0L24 43z"/><path d="M9.500 18.500c9-5 20-5 29 0"/><circle cx="20" cy="24" r="2.400"/><circle cx="28.500" cy="25" r="2.400"/><circle cx="24" cy="33" r="2.400"/>' },
@@ -84,6 +89,7 @@ const PALETTES: Record<string, [string, string][]> = {
   salao: [["#7a1646", "#f6c6d8"], ["#0f5a54", "#a7f0d6"], ["#a31458", "#fde0ee"], ["#4c1d95", "#f0b6fb"], ["#8a4f4f", "#f8d9d0"], ["#8a2a4c", "#ffd9e6"]],
   petshop: [["#b8400c", "#ffd9b3"], ["#075985", "#bfe7fb"], ["#166534", "#c4f3d2"]],
   personal: [["#14532d", "#bdf5cf"], ["#151922", "#ff8a2b"], ["#1e40af", "#c4dcff"]],
+  musculacao: [["#c2410c", "#ffd7b5"], ["#151922", "#ff7a2b"], ["#1f2937", "#facc15"]],
   restaurante: [["#b91c1c", "#ffd9a8"], ["#1f1a17", "#f2a33a"], ["#14532d", "#f7e0a3"]],
   clinica: [["#0e7490", "#c5f1fa"], ["#12386b", "#bcd9ff"], ["#0f5a4a", "#b5f0da"]],
   advocacia: [["#1b2a4a", "#d8b46a"], ["#3a1620", "#e7c3a0"], ["#12372f", "#dcc48a"]],

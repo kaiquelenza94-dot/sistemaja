@@ -4,6 +4,7 @@ import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { savePlan, deletePlan } from "@/lib/actions/admin";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import ConfirmButton from "@/components/ConfirmButton";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function Planos({ params }: PageProps<"/s/[slug]/admin/plan
       <div><label className="label">Preço mensal (R$)</label><input name="price" defaultValue={p ? money(p.price_cents) : ""} required className="input" /></div>
       {studio ? <>
         <div><label className="label">Duração do contrato (meses)</label><input name="duration_months" type="number" min={1} max={24} required defaultValue={p?.duration_months ?? 1} className="input" /></div>
-        <div><label className="label">Aulas por semana (vazio = à vontade)</label><input name="weekly_limit" type="number" min={1} max={14} defaultValue={p?.weekly_limit ?? ""} className="input" /></div>
+        {!isGym(s.niche_slug) && <div><label className="label">Aulas por semana (vazio = à vontade)</label><input name="weekly_limit" type="number" min={1} max={14} defaultValue={p?.weekly_limit ?? ""} className="input" /></div>}
       </> : <div><label className="label">Atendimentos por mês (vazio = ilimitado)</label><input name="included_visits" type="number" min={1} max={60} defaultValue={p?.included_visits ?? ""} className="input" /></div>}
       <div className="sm:col-span-2"><label className="label">Descrição curta</label><input name="description" defaultValue={p?.description ?? ""} className="input" /></div>
       <div className="sm:col-span-2"><label className="label">Benefícios (um por linha)</label><textarea name="benefits" rows={3} defaultValue={((p?.benefits as string[]) ?? []).join("\n")} className="input" /></div>

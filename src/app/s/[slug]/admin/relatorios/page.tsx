@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
 import { payLabel } from "@/lib/whatsapp";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodReport from "@/components/food/FoodReport";
@@ -34,7 +35,7 @@ export default async function Relatorios({ params, searchParams }: PageProps<"/s
       <a href={`?de=${today.slice(0, 4)}-01-01&ate=${today}`} className="btn-outline">Este ano</a>
     </form>
   );
-  if (isStudio(s.niche_slug)) return <div className="space-y-6">{filter}<StudioReport supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
+  if (isStudio(s.niche_slug)) return <div className="space-y-6">{filter}<StudioReport gym={isGym(s.niche_slug)} supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
   if (isFood(s.niche_slug)) return <div className="space-y-6">{filter}<FoodReport supabase={supabase} systemId={s.id} de={de} ate={ate} today={today} startIso={startIso} endIso={endIso} /></div>;
   const sixAgo = `${new Date(new Date(`${today.slice(0, 7)}-15T12:00:00-03:00`).getTime() - 150 * 86400000).toISOString().slice(0, 7)}-01`;
 
