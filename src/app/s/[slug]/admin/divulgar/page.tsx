@@ -9,6 +9,7 @@ import { getSystem, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveSystemSocial } from "@/lib/actions/divulgacao";
 import { svgDataUrl } from "@/lib/logo";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { nicheEmoji } from "@/lib/vendas";
 import { isFood } from "@/lib/restaurante";
@@ -24,7 +25,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), gym = isGym(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : gym ? "cadastro" : studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
   const textos = law ? [
     ["Bio do Instagram", `⚖️ ${s.name}\nAdvocacia\nInformações e contato 👇\n${links}`],
@@ -43,6 +44,12 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
     ["Resposta automática do WhatsApp", `Oi! Obrigado por chamar a ${s.name} 😊 Para agilizar, faça o pedido pelo nosso cardápio: ${cta}`],
     ["Para quem pede pelo aplicativo", `Peça direto com a ${s.name} e junte selos que viram desconto. O cardápio é o mesmo e o pedido vem direto para a nossa cozinha: ${cta}`],
     ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Peça aqui: ${cta}`]] : []),
+  ] : gym ? [
+    ["Bio do Instagram", `🏋️ ${s.tagline || s.name}\n📲 Ficha, cargas e recordes no celular\nComece agora 👇\n${links}`],
+    ["Status do WhatsApp", `Pare de anotar carga no bloco de notas. No app da ${s.name} você registra cada série e vê a sua evolução: ${cta}`],
+    ["Para quem já é aluno", `Oi! Sua ficha agora fica no app da ${s.name}: cargas da última vez, cronômetro de descanso e recordes. Crie a sua conta: ${cta}`],
+    ["Para os alunos indicarem", `Estou treinando com o app da ${s.name} e vendo minhas cargas subirem. Entra também: ${cta}`],
+    ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Comece por aqui: ${cta}`]] : []),
   ] : studio ? [
     ["Bio do Instagram", `💪 ${s.tagline || s.name}\n📲 Treino, aulas e evolução no app\nAula experimental 👇\n${links}`],
     ["Status do WhatsApp", `Vagas abertas na ${s.name}! Peça a sua aula experimental em 1 minuto: ${cta}`],
@@ -63,7 +70,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        {[["Seu site", site, law ? "Áreas de atuação, advogados com OAB, formulário de contato e área do cliente. Nenhum dado de processo." : realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, law ? "Para a bio do Instagram: contato, WhatsApp, área do cliente e como chegar." : realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+        {[["Seu site", site, law ? "Áreas de atuação, advogados com OAB, formulário de contato e área do cliente. Nenhum dado de processo." : realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : gym ? "Apresentação do app, planos, professores e cadastro do aluno." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, law ? "Para a bio do Instagram: contato, WhatsApp, área do cliente e como chegar." : realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : gym ? "Para a bio do Instagram: começar a treinar, planos, WhatsApp e app do aluno." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
           <div key={t} className="card space-y-2">
             <h2 className="font-bold">{t}</h2>
             <p className="text-sm text-slate-500">{d}</p>
@@ -79,8 +86,8 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
         <div className="card space-y-2 text-center">
           <h2 className="font-bold">{food ? "QR code do cardápio" : law ? "QR code do contato" : realty ? "QR code dos imóveis" : "QR code para o balcão"}</h2>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : law ? "QR code do contato" : realty ? "QR code dos imóveis" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
-          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : law ? "Imprima e coloque na recepção, no cartão ou no papel timbrado. Leva direto para o formulário de contato." : realty ? "Imprima e coloque na vitrine, na placa e no panfleto. Leva direto para a busca de imóveis." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
+          <img src={svgDataUrl(qr)} alt={food ? "QR code do cardápio" : law ? "QR code do contato" : realty ? "QR code dos imóveis" : gym ? "QR code para criar a conta" : studio ? "QR code da aula experimental" : "QR code para agendar"} className="mx-auto w-48 rounded-xl bg-white p-2" />
+          <p className="text-xs text-slate-500">{food ? "Imprima e coloque na sacola, no panfleto e na vitrine. O QR code de cada mesa fica em Mesas e comandas." : law ? "Imprima e coloque na recepção, no cartão ou no papel timbrado. Leva direto para o formulário de contato." : realty ? "Imprima e coloque na vitrine, na placa e no panfleto. Leva direto para a busca de imóveis." : gym ? "Imprima e cole na academia ou na recepção. Leva direto para a criação da conta." : studio ? "Imprima e cole na recepção ou na vitrine. Leva direto para o pedido de aula experimental." : "Imprima e cole no balcão ou na recepção. Leva direto para o agendamento."}</p>
           <a href={svgDataUrl(qr)} download={`qrcode-${s.slug}.svg`} className="btn-outline px-3 py-1.5 text-xs">Baixar QR code</a>
         </div>
         <div className="card space-y-3">

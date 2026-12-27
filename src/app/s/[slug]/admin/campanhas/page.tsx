@@ -11,7 +11,8 @@ import { loadReturns } from "@/lib/retornos";
 import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
-import { allRows, loadStudents } from "@/lib/estudio-dados";
+import { isGym } from "@/lib/musculacao";
+import { allRows, loadPresence, loadStudents } from "@/lib/estudio-dados";
 import ConfirmButton from "@/components/ConfirmButton";
 
 type Camp = { id: string; title: string; message: string; audience: string; discount_pct: number | null; coupon: string | null; starts_on: string; ends_on: string | null; show_on_site: boolean; active: boolean; sent_count: number };
@@ -57,7 +58,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   if (sel && studio) {
     const cut = new Date(new Date(`${today}T00:00:00-03:00`).getTime() - 15 * 86400000).toISOString();
     const [students, recent] = await Promise.all([loadStudents(supabase, s.id),
-      sel.audience === "sumidos" ? allRows<{ student_id: string }>((x, y) => supabase.from("checkins").select("student_id").eq("system_id", s.id).eq("allowed", true).gte("at", cut).order("id").range(x, y)) : []]);
+      sel.audience === "sumidos" ? loadPresence(supabase, s.id, isGym(s.niche_slug), cut) : []]);
     const seen = new Set(recent.map((r) => r.student_id));
     audience = students.filter((x) => (sel.audience === "aniversariantes" ? x.birthday?.slice(5, 7) === today.slice(5, 7) : sel.audience === "sumidos" ? !seen.has(x.id) && x.created_at < cut : true));
   } else if (sel && food) {

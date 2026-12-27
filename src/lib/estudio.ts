@@ -1,7 +1,7 @@
-/** Nicho "Estúdio e personal trainer": textos, cálculos e modelos usados nas telas. */
+/** Nichos "Estúdio e personal trainer" e "Treino de musculação": textos, cálculos e modelos usados nas telas. */
 import { todayBR } from "@/lib/format";
 
-export const isStudio = (niche: string) => niche === "personal";
+export const isStudio = (niche: string) => niche === "personal" || niche === "musculacao";
 
 const D = 86400000;
 const noon = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
@@ -69,16 +69,8 @@ export function bmi(a: Pick<Assessment, "weight_kg" | "height_cm">) {
 }
 export const num1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
-export type Exercise = { name: string; sets: string; reps: string; load: string; rest: string; notes: string; video_url: string };
+export type Exercise = { name: string; sets: string; reps: string; load: string; rest: string; notes: string; video_url: string; muscle: string };
 export type Workout = {
   id: string; name: string; goal: string | null; notes: string | null; professional_id: string | null; ends_on: string | null; active: boolean; student_id: string | null;
   workout_exercises: (Partial<Record<keyof Exercise, string | null>> & { id: string; position: number; name: string })[];
-};
-export const EXERCISES: Record<string, string[]> = {
-  Peito: ["Supino reto", "Supino inclinado", "Crucifixo", "Crossover", "Flexão de braço"],
-  Costas: ["Puxada frontal", "Remada curvada", "Remada baixa", "Remada unilateral", "Barra fixa"],
-  Pernas: ["Agachamento livre", "Leg press", "Cadeira extensora", "Mesa flexora", "Afundo", "Stiff", "Elevação pélvica", "Panturrilha em pé"],
-  Ombros: ["Desenvolvimento", "Elevação lateral", "Elevação frontal", "Crucifixo inverso"],
-  Braços: ["Rosca direta", "Rosca martelo", "Tríceps corda", "Tríceps testa"],
-  "Core e cardio": ["Prancha", "Abdominal supra", "Abdominal infra", "Esteira", "Bicicleta", "Burpee", "Corda"],
 };

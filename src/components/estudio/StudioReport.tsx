@@ -10,7 +10,7 @@ type Cash = { kind: string; amount_cents: number; method: string; occurred_on: s
 type Charge = { status: string; amount_cents: number; paid_cents: number | null; due_on: string; enrollments: { plan_name: string } | null };
 
 /** Relatórios do estúdio: dinheiro, inadimplência, entradas e saídas de alunos. */
-export default async function StudioReport({ supabase, systemId, de, ate, today, startIso, endIso }: { supabase: SupabaseClient; systemId: string; de: string; ate: string; today: string; startIso: string; endIso: string }) {
+export default async function StudioReport({ supabase, systemId, de, ate, today, startIso, endIso, gym }: { gym?: boolean; supabase: SupabaseClient; systemId: string; de: string; ate: string; today: string; startIso: string; endIso: string }) {
   const [y, m] = today.split("-").map(Number);
   const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(y, m - 6 + i, 1)).toISOString().slice(0, 7));
   const min = de < `${months[0]}-01` ? de : `${months[0]}-01`;
@@ -19,7 +19,7 @@ export default async function StudioReport({ supabase, systemId, de, ate, today,
     allRows<Charge>((a, b) => supabase.from("tuition_charges").select("status, amount_cents, paid_cents, due_on, enrollments(plan_name)").eq("system_id", systemId).neq("status", "canceled").gte("due_on", de).lte("due_on", ate).order("id").range(a, b)),
     allRows<{ starts_on: string; canceled_on: string | null; status: string; cancel_reason: string | null }>((a, b) => supabase.from("enrollments").select("starts_on, canceled_on, status, cancel_reason").eq("system_id", systemId).order("id").range(a, b)),
     supabase.from("leads").select("source, stage").eq("system_id", systemId).gte("created_at", startIso).lt("created_at", endIso).limit(1000),
-    supabase.from("checkins").select("id", { count: "exact", head: true }).eq("system_id", systemId).eq("allowed", true).gte("at", startIso).lt("at", endIso),
+    gym ? supabase.from("workout_sessions").select("id", { count: "exact", head: true }).eq("system_id", systemId).gte("done_on", de).lte("done_on", ate) : supabase.from("checkins").select("id", { count: "exact", head: true }).eq("system_id", systemId).eq("allowed", true).gte("at", startIso).lt("at", endIso),
   ]);
   const inP = cash.filter((c) => c.occurred_on >= de && c.occurred_on <= ate);
   const sum = (l: Cash[], k: string) => l.filter((c) => c.kind === k).reduce((t, c) => t + c.amount_cents, 0);
@@ -28,7 +28,7 @@ export default async function StudioReport({ supabase, systemId, de, ate, today,
   const news = enr.filter((e) => e.starts_on >= de && e.starts_on <= ate).length, gone = enr.filter((e) => e.canceled_on && e.canceled_on >= de && e.canceled_on <= ate);
   const kpis: [string, string, string][] = [
     ["Recebido", brl(tin), "Tudo que entrou no caixa"], ["Despesas", brl(tout), "Saídas no caixa"], ["Lucro", brl(tin - tout), "Recebido menos despesas"],
-    ["Inadimplência", dueTotal ? `${Math.round((late / dueTotal) * 100)}%` : "0%", `${brl(late)} vencidos no período`], ["Alunos ativos", String(active), `${news} matrículas e ${gone.length} cancelamentos no período`], ["Check-ins", String(checks ?? 0), active ? `${((checks ?? 0) / active).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por aluno` : "no período"],
+    ["Inadimplência", dueTotal ? `${Math.round((late / dueTotal) * 100)}%` : "0%", `${brl(late)} vencidos no período`], ["Alunos ativos", String(active), `${news} matrículas e ${gone.length} cancelamentos no período`], [gym ? "Treinos registrados" : "Check-ins", String(checks ?? 0), active ? `${((checks ?? 0) / active).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por aluno` : "no período"],
   ];
   const method = new Map<string, number>(), plan = new Map<string, { n: number; v: number; late: number }>(), src = new Map<string, { n: number; w: number }>(), why = new Map<string, number>();
   for (const c of inP) if (c.kind === "in") method.set(c.method, (method.get(c.method) ?? 0) + c.amount_cents);

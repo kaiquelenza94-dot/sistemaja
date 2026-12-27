@@ -17,6 +17,7 @@ import { daysLeft } from "@/lib/metrics";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import AdminShell from "@/components/AdminShell";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { hasHealthRecord } from "@/lib/estetica";
@@ -68,6 +69,25 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
     { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
     { href: `${a}/integracoes`, label: "Pagamentos e apps", icon: "card", group: "Sistema" },
+    { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
+  ] : isGym(s.niche_slug) ? [
+    { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
+    { href: `${a}/tutoriais`, label: "Tutoriais", icon: "play", group: "Operação" },
+    { href: `${a}/alunos`, label: "Alunos", icon: "clientes", group: "Operação" },
+    { href: `${a}/treinos`, label: "Fichas prontas", icon: "dumbbell", group: "Operação" },
+    { href: `${a}/avaliacoes`, label: "Avaliação física", icon: "ruler", group: "Operação" },
+    { href: `${a}/notificacoes`, label: "Notificações", icon: "bell", group: "Operação" },
+    { href: `${a}/agenda`, label: "Horários marcados", icon: "agenda", group: "Operação" },
+    { href: `${a}/divulgar`, label: "Divulgar", icon: "site", group: "Vendas" },
+    { href: `${a}/campanhas`, label: "Campanhas", icon: "megaphone", group: "Vendas" },
+    { href: `${a}/avisos`, label: "Mural de avisos", icon: "layers", group: "Vendas" },
+    { href: `${a}/mensalidades`, label: "Mensalidades", icon: "card", group: "Financeiro" },
+    { href: `${a}/matriculas`, label: "Matrículas e renovação", icon: "repeat", group: "Financeiro" },
+    { href: `${a}/caixa`, label: "Caixa", icon: "caixa", group: "Financeiro" },
+    { href: `${a}/relatorios`, label: "Relatórios", icon: "chart", group: "Financeiro" },
+    { href: `${a}/planos`, label: "Planos", icon: "planos", group: "Cadastros" },
+    { href: `${a}/equipe`, label: "Professores e horários", icon: "equipe", group: "Cadastros" },
+    { href: `${a}/servicos`, label: "Serviços avulsos", icon: "servicos", group: "Cadastros" },
     { href: `${a}/configuracoes`, label: "Configurações", icon: "config", group: "Sistema" },
   ] : studio ? [
     { href: a, label: "Dashboard", icon: "dash", group: "Operação", exact: true },
@@ -131,7 +151,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
       titles={law ? { [`${a}/pecas`]: "Peça" } : agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : undefined}
-      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
+      bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : studio ? [isGym(s.niche_slug) ? { href: `${a}/treinos`, label: "Fichas", icon: "dumbbell" } : { href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={s.offer_id && role === "admin" ? [...items, { href: `${base}/assinatura`, label: "Minha assinatura", icon: "card", group: "Sistema" }] : items}

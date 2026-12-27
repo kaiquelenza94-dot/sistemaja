@@ -11,6 +11,8 @@ import ClinicDashboard from "@/components/clinica/Dashboard";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
+import { isGym } from "@/lib/musculacao";
+import GymDashboard from "@/components/musculacao/GymDashboard";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodDashboard from "@/components/food/FoodDashboard";
@@ -47,7 +49,7 @@ export default async function Dashboard({ params, searchParams }: PageProps<"/s/
     if (!user || role !== "admin") return null;
     const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
     const first = (me?.full_name || user.email?.split("@")[0] || "").split(" ")[0];
-    return food ? <FoodDashboard supabase={supabase} system={s} base={base} first={first} /> : <StudioDashboard supabase={supabase} system={s} base={base} first={first} />;
+    return food ? <FoodDashboard supabase={supabase} system={s} base={base} first={first} /> : isGym(s.niche_slug) ? <GymDashboard supabase={supabase} system={s} base={base} first={first} /> : <StudioDashboard supabase={supabase} system={s} base={base} first={first} />;
   }
   const today = todayBR();
   const since = new Date(daysAgoIso(29));

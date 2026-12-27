@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isGym } from "@/lib/musculacao";
 import { TZ, todayBR, brl } from "@/lib/format";
 import { DEFAULT_SETTINGS, addDays, br, brShort, diffDays, firstName, hhmm, lateAmount, weekdayOf, type Settings } from "@/lib/estudio";
 
@@ -19,6 +20,12 @@ export async function allRows<T>(page: (from: number, to: number) => PromiseLike
   return out;
 }
 
+/** Dias em que cada aluno apareceu, do mais novo para o mais antigo: check-in no estúdio, treino registrado no nicho musculação. */
+export const loadPresence = (supabase: SupabaseClient, systemId: string, gym: boolean, since: string) =>
+  allRows<{ student_id: string; at: string }>((a, b) => gym
+    ? supabase.from("workout_sessions").select("student_id, at:created_at").eq("system_id", systemId).gte("created_at", since).order("created_at", { ascending: false }).order("id").range(a, b)
+    : supabase.from("checkins").select("student_id, at").eq("system_id", systemId).eq("allowed", true).gte("at", since).order("at", { ascending: false }).order("id").range(a, b));
+
 export type StudentLite = { id: string; name: string; phone: string | null; birthday: string | null; user_id: string | null; created_at: string };
 export const loadStudents = (supabase: SupabaseClient, systemId: string) =>
   allRows<StudentLite>((a, b) => supabase.from("students").select("id, name, phone, birthday, user_id, created_at").eq("system_id", systemId).eq("active", true).order("name").order("id").range(a, b));
@@ -30,9 +37,9 @@ export const NOTICE_KINDS: [string, string][] = [
 ];
 
 /** Quem precisa de um recado hoje, com a mensagem pronta. Já enviados voltam marcados. */
-export async function loadNotices(supabase: SupabaseClient, system: { id: string; name: string }, link: string): Promise<Notice[]> {
+export async function loadNotices(supabase: SupabaseClient, system: { id: string; name: string; niche_slug?: string }, link: string): Promise<Notice[]> {
   const today = todayBR(), tomorrow = addDays(today, 1);
-  const cfg = await loadSettings(supabase, system.id);
+  const cfg = await loadSettings(supabase, system.id), gym = isGym(system.niche_slug ?? "");
   const [students, charges, { data: enr }, { data: bookings }, { data: cancels }, assessments, checkins, sent] = await Promise.all([
     loadStudents(supabase, system.id),
     allRows<{ id: string; student_id: string; due_on: string; amount_cents: number }>((a, b) => supabase.from("tuition_charges").select("id, student_id, due_on, amount_cents")
@@ -41,7 +48,7 @@ export async function loadNotices(supabase: SupabaseClient, system: { id: string
     supabase.from("class_bookings").select("student_id, class_id, gym_classes(name, starts)").eq("system_id", system.id).eq("class_date", tomorrow).eq("status", "booked").limit(1000),
     supabase.from("class_cancellations").select("class_id").eq("system_id", system.id).eq("class_date", tomorrow),
     allRows<{ student_id: string; assessed_on: string }>((a, b) => supabase.from("body_assessments").select("student_id, assessed_on").eq("system_id", system.id).order("assessed_on", { ascending: false }).order("id").range(a, b)),
-    allRows<{ student_id: string; at: string }>((a, b) => supabase.from("checkins").select("student_id, at").eq("system_id", system.id).eq("allowed", true).gte("at", `${addDays(today, -60)}T00:00:00-03:00`).order("at", { ascending: false }).order("id").range(a, b)),
+    loadPresence(supabase, system.id, gym, `${addDays(today, -60)}T00:00:00-03:00`),
     allRows<{ student_id: string; kind: string; ref: string }>((a, b) => supabase.from("student_notices").select("student_id, kind, ref").eq("system_id", system.id).gte("sent_at", `${addDays(today, -120)}T00:00:00-03:00`).order("id").range(a, b)),
   ]);
   const by = new Map(students.map((s) => [s.id, s]));
@@ -79,10 +86,10 @@ export async function loadNotices(supabase: SupabaseClient, system: { id: string
   for (const e of enr ?? []) {
     const started = diffDays(today, e.starts_on);
     const c = lastC.get(e.student_id), away = c ? diffDays(today, c) : started;
-    if (away >= 10) add(e.student_id, "ausente", c ?? e.starts_on, `Sem treinar há ${away >= 60 ? "60+" : away} dias`, c ? `Último check-in ${br(c)}` : "Nenhum check-in ainda",
+    if (away >= 10) add(e.student_id, "ausente", c ?? e.starts_on, `Sem treinar há ${away >= 60 ? "60+" : away} dias`, c ? `${gym ? "Último treino" : "Último check-in"} ${br(c)}` : gym ? "Nenhum treino registrado" : "Nenhum check-in ainda",
       (n) => `Oi, ${n}! Sentimos sua falta na ${system.name} 😊 Está tudo bem? Quer ajuda para encaixar o treino na sua semana?`);
     const a = lastA.get(e.student_id), since = a ? diffDays(today, a) : started;
-    if (since >= cfg.assessment_days || (!a && started >= 7)) add(e.student_id, "avaliacao", a ?? "primeira", a ? "Hora de refazer a avaliação" : "Ainda sem avaliação física", a ? `Última em ${br(a)}` : `Aluno desde ${br(e.starts_on)}`,
+    if ((!gym || a) && since >= cfg.assessment_days || (!gym && !a && started >= 7)) add(e.student_id, "avaliacao", a ?? "primeira", a ? "Hora de refazer a avaliação" : "Ainda sem avaliação física", a ? `Última em ${br(a)}` : `Aluno desde ${br(e.starts_on)}`,
       (n) => `Oi, ${n}! ${a ? "Está na hora de refazer sua avaliação física para ver sua evolução" : "Vamos marcar sua primeira avaliação física"} na ${system.name}. Qual o melhor dia para você?`);
   }
   for (const s of students) if (s.birthday && s.birthday.slice(5) === today.slice(5)) add(s.id, "aniversario", today.slice(0, 4), "Aniversário hoje 🎉", s.birthday.slice(8) + "/" + s.birthday.slice(5, 7),

@@ -13,17 +13,20 @@ import CopyButton from "@/components/CopyButton";
 import Flash from "@/components/estudio/Flash";
 import PayTuition from "@/components/estudio/PayTuition";
 import StudentWorkouts from "@/components/estudio/StudentWorkouts";
+import { isGym } from "@/lib/musculacao";
+import Progress from "@/components/musculacao/Progress";
 import StudentAssessments from "@/components/estudio/StudentAssessments";
 
-const TABS: [string, string][] = [["resumo", "Resumo"], ["matricula", "Matrícula e mensalidades"], ["treinos", "Treinos"], ["avaliacoes", "Avaliação física"], ["presenca", "Presença"], ["cadastro", "Cadastro"]];
+const TABS: [string, string][] = [["resumo", "Resumo"], ["matricula", "Matrícula e mensalidades"], ["treinos", "Treinos"], ["cargas", "Cargas"], ["avaliacoes", "Avaliação física"], ["presenca", "Presença"], ["cadastro", "Cadastro"]];
 
 export default async function Aluno({ params, searchParams }: PageProps<"/s/[slug]/admin/alunos/[id]">) {
   const { slug, id } = await params;
   const sp = await searchParams;
   const { s, supabase, a } = await studioAdmin(slug);
-  const tab = TABS.some(([k]) => k === sp.aba) ? one(sp.aba) : "resumo";
+  const gym = isGym(s.niche_slug), tabs = TABS.filter(([k]) => !gym || k !== "presenca");
+  const tab = tabs.some(([k]) => k === sp.aba) ? one(sp.aba) : "resumo";
   await supabase.rpc("studio_routine", { p_system: s.id });
-  const [{ data: st }, { data: enrs }, { data: charges }, { data: checks }, { data: books }, { data: plans }, { data: pros }, { data: access }, cfg] = await Promise.all([
+  const [{ data: st }, { data: enrs }, { data: charges }, { data: checks }, { data: books }, { data: plans }, { data: pros }, { data: access }, cfg, { data: trained }] = await Promise.all([
     supabase.from("students").select("*, professionals(name)").eq("system_id", s.id).eq("id", id).maybeSingle(),
     supabase.from("enrollments").select("*").eq("student_id", id).order("created_at", { ascending: false }),
     supabase.from("tuition_charges").select("*").eq("student_id", id).order("due_on"),
@@ -33,6 +36,7 @@ export default async function Aluno({ params, searchParams }: PageProps<"/s/[slu
     supabase.from("professionals").select("id, name").eq("system_id", s.id).order("name"),
     supabase.rpc("student_access", { p_student: id }),
     loadSettings(supabase, s.id),
+    supabase.from("workout_sessions").select("done_on").eq("student_id", id).order("done_on", { ascending: false }).limit(60),
   ]);
   if (!st) notFound();
   const today = todayBR(), here = `${a}/alunos/${id}`, back = `${here}?aba=${tab}`;
@@ -58,21 +62,21 @@ export default async function Aluno({ params, searchParams }: PageProps<"/s/[slu
         <div className="flex items-center gap-3"><span className={`badge ${ok?.ok ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"}`}>{ok?.ok ? "Acesso liberado" : ok?.reason ?? "Sem acesso"}</span><WhatsAppButton href={waLink(st.phone, `Oi, ${n}! Aqui é da ${s.name}. `)} /></div>
       </div>
       {st.health_notes && <p className="card border-red-300 text-sm text-red-600"><b>⚠ Atenção:</b> {st.health_notes}</p>}
-      <nav className="flex flex-wrap gap-2">{TABS.map(([k, l]) => <Link key={k} href={`${here}?aba=${k}`} className={tab === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}</nav>
+      <nav className="flex flex-wrap gap-2">{tabs.map(([k, l]) => <Link key={k} href={`${here}?aba=${k}`} className={tab === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}</nav>
 
       {tab === "resumo" && <>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[["Plano", active?.plan_name ?? "Sem matrícula", active ? `até ${br(active.ends_on)}` : "Faça a matrícula na aba ao lado"], ["Em atraso", brl(owed), late.length ? `${late.length} mensalidade(s), já com multa e juros` : "Nada atrasado"],
-            ["Check-ins no mês", String(month), checks?.[0] ? `Último: ${dateTime(checks[0].at)}` : "Nenhum ainda"], ["Aluno desde", br(st.created_at.slice(0, 10)), st.user_id ? "Já usa o app" : "Ainda não ativou o app"]].map(([l, v, h]) => (
+            gym ? ["Treinos no mês", String(trained?.filter((t) => t.done_on >= `${today.slice(0, 7)}-01`).length ?? 0), trained?.[0] ? `Último: ${br(trained[0].done_on)}` : "Nenhum ainda"] : ["Check-ins no mês", String(month), checks?.[0] ? `Último: ${dateTime(checks[0].at)}` : "Nenhum ainda"], ["Aluno desde", br(st.created_at.slice(0, 10)), st.user_id ? "Já usa o app" : "Ainda não ativou o app"]].map(([l, v, h]) => (
             <div key={l} className="card"><p className="text-sm text-slate-500">{l}</p><p className="mt-1 text-xl font-bold">{v}</p><p className="text-xs text-slate-400">{h}</p></div>))}
         </div>
         {!st.user_id && (
           <div className="card flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0"><h3 className="font-bold">Convide para o app do aluno</h3><p className="text-sm text-slate-500">Treino, evolução, reserva de aulas, mensalidades e QR code de entrada. O convite é só deste aluno e vale uma vez.</p></div>
-            <div className="flex gap-2"><CopyButton text={invite} label="Copiar convite" /><WhatsAppButton label="Enviar convite" href={waLink(st.phone, `Oi, ${n}! Seu acesso ao app da ${s.name} está pronto: treino, evolução, aulas e mensalidades. Ative aqui: ${invite}`)} /></div>
+            <div className="min-w-0"><h3 className="font-bold">Convide para o app do aluno</h3><p className="text-sm text-slate-500">{gym ? "Fichas, registro de cargas, evolução e mensalidades." : "Treino, evolução, reserva de aulas, mensalidades e QR code de entrada."} O convite é só deste aluno e vale uma vez.</p></div>
+            <div className="flex gap-2"><CopyButton text={invite} label="Copiar convite" /><WhatsAppButton label="Enviar convite" href={waLink(st.phone, `Oi, ${n}! Seu acesso ao app da ${s.name} está pronto: ${gym ? "ficha de treino, cargas e evolução" : "treino, evolução, aulas e mensalidades"}. Ative aqui: ${invite}`)} /></div>
           </div>
         )}
-        <div className="card flex flex-wrap items-center justify-between gap-2 text-sm"><span className="text-slate-500">Código de check-in (o mesmo do QR code do app)</span><b className="font-mono text-lg tracking-widest">{st.checkin_code}</b></div>
+        {!gym && <div className="card flex flex-wrap items-center justify-between gap-2 text-sm"><span className="text-slate-500">Código de check-in (o mesmo do QR code do app)</span><b className="font-mono text-lg tracking-widest">{st.checkin_code}</b></div>}
         {st.notes && <div className="card"><h3 className="font-bold">Anotações internas</h3><p className="mt-1 whitespace-pre-line text-sm text-slate-500">{st.notes}</p></div>}
       </>}
 
@@ -80,7 +84,7 @@ export default async function Aluno({ params, searchParams }: PageProps<"/s/[slu
         {active ? (
           <div className="card space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><h3 className="text-lg font-bold">{active.plan_name}</h3><p className="text-sm text-slate-500">{brl(active.price_cents)} por mês, vence dia {active.due_day} · de {br(active.starts_on)} até {br(active.ends_on)}{active.weekly_limit ? ` · ${active.weekly_limit}x por semana` : " · aulas à vontade"}{active.renewals ? ` · renovado ${active.renewals}x` : ""}</p></div>
+              <div><h3 className="text-lg font-bold">{active.plan_name}</h3><p className="text-sm text-slate-500">{brl(active.price_cents)} por mês, vence dia {active.due_day} · de {br(active.starts_on)} até {br(active.ends_on)}{gym ? "" : active.weekly_limit ? ` · ${active.weekly_limit}x por semana` : " · aulas à vontade"}{active.renewals ? ` · renovado ${active.renewals}x` : ""}</p></div>
               <form action={toggleAutoRenew}>{hid}<input type="hidden" name="id" value={active.id} /><input type="hidden" name="on" value={active.auto_renew ? "0" : "1"} /><button className="btn-outline py-1.5">{active.auto_renew ? "✓ Renova sozinho" : "Ligar renovação automática"}</button></form>
             </div>
             <form action={renew} className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-[2fr_1fr_auto]">{hid}<input type="hidden" name="id" value={active.id} />
@@ -114,6 +118,7 @@ export default async function Aluno({ params, searchParams }: PageProps<"/s/[slu
       </>}
 
       {tab === "treinos" && <StudentWorkouts supabase={supabase} systemId={s.id} studentId={id} back={back} proId={st.professional_id ?? undefined} />}
+      {tab === "cargas" && <Progress supabase={supabase} studentId={id} here={back} ex={one(sp.ex)} />}
       {tab === "avaliacoes" && <StudentAssessments supabase={supabase} systemId={s.id} studentId={id} back={back} proId={st.professional_id ?? undefined} />}
 
       {tab === "presenca" && <div className="grid gap-4 lg:grid-cols-2">

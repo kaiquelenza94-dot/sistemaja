@@ -7,6 +7,7 @@ import { systemUrl } from "@/lib/tenant";
 import { saveStudioSettings } from "@/lib/actions/estudio";
 import { waLink } from "@/lib/whatsapp";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { isGym } from "@/lib/musculacao";
 import Flash from "@/components/estudio/Flash";
 import PayTuition from "@/components/estudio/PayTuition";
 
@@ -60,7 +61,7 @@ export default async function Mensalidades({ params, searchParams }: PageProps<"
       <form action={saveStudioSettings} className="card grid gap-3 sm:grid-cols-4"><input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="back" value={back} />
         <div className="sm:col-span-4"><h2 className="font-bold">Regras de cobrança e acesso</h2><p className="text-sm text-slate-500">{s.payments_enabled ? "Pagamento online ligado: o aluno paga pelo app e a baixa é automática." : <>Hoje a baixa é manual. Para o aluno pagar online com baixa automática, ative os pagamentos em <Link href={`${a}/configuracoes`} className="underline">Configurações</Link>.</>}</p></div>
         {([["late_fee_pct", "Multa por atraso (%)"], ["interest_month_pct", "Juros por mês (%)"], ["tolerance_days", "Tolerância (dias)"], ["assessment_days", "Avaliar a cada (dias)"]] as const).map(([k, l]) => <div key={k}><label className="label">{l}</label><input name={k} inputMode="decimal" defaultValue={String(Number(cfg[k])).replace(".", ",")} className="input" /></div>)}
-        <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" name="block_overdue" defaultChecked={cfg.block_overdue} /> Bloquear check-in e reserva de aula depois da tolerância</label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-3"><input type="checkbox" name="block_overdue" defaultChecked={cfg.block_overdue} /> {isGym(s.niche_slug) ? "Considerar atrasado depois da tolerância (quem pode treinar fica em Configurações)" : "Bloquear check-in e reserva de aula depois da tolerância"}</label>
         <button className="btn">Salvar regras</button>
       </form>
     </div>

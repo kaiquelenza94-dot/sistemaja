@@ -7,12 +7,14 @@ import { realtyGate } from "@/lib/imobiliaria-dados";
 import { isClinic } from "@/lib/clinica";
 import { clinicGate } from "@/lib/clinica-dados";
 import ClinicConfig from "@/components/clinica/Config";
-import { getSystem, systemUrl } from "@/lib/tenant";
+import { getSystem, systemUrl, tenantBase } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
 import PaymentsForm from "./PaymentsForm";
 import { createClient } from "@/lib/supabase/server";
 import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
+import TrainingRule from "@/components/musculacao/TrainingRule";
+import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import FoodConfig from "@/components/food/FoodConfig";
@@ -27,6 +29,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug);
+  const { data: gymCfg } = isGym(s.niche_slug) ? await supabase.from("studio_settings").select("open_training").eq("system_id", s.id).maybeSingle() : { data: null };
   const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
@@ -55,6 +58,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
 
+      {gymCfg && <TrainingRule systemId={s.id} back={`${await tenantBase(s.slug)}/admin/configuracoes`} open={gymCfg.open_training ?? true} />}
       {law && <LawConfig slug={s.slug} sp={await searchParams} />}
       {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : <div className="card">
         <h2 className="font-bold">Receber pagamentos dos {studio ? "alunos" : "clientes"}</h2>
