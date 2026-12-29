@@ -327,9 +327,10 @@ export async function linkProfessional(form: FormData) {
   if (!userId) {
     await supabase.from("professionals").update({ user_id: null }).eq("id", proId).eq("system_id", systemId);
   } else {
-    const { data: sys } = await supabase.from("systems").select("owner_id").eq("id", systemId).single();
+    const { data: m } = await supabase.from("system_members").select("role").eq("system_id", systemId).eq("user_id", userId).maybeSingle();
     await supabase.from("professionals").update({ user_id: userId }).eq("id", proId).eq("system_id", systemId);
-    if (sys?.owner_id !== userId) {
+    // O dono que também atende continua administrador
+    if (m?.role !== "admin") {
       await supabase.from("system_members").upsert({ system_id: systemId, user_id: userId, role: "staff" }, { onConflict: "system_id,user_id" });
     }
   }

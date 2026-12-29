@@ -10,6 +10,8 @@ import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import AgendaGrid, { type Block, type Column, type Item } from "@/components/agenda/Grid";
+import DayPicker from "@/components/agenda/DayPicker";
+import NavLink from "@/components/agenda/NavLink";
 import GuestNotice from "@/components/agenda/GuestNotice";
 import AddClient from "@/components/agenda/AddClient";
 import ShareButton from "@/components/ShareButton";
@@ -18,10 +20,12 @@ import { canSaveClients, guestCanBook } from "@/lib/agenda-regras";
 import { setAppointmentStatus, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 import { setClientConfirmed } from "@/lib/actions/estetica";
-import { hasReminders, REMINDER_STATUS } from "@/lib/lembretes";
+import AgendaNext from "@/components/lembretes/AgendaNext";
+import { dueAt, loadUpcoming, wasSent } from "@/lib/proximos";
+import { hasReminders, REMINDER_STATUS, reminderText } from "@/lib/lembretes";
 
 const ST: Record<string, [string, string]> = {
-  confirmed: ["Confirmado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
+  confirmed: ["Marcado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
   canceled: ["Cancelado", "bg-slate-100 text-slate-500"], no_show: ["Faltou", "bg-red-100 text-red-700"],
 };
 const ERR: Record<string, string> = {
@@ -65,6 +69,11 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   ]);
   const list = appts ?? [];
   const { data: sentRows } = hasReminders(s.niche_slug) ? await supabase.from("reminder_log").select("appointment_id, starts_at, status").eq("system_id", s.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()) : { data: null };
+  const [upcoming, { data: rem }] = hasReminders(s.niche_slug)
+    ? await Promise.all([loadUpcoming(supabase, s.id), supabase.from("reminder_settings").select("message, minutes_before").eq("system_id", s.id).maybeSingle()])
+    : [null, { data: null }];
+  const lead = rem?.minutes_before ?? 60;
+  const logs = new Map((sentRows ?? []).map((r) => [`${r.appointment_id}|${r.starts_at}`, r.status]));
   const reminded = new Map((sentRows ?? []).map((r) => [`${r.appointment_id}|${r.starts_at}`, REMINDER_STATUS[r.status]]));
   const valid = list.filter((a) => a.status !== "canceled");
   const expected = valid.reduce((t, a) => t + (a.services?.price_cents ?? 0), 0);
@@ -74,11 +83,15 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   const opt: Intl.DateTimeFormatOptions = { timeZone: TZ, day: "2-digit", month: "2-digit" };
   const title = ver === "semana"
     ? `${start.toLocaleDateString("pt-BR", opt)} a ${new Date(end.getTime() - DAY).toLocaleDateString("pt-BR", opt)}`
-    : start.toLocaleDateString("pt-BR", { ...opt, weekday: "long", month: "long" });
+    : `${date === todayBR() ? "Hoje, " : ""}${start.toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "short" }).replace(".", "")} ${start.toLocaleDateString("pt-BR", opt)}`;
   const period = ver === "semana" ? "na semana" : "no dia";
   const canSave = canSaveClients(s.niche_slug);
 
   const shareUrl = `${systemUrl(s.slug)}/${guestCanBook(s.niche_slug) ? "agendar" : "cadastro"}`;
+
+  // Uma cor por profissional, a primeira é a da marca. Verde e vermelho ficam para atendido e falta.
+  const COLORS = ["var(--brand)", "#38bdf8", "#f472b6", "#a78bfa", "#fb923c", "#2dd4bf"];
+  const colorOf = (id: string | null) => { const i = (pros ?? []).findIndex((p) => p.id === id); return i < 0 ? "#94a3b8" : COLORS[i % COLORS.length]; };
 
   type Appt = NonNullable<typeof appts>[number];
   const card = (a: Appt) => {
@@ -89,36 +102,40 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
     const remind = waLink(phone, `Olá, ${name.split(" ")[0]}! Passando para lembrar do seu horário na ${s.name}: ${a.services?.name} ${when} às ${time(a.starts_at)}. Pode confirmar respondendo SIM? Se precisar remarcar, é só avisar. 😊`);
     return (
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="w-14 text-lg font-bold">{time(a.starts_at)}</p>
-          <div className="min-w-0 flex-1 basis-[calc(100%-5rem)] sm:basis-0">
-            <p className="font-semibold">{name} · {a.services?.name}{!a.client_id && <span className="ml-2 badge bg-slate-100 text-slate-500">sem cadastro</span>}</p>
-            <p className="text-sm text-slate-500">{a.professionals?.name ?? "Sem profissional"}{phone ? ` · ${phone}` : ""}{a.notes ? ` · ${a.notes}` : ""}</p>
+        <div className="flex items-start gap-3">
+          <p className="agenda-hora shrink-0 px-3 py-2 text-center text-lg font-bold tabular-nums leading-tight text-slate-900" style={{ "--c": colorOf(a.professional_id) } as React.CSSProperties}>{time(a.starts_at)}<span className="block text-[11px] font-medium text-slate-500">{time(a.ends_at)}</span></p>
+          <div className="min-w-0 flex-1">
+            <p className="text-base font-semibold text-slate-900">{name}</p>
+            <p className="text-sm text-slate-600">{a.services?.name}{a.professionals?.name ? ` com ${a.professionals.name}` : ""}</p>
+            {(phone || a.notes) && <p className="text-xs text-slate-500">{[phone, a.notes].filter(Boolean).join(" · ")}</p>}
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
           {a.status === "confirmed" && (a.client_confirmed_at
             ? <span className="badge bg-green-100 text-green-700">✓ Cliente confirmou</span>
-            : <span className="badge bg-amber-100 text-amber-700">Aguardando confirmação</span>)}
+            : <span className="badge bg-amber-100 text-amber-700">Falta o cliente confirmar</span>)}
+          {!a.client_id && <span className="badge bg-slate-100 text-slate-500">sem cadastro</span>}
           {notice && <span className={`badge ${notice[1]}`}>{notice[0]}</span>}
-          <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
           {a.status === "done" && a.paid_cents != null && <span className="text-sm text-slate-500">{brl(a.paid_cents)} · {payLabel(a.payment_method)}</span>}
         </div>
         {canSave && !a.client_id && a.status !== "canceled" && <AddClient systemId={s.id} id={a.id} />}
         {a.status === "confirmed" && (
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-            <form action={checkoutAppointment} className="flex flex-wrap items-center gap-2">
+            <form action={checkoutAppointment} className="flex w-full flex-wrap items-center gap-2">
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} />
-              <input name="amount" defaultValue={((a.services?.price_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input w-24 py-1.5" aria-label="Valor" />
-              <select name="method" className="input w-36 py-1.5" aria-label="Forma de pagamento">{PAY_METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
-              <button className="btn py-1.5">Fechar atendimento</button>
+              <input name="amount" defaultValue={((a.services?.price_cents ?? 0) / 100).toFixed(2).replace(".", ",")} className="input w-24 py-2" aria-label="Valor" />
+              <select name="method" className="input min-w-0 flex-1 py-2 sm:max-w-40" aria-label="Forma de pagamento">{PAY_METHODS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+              <button className="btn w-full py-2 sm:w-auto">Fechar atendimento</button>
             </form>
-            {remind && !a.client_confirmed_at && <a href={remind} target="_blank" className="btn-outline py-1.5">Pedir confirmação no WhatsApp</a>}
+            {remind && !a.client_confirmed_at && <a href={remind} target="_blank" className="btn-outline w-full py-2 sm:w-auto">Pedir confirmação no WhatsApp</a>}
             <form action={setClientConfirmed}>
               <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} />
               {a.client_confirmed_at && <input type="hidden" name="undo" value="1" />}
-              <button className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">{a.client_confirmed_at ? "Desfazer confirmação" : "Cliente confirmou ✓"}</button>
+              <button className="rounded-full border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50">{a.client_confirmed_at ? "Desfazer confirmação" : "Cliente confirmou ✓"}</button>
             </form>
             <details className="open:w-full">
-              <summary className="w-fit cursor-pointer list-none rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">Remarcar</summary>
+              <summary className="w-fit cursor-pointer list-none rounded-full border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50">Remarcar</summary>
               <form action={adminReschedule} className="card mt-2 max-w-sm space-y-2 p-3">
                 <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><input type="hidden" name="back" value={here} />
                 <div className="grid grid-cols-2 gap-2">
@@ -133,7 +150,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
             {[["no_show", "Faltou"], ["canceled", "Cancelar"]].map(([st, label]) => (
               <form key={st} action={setAppointmentStatus}>
                 <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value={st} />
-                <button className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs hover:bg-slate-50">{label}</button>
+                <button className="rounded-full border border-slate-200 px-3 py-2 text-xs font-medium hover:bg-slate-50">{label}</button>
               </form>
             ))}
           </div>
@@ -159,15 +176,22 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
         label: new Date(`${d}T12:00:00-03:00`).toLocaleDateString("pt-BR", { timeZone: TZ, weekday: "short" }).replace(".", ""),
       }))
     : [...active.map((p) => ({ key: p.id, label: p.name, pro: p.id })), ...(others || !active.length ? [{ key: "outros", label: active.length ? "Outros" : "Agenda", pro: "" }] : [])]
-        .map((c) => ({ ...c, date, today: date === today, open: openOn(date) }));
+        .map((c) => ({ ...c, date, today: date === today, open: openOn(date), color: colorOf(c.pro || null) }));
   const colOf = (d: string, pro: string | null) => (ver === "semana" ? d : pro && known.has(pro) ? pro : "outros");
   const nameOf = (a: Appt) => a.profiles?.full_name || a.walk_in_name || "Cliente";
+  const remindOf = (a: Appt) => {
+    const text = reminderText(rem?.message, { name: nameOf(a), business: s.name, service: a.services?.name ?? "", starts_at: a.starts_at });
+    const href = waLink(a.profiles?.phone || a.walk_in_phone, text);
+    return href ? { href, text, starts_at: a.starts_at, due: a.id === upcoming?.[0]?.id ? 0 : dueAt(a, lead) } : undefined;
+  };
   const items: Item[] = valid.map((a) => {
     const t = new Date(a.starts_at).getTime(), d = iso(t);
     const from = Math.round((t - new Date(`${d}T00:00:00-03:00`).getTime()) / 60000);
     return {
       id: a.id, col: colOf(d, a.professional_id), from, to: Math.min(1440, from + Math.round((new Date(a.ends_at).getTime() - t) / 60000)), title: nameOf(a),
-      sub: [a.services?.name, ver === "semana" && active.length > 1 ? a.professionals?.name : null].filter(Boolean).join(" · "), tone: a.status, guest: canSave && !a.client_id,
+      sub: [a.services?.name, ver === "semana" && active.length > 1 ? a.professionals?.name : null].filter(Boolean).join(" · "), tone: a.status, guest: canSave && !a.client_id, color: colorOf(a.professional_id),
+      sent: wasSent(logs.get(`${a.id}|${a.starts_at}`)),
+      remind: upcoming && a.status === "confirmed" ? remindOf(a) : undefined,
     };
   });
   const shades: Block[] = columns.flatMap((c) => {
@@ -184,24 +208,18 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
 
   return (
     <div className="space-y-4">
-      <div className="card space-y-3 p-3">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={link(prev)} aria-label="Anterior" className="btn-outline px-3 py-1.5">←</Link>
-          <h2 className="min-w-0 text-center font-bold first-letter:uppercase">{title}</h2>
-          <Link href={link(next)} aria-label="Próximo" className="btn-outline px-3 py-1.5">→</Link>
+      {upcoming && <AgendaNext systemId={s.id} business={s.name} message={rem?.message ?? null} minutes={lead} first={upcoming} at={new Date().getTime()} />}
+      <div className="flex flex-wrap items-center gap-2 sm:justify-between">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <NavLink href={link(prev)} aria-label="Anterior" className="btn-outline h-10 w-10 shrink-0 rounded-full p-0">‹</NavLink>
+          <DayPicker label={title} value={date} href={link("DIA")} />
+          <NavLink href={link(next)} aria-label="Próximo" className="btn-outline h-10 w-10 shrink-0 rounded-full p-0">›</NavLink>
+          {date !== today && <NavLink href={link(today)} className="btn-outline h-10 shrink-0 rounded-full px-4 py-0">Hoje</NavLink>}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex gap-1 rounded-xl border border-slate-200 p-1">
-            {([["dia", "Dia"], ["semana", "Semana"], ["lista", "Lista"]] as const).map(([k, l]) => (
-              <Link key={k} href={link(date, k)} aria-current={ver === k ? "page" : undefined} className={`rounded-lg px-3 py-1.5 text-sm font-semibold ${ver === k ? "brand-grad text-white" : "text-slate-600 hover:bg-slate-100"}`}>{l}</Link>
-            ))}
-          </div>
-          <form className="flex items-center gap-2">
-            {ver !== "dia" && <input type="hidden" name="ver" value={ver} />}
-            {date !== today && <Link href={link(today)} className="btn-outline px-3 py-1.5">Hoje</Link>}
-            <input type="date" name="dia" defaultValue={date} key={date} aria-label="Ir para a data" className="input w-36 py-1.5" />
-            <button className="btn-outline px-3 py-1.5">Ir</button>
-          </form>
+        <div className="flex w-full gap-1 rounded-full border border-slate-200 p-1 sm:w-auto">
+          {([["dia", "Dia"], ["semana", "Semana"], ["lista", "Lista"]] as const).map(([k, l]) => (
+            <NavLink key={k} href={link(date, k)} aria-current={ver === k ? "page" : undefined} className={`flex-1 rounded-full px-4 py-1.5 text-center text-sm font-semibold ${ver === k ? "brand-grad text-white" : "text-slate-600 hover:bg-slate-100"}`}>{l}</NavLink>
+          ))}
         </div>
       </div>
 
@@ -223,16 +241,17 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
           clients={clientOpts.map((c) => ({ id: c.id, name: c.p!.full_name!, phone: c.p!.phone }))}
           services={(services ?? []).map((x) => ({ id: x.id, name: x.name, info: `${x.duration_min} min · ${brl(x.price_cents)}` }))}
           pros={active} canSave={canSave} newSlot={{ date, time: "", pro: active.length === 1 ? active[0].id : "" }} error={erro}
+          legend={ver === "semana" && active.length > 1 ? active.map((p) => ({ name: p.name, color: colorOf(p.id) })) : []}
         />
       ) : (
-        <div className="space-y-2">
+        <div className="grid items-start gap-3 xl:grid-cols-2">
           {(blocks ?? []).map((b) => (
             <div key={b.id} className="card flex items-center gap-3 border-dashed p-3 text-sm text-slate-500">
               <span className="font-semibold">🚫 {time(b.starts_at)}–{time(b.ends_at)}</span>
               <span>{b.reason || "Bloqueado"} · {b.professionals?.name ?? "Todos"}</span>
             </div>
           ))}
-          {list.length === 0 && <p className="card text-center text-slate-500">Nenhum agendamento neste dia.</p>}
+          {list.length === 0 && <p className="card text-center xl:col-span-2 text-slate-500">Nenhum agendamento neste dia.</p>}
           {list.map((a) => <div key={a.id} className="card p-4">{card(a)}</div>)}
         </div>
       )}

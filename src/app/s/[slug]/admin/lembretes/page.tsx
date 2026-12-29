@@ -5,18 +5,13 @@ import { disconnectWhats, saveReminders } from "@/lib/actions/lembretes";
 import { whatsReady } from "@/lib/evolution";
 import { time, dateTime } from "@/lib/format";
 import { DEFAULT_REMINDER, hasReminders, LEADS, REMINDER_OFF, REMINDER_STATUS, reminderText, type ReminderSettings } from "@/lib/lembretes";
+import { dueAt } from "@/lib/proximos";
 import { createClient } from "@/lib/supabase/server";
 import { getSystem } from "@/lib/tenant";
 import { waDigits } from "@/lib/whatsapp";
 
 type Next = { id: string; starts_at: string; created_at: string; walk_in_name: string | null; walk_in_phone: string | null; services: { name: string } | null; profiles: { full_name: string | null; phone: string | null } | null };
 type Log = { appointment_id: string; starts_at: string; status: string; note: string | null };
-
-/** Mesma conta do banco (reminder_due_at). */
-function dueAt(a: Next, minutes: number) {
-  const start = +new Date(a.starts_at), made = +new Date(a.created_at);
-  return [minutes, 60].map((m) => start - m * 60000).find((t) => made <= t) ?? null;
-}
 
 export default async function Lembretes({ params }: PageProps<"/s/[slug]/admin/lembretes">) {
   const s = await getSystem((await params).slug);

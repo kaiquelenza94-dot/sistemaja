@@ -3,17 +3,17 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import CopyButton from "@/components/CopyButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
-import { copy } from "@/lib/copiar";
 import { notify, useNotify } from "@/lib/aparelho";
 import { time } from "@/lib/format";
 import { reminderText } from "@/lib/lembretes";
 import { createClient } from "@/lib/supabase/client";
 import { waLink } from "@/lib/whatsapp";
+import { markSent } from "./enviados";
 
 type Pending = { id: string; name: string; phone: string; service: string; professional: string | null; starts_at: string; failed: string | null };
 
 /** "Próximo cliente": aparece quando o lembrete não vai sair sozinho, com a mensagem pronta e o WhatsApp do cliente a um toque. */
-export default function NextClient({ systemId, professionalId = null, business, message, href }: { systemId: string; professionalId?: string | null; business: string; message: string | null; href: string }) {
+export default function NextClient({ systemId, professionalId = null, business, message, href, onAgenda = false }: { systemId: string; professionalId?: string | null; business: string; message: string | null; href: string; /** A agenda já mostra o próximo cliente no topo. */ onAgenda?: boolean }) {
   const path = usePathname(), { on } = useNotify("avisos-lembretes"), cfg = useRef(on);
   const [list, setList] = useState<Pending[]>([]), [later, setLater] = useState<string[]>([]);
   const close = (key: string) => { const l = [...later, key]; setLater(l); try { sessionStorage.setItem("lembretes-fechados", JSON.stringify(l.slice(-50))); } catch { /* modo privado */ } };
@@ -41,8 +41,8 @@ export default function NextClient({ systemId, professionalId = null, business, 
   }, [systemId, professionalId, href]);
 
   const open = list.filter((x) => !later.includes(`${x.id}|${x.starts_at}`)), x = open[0];
-  // Na tela de lembretes ele cobriria o QR code
-  if (!x || path.endsWith("/lembretes")) return null;
+  // Na tela de lembretes ele cobriria o QR code; na agenda, repetiria o cartão do topo
+  if (!x || path.endsWith("/lembretes") || (onAgenda && path.endsWith("/agenda"))) return null;
   const text = reminderText(message, { name: x.name, business, service: x.service, starts_at: x.starts_at });
   async function done() {
     const { error } = await createClient().rpc("reminder_mark", { p_appointment: x.id });
@@ -62,7 +62,7 @@ export default function NextClient({ systemId, professionalId = null, business, 
       <p className="max-h-28 overflow-y-auto whitespace-pre-line rounded-xl border border-slate-200 p-3 text-slate-600">{text}</p>
       <div className="flex flex-wrap items-center gap-2">
         {/* Abre com a mensagem escrita e também copiada, para colar se ela não aparecer */}
-        <span onClick={() => copy(text)}><WhatsAppButton href={waLink(x.phone, text)} label="Abrir WhatsApp" /></span>
+        <span onClick={() => markSent(x, text)}><WhatsAppButton href={waLink(x.phone, text)} label="Abrir WhatsApp" /></span>
         <CopyButton text={text} label="Copiar mensagem" />
         <button type="button" onClick={done} className="btn-outline px-3 py-1.5 text-xs">✓ Já avisei</button>
       </div>
