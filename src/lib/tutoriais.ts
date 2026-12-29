@@ -1,4 +1,5 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
+import { isPet } from "@/lib/petshop";
 import { isNutri } from "@/lib/nutricao";
 import { nicheKey } from "@/lib/estetica";
 import { isGym } from "@/lib/musculacao";
@@ -67,6 +68,42 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda dele, fecha atendimentos e acompanha a comissão."] },
   { id: "notas-fiscais", title: "Notas fiscais", desc: "Dados fiscais e a fila de notas dos atendimentos.", min: 1,
     steps: ["Entre em Notas fiscais.", "Preencha os dados fiscais do negócio.", "Gere a nota a partir de um atendimento fechado.", "A emissão automática liga quando o emissor de notas for conectado."] },
+  { id: "pet-config", title: "Ligar hotel, veterinário e leva e traz", desc: "Escolha o que a sua loja oferece e as regras para o tutor.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Configurações.", "Em O que a sua loja oferece, marque leva e traz, hotel e creche ou veterinário.", "Coloque a taxa e os bairros do leva e traz.", "Escreva o que o tutor precisa ler antes de agendar e clique em Salvar."] },
+  { id: "pet-servico", title: "Preço e tempo por porte", desc: "Pequeno, médio, grande e gigante, cada um com o seu preço.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Serviços e preços e abra o serviço.", "Digite o preço e os minutos de cada porte.", "Escolha o tipo do serviço: ele define as etapas no quadro do banho.", "Clique em Salvar. A agenda e o site calculam sozinhos."] },
+  { id: "pet-tutor", title: "Cadastrar tutor e pet", desc: "O dono e o pet entram juntos, em um cadastro só.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Tutores e abra Novo tutor.", "Digite o nome, o WhatsApp e o nome do pet.", "Clique em Cadastrar.", "Use Convidar para o site e o tutor recebe o link da área dele."] },
+  { id: "pet-ficha", title: "A ficha do pet", desc: "Raça, porte, alergias, jeito do banho, peso e fotos.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Pets e escolha o pet.", "Complete raça, porte, pelo, peso e temperamento.", "Anote alergias: elas aparecem em vermelho para a equipe.", "Veja o gráfico em Peso e o antes e depois em Fotos."] },
+  { id: "pet-agenda", title: "Marcar um horário para o pet", desc: "Busque o pet e o preço já vem pelo porte.", min: 1, niches: ["petshop"],
+    steps: ["Na Agenda, abra Marcar horário.", "Digite o nome do pet, do tutor ou o telefone.", "Escolha o serviço, o profissional, o dia e a hora.", "Confira o preço e clique em Marcar."] },
+  { id: "pet-online", title: "Como o tutor agenda pelo site", desc: "O tutor escolhe o pet, vê o preço e marca sozinho.", min: 1, niches: ["petshop"],
+    steps: ["O tutor abre o seu site e toca em Agendar.", "Escolhe o pet e o serviço, com o preço do porte dele.", "Escolhe o dia e o horário livre.", "Se quiser, pede o leva e traz e confirma."] },
+  { id: "pet-confirmacao", title: "Confirmar, remarcar e marcar falta", desc: "Peça a confirmação no WhatsApp e organize o dia.", min: 1, niches: ["petshop"],
+    steps: ["Na Agenda, clique em Pedir confirmação no WhatsApp.", "Quando o tutor responder, marque Tutor confirmou.", "Para mudar o dia ou o serviço, use Remarcar ou alterar.", "Se o pet não vier, marque Faltou."] },
+  { id: "pet-quadro", title: "Usar o quadro do banho", desc: "Chegou, banho, secagem, tosa e pronto, com um toque.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Quadro do banho.", "Na chegada, abra a conferência e marque nós, pulgas ou pertences.", "Toque no botão laranja para passar à próxima etapa.", "Os cuidados de cada pet ficam sempre à vista."] },
+  { id: "pet-acompanhar", title: "O tutor acompanha ao vivo", desc: "Um link mostra em que etapa o pet está.", min: 1, niches: ["petshop"],
+    steps: ["No quadro, clique em Mandar o link.", "O tutor abre pelo WhatsApp, sem senha.", "A página se atualiza sozinha a cada etapa.", "No fim, clique em Avisar que está pronto."] },
+  { id: "pet-fechar", title: "Fechar o atendimento", desc: "Receba na entrega e o caixa se atualiza sozinho.", min: 1, niches: ["petshop"],
+    steps: ["Na Agenda ou no quadro, confira o valor.", "Escolha a forma de pagamento ou o pacote do pet.", "Clique em Fechar atendimento.", "Veja a entrada no Caixa."] },
+  { id: "pet-pacote", title: "Vender pacote de banhos", desc: "Vários banhos pagos antes, com baixa automática.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Pacotes de banho e abra Vender pacote.", "Escolha o pet, o serviço e a quantidade.", "Coloque o preço e quanto recebeu agora.", "Ao fechar o atendimento, use o pacote e um banho é descontado."] },
+  { id: "pet-vacina", title: "Vacinas, vermífugo e antipulgas", desc: "Carteirinha digital com a próxima dose.", min: 1, niches: ["petshop"],
+    steps: ["Na ficha do pet, abra Vacinas.", "Digite o nome, a data e o lote.", "Confira a próxima dose sugerida e salve.", "Em Vacinas, veja quem está vencido."] },
+  { id: "pet-vet", title: "Atendimento veterinário e receita", desc: "Prontuário do pet com receita para imprimir.", min: 1, niches: ["petshop"],
+    steps: ["Na ficha do pet, abra Veterinário.", "Anote queixa, exame, diagnóstico e conduta.", "Escreva a receita e salve.", "Clique em Imprimir receita: ela sai com o nome e o CRMV."] },
+  { id: "pet-hotel", title: "Hotel e creche", desc: "Vagas, pedidos do site, recados do dia e saída.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Hotel e creche.", "Aceite os pedidos que chegam pelo site ou crie a reserva.", "Escreva o recado do dia para o tutor.", "Na saída, confira o total e registre o pagamento."] },
+  { id: "pet-taxi", title: "Leva e traz", desc: "A rota do dia, com mapa e aviso ao tutor.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Leva e traz.", "Clique em Abrir no mapa para ver o caminho.", "Avise com Estou a caminho.", "Toque em Já busquei ou Entreguei em casa."] },
+  { id: "pet-avisos", title: "Avisos prontos no WhatsApp", desc: "Vacina vencendo, hora do banho, aniversário e pacote.", min: 1, niches: ["petshop"],
+    steps: ["Entre em Avisos prontos.", "Escolha o tipo de aviso.", "Clique em Avisar: a mensagem abre pronta no WhatsApp.", "É só enviar."] },
+  { id: "pet-area", title: "A área do tutor", desc: "O que o tutor vê no seu site.", min: 1, niches: ["petshop"],
+    steps: ["O tutor entra com a conta dele.", "Vê os próximos horários e as vacinas.", "Abre cada pet: ficha, carteirinha e fotos.", "Pede hospedagem e acompanha os pacotes."] },
+  { id: "pet-equipe", title: "O app da equipe", desc: "Agenda, quadro do banho e ganhos no celular.", min: 1, niches: ["petshop"],
+    steps: ["Em Equipe e horários, escolha a conta da pessoa e salve o acesso.", "Ela entra pelo mesmo site.", "Vê a agenda dela e move os pets no quadro.", "Em Meus ganhos, confere a comissão."] },
   { id: "est-config", title: "Configurar o seu estúdio", desc: "Nome, frase, WhatsApp, endereço, cor e logo.", min: 1, niches: ["personal"],
     steps: ["Abra o menu e entre em Configurações.", "Preencha nome, frase de destaque, WhatsApp e endereço.", "Escolha a cor principal e troque a logo.", "Clique em Salvar. O site e o app do aluno mudam na hora."] },
   { id: "est-professor", title: "Cadastrar um professor", desc: "Adicione a equipe e dê acesso ao app do professor.", min: 1, niches: ["personal"],
@@ -449,6 +486,8 @@ const ORDEM_ESTUDIO = ["est-config", "est-professor", "est-plano", "est-grade", 
 const ORDEM_MUSCULACAO = ["mus-config", "mus-planos", "mus-divulgar", "mus-comecar", "mus-fazer", "mus-treinar", "mus-mudar", "mus-evolucao", "mus-clientes", "mus-mensalidade", "mus-recados"];
 /** Delivery próprio: só vídeos gravados no próprio sistema de comida. */
 const ORDEM_FOOD = ["rest-config", "rest-pagina", "rest-cardapio", "rest-adicionais", "rest-pizza", "rest-combo", "rest-mesas", "rest-comanda", "rest-qr", "rest-pedidos", "rest-notificacoes", "rest-delivery", "rest-pdv", "rest-cozinha", "rest-impressao", "rest-entregas", "rest-entregadores", "rest-canais", "rest-equipe", "rest-caixa", "rest-estoque", "rest-ficha", "rest-clientes", "rest-cupons", "rest-pagamentos", "rest-divulgar", "rest-relatorios", "rest-campanha", "rest-avisos"];
+/** Pet shop: os gerais regravados no próprio sistema (petshop-*) e os próprios do nicho (pet-*). */
+const ORDEM_PETSHOP = ["configuracoes", "pet-config", "pet-servico", "profissional", "horarios", "comissao", "pet-tutor", "pet-ficha", "pet-agenda", "pet-online", "pet-confirmacao", "lembretes", "fila", "pet-quadro", "pet-acompanhar", "pet-fechar", "pet-pacote", "planos", "fidelidade", "pet-vacina", "pet-vet", "pet-hotel", "pet-taxi", "pet-avisos", "campanha", "avisos", "divulgar", "pet-area", "pet-equipe", "produto", "despesas", "relatorios", "notas-fiscais"];
 /** Clínicas e consultórios: só vídeos gravados na própria clínica. */
 const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", "cli-salas", "cli-paciente", "cli-agenda", "cli-online", "cli-confirmacao", "cli-atender", "cli-prontuario", "cli-anamnese", "cli-receita", "cli-exame", "cli-odonto", "cli-retorno", "cli-teleconsulta", "cli-receber", "cli-contas", "cli-convenio", "cli-caixa", "cli-nota", "cli-repasse", "cli-relatorio", "cli-privacidade", "cli-divulgar", "cli-avisos"];
 /** Imobiliárias e corretores: só vídeos gravados na própria imobiliária. */
@@ -464,7 +503,10 @@ const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(
 const TEXTOS: Record<string, Record<string, Partial<Tutorial>>> = {
   barbearia: { pacotes: { desc: "Ex.: 4 cortes pagos antes, com desconto." } },
   salao: { pacotes: { desc: "Ex.: 4 escovas ou 4 mãos pagas antes, com desconto." }, sessoes: { desc: "Ex.: 10 sessões de cronograma capilar ou drenagem, com baixa a cada visita." }, procedimentos: { desc: "Fórmula, técnica, cor e produtos usados em cada atendimento." } },
-  petshop: { pacotes: { desc: "Ex.: 4 banhos pagos antes, com desconto." }, cliente: { title: "Cadastrar tutor e chamar no WhatsApp" } },
+  petshop: {
+    lembretes: { desc: "O tutor é lembrado antes do horário, para não esquecer." }, avisos: { title: "Publicar avisos para os tutores", desc: "Folgas, promoções e novidades na área do tutor." },
+    campanha: { desc: "Aniversariantes, tutores sumidos ou banho vencendo, com cupom." }, planos: { desc: "Planos mensais: o tutor paga todo mês e traz o pet quando quiser." }, fidelidade: { desc: "A cada X atendimentos o tutor ganha uma recompensa." }, relatorios: { desc: "Faturamento, despesas, lucro, serviços e melhores tutores." },
+  },
   nutricao: {
     configuracoes: { desc: "Nome, frase, WhatsApp, endereço, cor e logo." },
     pacotes: { desc: "Ex.: 4 consultas pagas antes, com desconto." },
@@ -484,6 +526,7 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   if (isLaw(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ADVOCACIA.includes(t.id)), ORDEM_ADVOCACIA);
   if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);
   if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);
+  if (isPet(niche)) return ORDEM_PETSHOP.flatMap((k) => { const t = TUTORIAIS_SISTEMA.find((x) => x.id === k); return t ? [{ ...t, ...TEXTOS.petshop[k], id: k.startsWith("pet-") ? k : `petshop-${k}` }] : []; });
   if (isNutri(niche)) return ORDEM_NUTRICAO.flatMap((k) => {
     const t = TUTORIAIS_SISTEMA.find((x) => x.id === `nutricao-${k}`) ?? TUTORIAIS_SISTEMA.find((x) => x.id === k);
     return t ? [{ ...t, ...TEXTOS.nutricao[k], id: `nutricao-${k}` }] : [];
