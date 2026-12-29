@@ -49,13 +49,15 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, install, children,
 }: {
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
   userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean;
   /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim. */
   bottomNav?: { href: string; label: string; icon: string }[];
+  /** Botão de colocar o atalho na tela do celular (menu lateral). */
+  install?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const path = usePathname();
@@ -103,6 +105,7 @@ export default function AdminShell({
       </div>
       {nav}
       <div className="space-y-3 p-3">
+        {install}
         {tip && (
           <div className="brand-soft rounded-2xl border border-white/10 p-4 text-center shadow-inner [@media(max-height:960px)]:hidden">
             <div className="brand-grad mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-xl text-white shadow-lg">

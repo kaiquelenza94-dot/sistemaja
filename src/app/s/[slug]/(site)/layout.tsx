@@ -2,6 +2,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import Logo from "@/components/Logo";
+import InstallApp from "@/components/InstallApp";
 import AdminShell from "@/components/AdminShell";
 
 /** Área dos clientes de quem assina: menu lateral completo, tema azul-marinho. */
@@ -46,6 +47,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
+      install={<InstallApp />}
       systemName={s.name}
       subtitle={s.tagline ?? "Agendamento online"}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}

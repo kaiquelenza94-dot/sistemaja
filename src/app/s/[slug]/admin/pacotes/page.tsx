@@ -11,7 +11,7 @@ export default async function Pacotes({ params }: PageProps<"/s/[slug]/admin/pac
   const supabase = await createClient();
   const [{ data: services }, { data: packs }, { data: members }] = await Promise.all([
     supabase.from("services").select("id,name,price_cents").eq("system_id", s.id).eq("active", true).order("name"),
-    supabase.from("client_plans").select("*, profiles(full_name)").eq("system_id", s.id).eq("kind", "pacote").order("created_at", { ascending: false }),
+    supabase.from("client_plans").select("*, profiles(full_name)").eq("system_id", s.id).eq("kind", "pacote").order("sort").order("name"),
     supabase.from("system_members").select("user_id, profiles(full_name)").eq("system_id", s.id).eq("role", "client"),
   ]);
   const form = (p?: { id: string; name: string; price_cents: number; included_visits: number | null; discount_pct: number | null; service_ids: string[]; client_id: string | null; active: boolean }) => (

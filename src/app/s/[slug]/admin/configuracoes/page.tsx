@@ -2,7 +2,7 @@ import { getSystem, systemUrl } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
 import PaymentsForm from "./PaymentsForm";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
 import { anamnesisTemplate } from "@/lib/estetica";
 
@@ -11,6 +11,8 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
   const supabase = await createClient();
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
+  const { user } = await getUser();
+  const canEnable = !!process.env.ASAAS_API_KEY && s.owner_id === user?.id;
   const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
@@ -41,6 +43,8 @@ export default async function Config({ params }: PageProps<"/s/[slug]/admin/conf
         <h2 className="font-bold">Receber pagamentos dos clientes</h2>
         {s.payments_enabled ? (
           <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. As mensalidades caem direto na sua conta Asaas (Pix, boleto e cartão).</p>
+        ) : !canEnable ? (
+          <p className="mt-1 text-sm text-slate-600">O pagamento online pelo site (Pix e cartão) entra em breve. Por enquanto, receba no balcão e lance no Caixa ao fechar o atendimento.</p>
         ) : (
           <>
             <p className="mt-1 text-sm text-slate-600">Criamos uma conta Asaas no seu nome para você receber as mensalidades dos seus clientes. O Asaas vai pedir a confirmação dos seus documentos por e-mail.</p>

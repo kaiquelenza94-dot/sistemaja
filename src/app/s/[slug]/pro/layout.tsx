@@ -3,6 +3,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import Logo from "@/components/Logo";
+import InstallApp from "@/components/InstallApp";
 import AdminShell from "@/components/AdminShell";
 
 /** App do profissional: agenda dele, fechamento e comissão. Instalável na tela do celular. */
@@ -27,12 +28,12 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
     <AdminShell
       systemName={s.name}
       subtitle="App do profissional"
+      install={<InstallApp />}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={[
         { href: p, label: "Minha agenda", icon: "agenda", group: "Meu dia", exact: true },
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}
-      tip={{ title: "Instale no celular", text: "No navegador, toque em Compartilhar → Adicionar à Tela de Início.", href: p, label: "Abrir agenda", icon: "agenda" }}
       userName={pro.name}
       userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>}
     >

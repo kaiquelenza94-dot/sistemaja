@@ -8,7 +8,7 @@ export default async function TenantLogin({ params, searchParams }: PageProps<"/
   const sp = await searchParams;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
-  const next = typeof sp.next === "string" && sp.next.startsWith("/") ? sp.next : `${base}/minha-conta`;
+  const next = typeof sp.next === "string" && sp.next.startsWith("/") ? sp.next : `${base}/app`;
   const { user } = await getUser();
   if (user) redirect(next);
   return (

@@ -21,17 +21,19 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
 
   const requestHeaders = new Headers(request.headers);
-  let response: NextResponse;
   // Rotas compartilhadas que valem em qualquer endereço (login por link, nova senha)
   const shared = url.pathname.startsWith("/auth/") || url.pathname === "/redefinir-senha";
   if (tenant && !shared && !url.pathname.startsWith("/s/") && !url.pathname.startsWith("/api/")) {
     requestHeaders.set("x-tenant-host", tenant);
     url.pathname = `/s/${tenant}${url.pathname === "/" ? "" : url.pathname}`;
-    response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   } else {
     requestHeaders.delete("x-tenant-host");
-    response = NextResponse.next({ request: { headers: requestHeaders } });
   }
+  const rewrite = requestHeaders.has("x-tenant-host");
+  const build = () => (rewrite
+    ? NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } }));
+  let response = build();
 
   // Renova a sessão do Supabase
   const supabase = createServerClient(
@@ -43,6 +45,10 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(toSet) {
+          // A página deste mesmo pedido já precisa enxergar a sessão nova
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          requestHeaders.set("cookie", request.cookies.toString());
+          response = build();
           toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },

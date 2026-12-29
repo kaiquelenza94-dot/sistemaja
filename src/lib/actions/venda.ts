@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseMoney, slugify } from "@/lib/format";
+import { systemUrl } from "@/lib/tenant";
 
 const RESERVED = new Set(["www", "app", "api", "admin", "painel", "entrar", "mail", "suporte", "blog", "sistemaja", "v"]);
 const TRIALS = [0, 7, 10, 15, 30];
@@ -97,7 +98,7 @@ export async function toggleProduct(form: FormData) {
 
 export type SignupState = {
   error?: string;
-  done?: { business: string; email: string; password: string; url: string; trialDays: number; priceCents: number };
+  done?: { business: string; email: string; url: string; trialDays: number; priceCents: number };
 };
 
 export async function signupFromLink(_: SignupState, form: FormData): Promise<SignupState> {
@@ -106,18 +107,19 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
   const name = String(form.get("name") || "").trim();
   const email = String(form.get("email") || "").trim().toLowerCase();
   const phone = String(form.get("phone") || "").trim();
+  const password = String(form.get("password") || "");
   if (business.length < 2 || name.length < 2) return { error: "Preencha o nome do negócio e o seu nome." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "E-mail inválido." };
   if (phone.replace(/\D/g, "").length < 10) return { error: "Informe o WhatsApp com DDD." };
+  if (password.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
 
   const admin = createAdminClient();
   const { data: product } = await admin.from("offers").select("id, slug, trial_days, price_cents, active").eq("slug", productSlug).maybeSingle();
   if (!product?.active) return { error: "Este link não está mais disponível." };
 
-  const password = tempPassword();
   const { data: created, error: uErr } = await admin.auth.admin.createUser({
     email, password, email_confirm: true,
-    user_metadata: { full_name: name, phone, must_change_password: true },
+    user_metadata: { full_name: name, phone },
   });
   if (uErr || !created.user) {
     const exists = uErr?.message?.toLowerCase().includes("registered") || uErr?.code === "email_exists";
@@ -134,9 +136,11 @@ export async function signupFromLink(_: SignupState, form: FormData): Promise<Si
   }
   // Pagamento: o gateway (Asaas, Stripe ou Mercado Pago) e o split ainda vão ser escolhidos.
   // Com teste grátis o cliente entra direto; sem teste o sistema fica "aguardando pagamento".
-  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
-  const url = root && !root.startsWith("localhost") ? `https://${slug}.${root}/admin` : `${await origin()}/s/${slug}/admin`;
-  return { done: { business, email, password, url, trialDays: product.trial_days, priceCents: product.price_cents } };
+  // Já deixa a pessoa conectada neste aparelho.
+  const supabase = await createClient();
+  await supabase.auth.signInWithPassword({ email, password });
+  const url = process.env.NEXT_PUBLIC_WILDCARD_SUBDOMAINS === "true" ? `${systemUrl(slug)}/admin` : `${await origin()}/s/${slug}/admin`;
+  return { done: { business, email, url, trialDays: product.trial_days, priceCents: product.price_cents } };
 }
 
 /* ============ Senhas ============ */

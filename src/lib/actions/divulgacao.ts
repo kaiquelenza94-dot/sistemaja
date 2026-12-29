@@ -1,5 +1,6 @@
 "use server";
 
+import { updateOwnSystem } from "@/lib/tenant-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
@@ -46,6 +47,6 @@ export async function saveSystemSocial(form: FormData) {
   const systemId = str(form, "system_id");
   const { data: ok } = await supabase.rpc("is_system_admin", { sid: systemId });
   if (!ok) throw new Error("Sem permissão");
-  await supabase.from("systems").update({ whatsapp: opt(form, "whatsapp"), instagram: insta(opt(form, "instagram")), tagline: opt(form, "tagline") }).eq("id", systemId);
+  await updateOwnSystem(supabase, systemId, { whatsapp: opt(form, "whatsapp"), instagram: insta(opt(form, "instagram")), tagline: opt(form, "tagline") });
   revalidatePath("/s/[slug]", "layout");
 }

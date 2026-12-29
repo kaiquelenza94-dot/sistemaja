@@ -4,6 +4,7 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
 import Logo from "@/components/Logo";
+import InstallApp from "@/components/InstallApp";
 import AdminShell from "@/components/AdminShell";
 import { hasHealthRecord } from "@/lib/estetica";
 
@@ -49,6 +50,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
+      install={<InstallApp />}
       bottomNav={[{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
