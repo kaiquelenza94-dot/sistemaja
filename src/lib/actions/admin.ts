@@ -130,11 +130,13 @@ export async function saveBranding(form: FormData) {
 
 export type PayState = { error?: string; ok?: string };
 
-/** Cria a subconta Asaas do assinante para ele receber dos clientes dele. */
+/** Cria a subconta Asaas do dono do negócio para ele receber dos clientes dele. */
 export async function enablePayments(_: PayState, form: FormData): Promise<PayState> {
   const { supabase, user, systemId } = await admin(form);
-  const { data: sys } = await supabase.from("systems").select("owner_id,name").eq("id", systemId).single();
-  if (sys?.owner_id !== user.id) return { error: "Só o dono do sistema pode ativar pagamentos." };
+  const [{ data: sys }, { data: role }] = await Promise.all([
+    supabase.from("systems").select("name").eq("id", systemId).single(), supabase.rpc("system_role", { sid: systemId }),
+  ]);
+  if (!sys || role !== "admin") return { error: "Só o dono do sistema pode ativar pagamentos." };
   const token = newWebhookToken();
   try {
     const acc = await createSubaccount(subaccountForm(form, sys.name, user.email!), rootUrl("/api/asaas/webhook"), token);

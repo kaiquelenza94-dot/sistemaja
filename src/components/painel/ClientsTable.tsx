@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { CLIENT_STATUS, clientStatus, clientAdmin, type ClientSystem, type Product } from "@/lib/assinante";
+import { CLIENT_STATUS, clientStatus, type ClientSystem, type Product } from "@/lib/assinante";
 import { daysLeft } from "@/lib/metrics";
 import { brl } from "@/lib/format";
 import { extendClient, editClient } from "@/lib/actions/venda";
@@ -21,10 +20,9 @@ export default function ClientsTable({ clients, products, title, action }: { cli
               const st = clientStatus(c);
               const d = daysLeft(c.client_expires_at);
               const label = st !== "expired" && st !== "canceled" && d !== null && d <= 7 ? [`Expira em ${d} ${d === 1 ? "dia" : "dias"}`, "bg-amber-100 text-amber-700"] : CLIENT_STATUS[st] ?? [st, ""];
-              const adm = clientAdmin(c);
               return (
                 <tr key={c.id} className="border-t border-slate-100 align-middle">
-                  <td className="p-3"><b>{c.name}</b><div className="text-xs text-slate-500">{adm?.profiles?.full_name ?? "—"}{c.whatsapp ? ` · ${c.whatsapp}` : ""}</div></td>
+                  <td className="p-3"><b>{c.name}</b><div className="text-xs text-slate-500">{c.contact?.full_name ?? "—"}{c.whatsapp ? ` · ${c.whatsapp}` : ""}</div></td>
                   <td className="p-3">{pname.get(c.offer_id)?.name ?? "—"}</td>
                   <td className="p-3"><span className={`badge ${label[1]}`}>{label[0]}</span></td>
                   <td className="p-3">{c.client_expires_at ? new Date(c.client_expires_at).toLocaleDateString("pt-BR") : "Sem data"}</td>
@@ -43,9 +41,8 @@ export default function ClientsTable({ clients, products, title, action }: { cli
                           <button className="btn w-full">Salvar</button>
                         </form>
                       </details>
-                      {adm && <ResetLinkButton userId={adm.user_id} systemId={c.id} phone={c.whatsapp} />}
+                      {c.contact && <ResetLinkButton userId={c.contact.user_id} systemId={c.id} phone={c.whatsapp} />}
                       <ExtendMenu id={c.id} action={extendClient} />
-                      <Link href={`/s/${c.slug}/admin`} className="text-xs font-semibold brand-text hover:underline">Abrir</Link>
                     </div>
                   </td>
                 </tr>
