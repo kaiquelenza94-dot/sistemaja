@@ -253,9 +253,19 @@ body {
 @media (prefers-reduced-motion: reduce) { .nicho-card, .nicho-tela img { transition: none; } .nicho-card:hover, .nicho-card:hover .nicho-tela img { transform: none; } }
 
 /* Agenda em grade: cabeçalho e coluna das horas ficam parados ao rolar */
-.agenda-fixo { background: #fff; }
-.agenda-vaga:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); }
-.agenda-fechado { background: rgb(100 116 139 / .14); }
-.agenda-bloqueio { background: repeating-linear-gradient(45deg, rgb(100 116 139 / .34) 0 6px, rgb(100 116 139 / .16) 6px 12px); }
-.tema-escuro .agenda-fixo { background: #131b30; }
-.tema-escuro .tema-claro .agenda-fixo { background: #fff; }
+.agenda-grade { --ag-fundo: #fff; --ag-topo: #f8fafc; --ag-linha: #e8edf4; background: var(--ag-fundo); border: 1px solid var(--ag-linha); box-shadow: 0 12px 32px -18px rgb(15 23 42 / .28); }
+.tema-escuro .agenda-grade { --ag-fundo: #090e1b; --ag-topo: #0d1424; --ag-linha: #1c2437; box-shadow: 0 18px 40px -20px rgb(0 0 0 / .8), inset 0 1px 0 rgb(255 255 255 / .04); }
+.tema-escuro .tema-claro .agenda-grade { --ag-fundo: #fff; --ag-topo: #f8fafc; --ag-linha: #e8edf4; box-shadow: 0 12px 32px -18px rgb(15 23 42 / .28); }
+.agenda-fixo { background: var(--ag-topo); }
+.agenda-linha { border-color: var(--ag-linha); }
+.agenda-vaga:hover { background: color-mix(in srgb, var(--brand) 9%, transparent); }
+.agenda-fechado { background: rgb(100 116 139 / .09); }
+.agenda-bloqueio { background: repeating-linear-gradient(45deg, rgb(100 116 139 / .22) 0 6px, rgb(100 116 139 / .11) 6px 12px); border-left: 3px solid #64748b; }
+.agenda-cartao { border-radius: 10px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 17%, var(--ag-fundo)); transition: background .15s, box-shadow .15s; }
+.agenda-cartao:hover, .agenda-cartao:focus-visible { background: color-mix(in srgb, var(--c) 27%, var(--ag-fundo)); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--c) 60%, transparent); }
+.agenda-novo { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: #d97706; }
+.agenda-novo-ponto { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; }
+.agenda-dia { border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); background: color-mix(in srgb, var(--brand) 14%, transparent); }
+.agenda-dia:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
+.agenda-hora { border-radius: 12px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
+@media (prefers-reduced-motion: reduce) { .agenda-cartao { transition: none; } }
