@@ -1,4 +1,6 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { CONSUMER_NICHES } from "@/lib/plataforma";
+import { systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import Logo from "@/components/Logo";
@@ -12,6 +14,11 @@ export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
   const { slug } = await params;
   const supabase = await createClient();
   const { data: p } = await supabase.from("offers").select("slug,name,tagline,logo_url,logo_svg,primary_color,price_cents,trial_days,active, niche_slug, niches(name,engine)").eq("slug", slug).maybeSingle();
+  if (!p) {
+    // Treino e nutrição: a página do próprio app é a página de venda
+    const { data: app } = await supabase.from("systems").select("slug").eq("slug", slug).in("niche_slug", CONSUMER_NICHES).is("offer_id", null).maybeSingle();
+    if (app) redirect(systemUrl(app.slug));
+  }
   if (!p?.active) notFound();
   const paraQuem = nicheFor(p.niche_slug);
   const niche = p.niches as unknown as { name: string; engine: string } | null;
