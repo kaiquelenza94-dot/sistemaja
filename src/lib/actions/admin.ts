@@ -8,6 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createSubaccount, newWebhookToken, AsaasError } from "@/lib/asaas";
 import { rootUrl } from "@/lib/tenant";
 import { subaccountForm } from "@/lib/cobranca";
+import { updateOwnSystem } from "@/lib/tenant-admin";
 
 /** Garante que quem chama é admin do sistema (RLS também protege). */
 async function admin(form: FormData) {
@@ -123,7 +124,7 @@ export async function saveBranding(form: FormData) {
     const { error } = await supabase.storage.from("logos").upload(path, file, { contentType: file.type });
     if (!error) update.logo_url = supabase.storage.from("logos").getPublicUrl(path).data.publicUrl;
   }
-  await supabase.from("systems").update(update).eq("id", systemId);
+  await updateOwnSystem(supabase, systemId, update);
   refresh();
 }
 
@@ -211,10 +212,13 @@ export async function checkoutAppointment(form: FormData) {
       system_id: systemId, kind: "in", amount_cents: paid, method: m, description: `${svc?.name ?? "Atendimento"} · ${who}`,
       appointment_id: id, professional_id: a.professional_id, created_by: user.id,
     };
-    // O índice único do atendimento é parcial, então não dá para usar upsert: insere e, se já existir, atualiza.
-    const { error } = await supabase.from("cash_entries").insert(entry);
-    if (error?.code === "23505") await supabase.from("cash_entries").update(entry).eq("appointment_id", id).eq("system_id", systemId);
-    else if (error) throw new Error("Não foi possível lançar o valor no caixa.");
+    // Sem upsert: o índice único de appointment_id é parcial e o banco recusa o ON CONFLICT.
+    const { data: changed, error: upErr } = await supabase.from("cash_entries").update(entry).eq("appointment_id", id).eq("system_id", systemId).select("id");
+    if (upErr) throw new Error("Não consegui lançar no caixa.");
+    if (!changed.length) {
+      const { error } = await supabase.from("cash_entries").insert(entry);
+      if (error) throw new Error("Não consegui lançar no caixa.");
+    }
   }
   refresh();
 }

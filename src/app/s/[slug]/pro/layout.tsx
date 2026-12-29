@@ -10,6 +10,7 @@ import { isStudio } from "@/lib/estudio";
 import { isFood, jobLabel } from "@/lib/restaurante";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
+import InstallApp from "@/components/InstallApp";
 import AdminShell from "@/components/AdminShell";
 import { hasReminders } from "@/lib/lembretes";
 import NextClient from "@/components/lembretes/NextClient";
@@ -53,6 +54,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
     <AdminShell
       systemName={s.name}
       subtitle={food ? `App: ${jobLabel(st?.job ?? "garcom")}` : studio ? "App do professor" : "App do profissional"}
+      install={<InstallApp />}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: p, label: "Agenda", icon: "agenda" }] : undefined}
       items={food ? jobItems : studio ? [
@@ -65,7 +67,6 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
         ...(isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Meu dia" }, { href: `${p}/alimentos`, label: "Alimentos", icon: "menubook", group: "Meu dia" }] : []),
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}
-      tip={{ title: "Instale no celular", text: "No navegador, toque em Compartilhar → Adicionar à Tela de Início.", href: p, label: food ? "Abrir" : "Abrir agenda", icon: food ? "home" : "agenda" }}
       userName={pro.name}
       userSub={<form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>}
     >

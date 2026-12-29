@@ -10,6 +10,7 @@ import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import { clinicAccess } from "@/lib/clinica-dados";
 import ClinicDashboard from "@/components/clinica/Dashboard";
+import InstallApp from "@/components/InstallApp";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
@@ -99,6 +100,7 @@ export default async function Dashboard({ params, searchParams }: PageProps<"/s/
 
   return (
     <div className="space-y-6">
+      <InstallApp card />
       {isNutri(s.niche_slug) && <TeamStrip supabase={supabase} systemId={s.id} business={s.name} slug={s.slug} root={`${base}/admin`} />}
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7 shadow-sm">

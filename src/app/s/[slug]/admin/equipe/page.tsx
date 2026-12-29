@@ -80,7 +80,7 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
           <form key={p.id} action={linkProfessional} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
             <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
             <span className="w-40 font-medium">{p.name}</span>
-            <select name="user_id" defaultValue={p.user_id ?? ""} className="input max-w-xs flex-1">
+            <select name="user_id" defaultValue={p.user_id ?? ""} className="input w-full sm:w-auto sm:max-w-xs sm:flex-1">
               <option value="">Sem acesso ao app</option>
               {people.map((m) => <option key={m.id} value={m.id}>{m.p!.full_name}{m.p!.phone ? ` · ${m.p!.phone}` : ""}{m.role === "admin" ? " (você)" : ""}</option>)}
             </select>
@@ -116,9 +116,9 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
         {WEEKDAYS.map((d, wd) => {
           const h = byDay.get(wd);
           return (
-            <div key={wd} className="flex items-center gap-2 text-sm sm:gap-3">
-              <label className="flex w-20 shrink-0 sm:w-28 items-center gap-2"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
-              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-28 min-w-0" />
+            <div key={wd} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <label className="flex w-full items-center gap-2 sm:w-28"><input type="checkbox" name={`open_${wd}`} defaultChecked={!!h} /> {d}</label>
+              <input type="time" name={`opens_${wd}`} defaultValue={h?.opens.slice(0, 5) ?? "09:00"} className="input w-32" />
               <span>às</span>
               <input type="time" name={`closes_${wd}`} defaultValue={h?.closes.slice(0, 5) ?? "18:00"} className="input w-28 min-w-0" />
             </div>

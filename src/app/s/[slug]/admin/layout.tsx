@@ -17,6 +17,7 @@ import { todayBR } from "@/lib/format";
 import { daysLeft } from "@/lib/metrics";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
+import InstallApp from "@/components/InstallApp";
 import AdminShell from "@/components/AdminShell";
 import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
@@ -149,6 +150,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     <AdminShell
       light={(await cookies()).get("tema")?.value === "claro"}
       themeToggle
+      install={<InstallApp />}
       titles={law ? { [`${a}/pecas`]: "Peça" } : agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : undefined}
       bottomNav={law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : gym ? [{ href: `${a}/alunos`, label: "Clientes", icon: "clientes" }, { href: `${a}/mensalidades`, label: "Receber", icon: "card" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : nutri ? [{ href: `${a}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: `${a}/agenda`, label: "Agenda", icon: "agenda" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
       systemName={s.name}

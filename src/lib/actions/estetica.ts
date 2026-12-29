@@ -1,5 +1,6 @@
 "use server";
 
+import { updateOwnSystem } from "@/lib/tenant-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export async function saveAnamnesis(form: FormData) {
 export async function saveAnamnesisQuestions(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const qs = str(form, "questions").split("\n").map((q) => q.trim()).filter(Boolean).slice(0, 20);
-  await supabase.from("systems").update({ anamnesis_questions: qs }).eq("id", systemId);
+  await updateOwnSystem(supabase, systemId, { anamnesis_questions: qs });
   refresh();
 }
 

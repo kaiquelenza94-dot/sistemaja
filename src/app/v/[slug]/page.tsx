@@ -18,7 +18,7 @@ export default async function SalePage({ params }: PageProps<"/v/[slug]">) {
   return (
     <main className="flex flex-1 items-center justify-center p-4 sm:p-8" style={{ ["--brand" as string]: p.primary_color }}>
       <div className="vitrine-hero grid w-full max-w-5xl items-center gap-10 rounded-[2rem] p-6 sm:p-12 lg:grid-cols-2">
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-3"><Logo url={p.logo_url} svg={p.logo_svg} name={p.name} size={40} /><b className="font-display text-xl">{p.name}</b></div>
           <h1 className="font-display text-gradient mt-6 text-4xl font-bold leading-tight sm:text-5xl">{p.tagline || `O sistema completo do seu negócio de ${niche?.name?.toLowerCase() ?? "atendimento"}.`}</h1>
           <p className="mt-4 text-slate-300">{p.trial_days ? `${p.trial_days} dias grátis. ` : ""}Depois, {brl(p.price_cents)} por mês. Cancele quando quiser.</p>

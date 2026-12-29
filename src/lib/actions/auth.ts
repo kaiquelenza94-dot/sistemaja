@@ -1,8 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export type AuthState = { error?: string; info?: string };
 
@@ -25,19 +25,20 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   const supabase = await createClient();
   const password = String(form.get("password") || "");
   if (password.length < 6) return { error: "A senha precisa ter pelo menos 6 caracteres." };
-  const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") || "http"}://${h.get("host")}`;
   const next = safeNext(form.get("next"));
-  const { data, error } = await supabase.auth.signUp({
-    email: String(form.get("email") || "").trim(),
-    password,
-    options: {
-      data: { full_name: String(form.get("name") || "").trim(), phone: String(form.get("phone") || "").trim() },
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
-    },
+  const email = String(form.get("email") || "").trim().toLowerCase();
+  // A conta nasce confirmada: o e-mail gratuito do Supabase não chega para o público,
+  // então pedir confirmação deixaria o cliente do estabelecimento sem conseguir entrar.
+  const { error } = await createAdminClient().auth.admin.createUser({
+    email, password, email_confirm: true,
+    user_metadata: { full_name: String(form.get("name") || "").trim(), phone: String(form.get("phone") || "").trim() },
   });
-  if (error) return { error: error.message.includes("registered") ? "Esse e-mail já tem conta. Faça login." : error.message };
-  if (!data.session) return { info: "Conta criada! Confirme pelo link que enviamos ao seu e-mail." };
+  if (error) {
+    const exists = error.code === "email_exists" || error.message.toLowerCase().includes("registered");
+    return { error: exists ? "Esse e-mail já tem conta. Faça login." : "Não consegui criar a conta. Confira o e-mail e tente de novo." };
+  }
+  const { error: inErr } = await supabase.auth.signInWithPassword({ email, password });
+  if (inErr) return { info: "Conta criada! Agora entre com seu e-mail e senha." };
   redirect(next);
 }
 
