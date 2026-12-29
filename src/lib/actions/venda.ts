@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { parseMoney, slugify } from "@/lib/format";
 import { endClientBilling } from "@/lib/cobranca";
 import { systemUrl } from "@/lib/tenant";
+import { isConsumerApp } from "@/lib/plataforma";
 
 const RESERVED = new Set(["www", "app", "api", "admin", "painel", "entrar", "mail", "suporte", "blog", "sistemaja", "v"]);
 const TRIALS = [0, 7, 10, 15, 30];
@@ -83,6 +84,7 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
   } else {
     const slug = slugify(String(form.get("slug") || name));
     if (slug.length < 3 || RESERVED.has(slug)) return { error: "Escolha outro endereço para o link (mínimo 3 letras)." };
+    if (isConsumerApp(String(form.get("niche")))) return { error: "Treino e nutrição são apps para o cliente final. Crie pelo botão do app, logo acima." };
     const { error } = await supabase.from("offers").insert({ ...fields, owner_id: user.id, slug, niche_slug: String(form.get("niche")) });
     if (error) return { error: error.code === "23505" ? "Esse endereço de link já está em uso." : error.message };
   }

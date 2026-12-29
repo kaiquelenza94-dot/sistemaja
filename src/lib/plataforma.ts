@@ -10,6 +10,12 @@ export type NicheShow = {
   clientPrice?: number;
 };
 
+/** Apps que a pessoa usa para si mesma. O assinante cria um app só, e a página dele (/s/slug) já é a página de venda:
+ *  quem compra entra direto como usuário, sem ganhar painel de gestão nem página de venda própria. */
+const CONSUMER = new Set(["musculacao", "nutricao"]);
+export const isConsumerApp = (niche: string | null | undefined) => CONSUMER.has(niche ?? "");
+export const CONSUMER_NICHES = [...CONSUMER];
+
 /** Um por nicho ativo. A imagem é a tela real do sistema, em public/nichos/{slug}.webp. */
 export const NICHE_SHOW: Record<string, NicheShow> = {
   barbearia: { color: "#d9a94f", icon: "agenda", who: "Barbearias e barbeiros autônomos", points: ["Agenda online por barbeiro", "Clube de assinatura e pacotes", "Caixa, comissões e estoque"] },
@@ -20,7 +26,7 @@ export const NICHE_SHOW: Record<string, NicheShow> = {
   restaurante: { color: "#f87171", icon: "bag", who: "Restaurante, pizzaria, lanchonete, açaí e doceria", points: ["Cardápio digital e pedido pelo link", "PDV, mesas e painel da cozinha", "Entregas próprias e estoque"] },
   clinica: { color: "#45bcd3", icon: "stetho", who: "Clínicas, dentistas, psicólogos, fisio e nutrição", points: ["Agenda por profissional e sala", "Prontuário com acesso restrito", "Receitas, convênios e recibos"] },
   imobiliaria: { color: "#7c98ff", icon: "home", who: "Imobiliárias e corretores autônomos", points: ["Site com busca de imóveis", "Leads, funil e visitas", "Contratos, aluguéis e comissões"] },
-  nutricao: { color: "#86efac", icon: "menubook", who: "Nutricionistas, academias, personais e consultoria", points: ["Proteína, carboidrato, gordura e vitaminas", "Sugestões de refeição pelo objetivo", "Acompanhamento de cada cliente"] },
+  nutricao: { color: "#86efac", icon: "menubook", who: "App para vender a quem quer comer melhor", clientPrice: 2990, points: ["Proteína, carboidrato, gordura e vitaminas", "Sugestões de refeição pelo objetivo", "Diário, água, peso e evolução no celular"] },
   advocacia: { color: "#d4b45c", icon: "layers", who: "Escritórios e advogados autônomos", points: ["Processos, prazos e audiências", "Modelos de petição e contratos", "Honorários e área do cliente"] },
 };
 
