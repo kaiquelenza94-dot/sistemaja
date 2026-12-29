@@ -6,7 +6,7 @@ const BASE = ["Agenda online por profissional, com confirmação pelo WhatsApp",
 export const NICHE_FEATURES: Record<string, string[]> = {
   barbearia: [...BASE, "Clube de assinatura, pacotes e fidelidade", "Fila de espera, estoque e venda de produtos"],
   salao: [...BASE, "Ficha de anamnese com alertas para cabelo, pele e unhas", "Histórico de procedimentos e fotos de antes e depois", "Pacotes, sessões contratadas e controle de retorno", "Campanhas para aniversariantes e clientes sumidos"],
-  petshop: [...BASE, "Planos mensais de banho e tosa", "Lembrete de retorno e fidelidade"],
+  petshop: ["Cadastro de tutores e pets com raça, porte, cuidados e fotos", "Preço e tempo certos pelo porte e pelo pelo, sem conta de cabeça", "Quadro do banho: chegou, banho, secagem, tosa e pronto, com link para o tutor acompanhar", "Agendamento online pelo próprio tutor, com confirmação no WhatsApp", "Pacotes de banho com baixa automática e clube mensal", "Carteirinha de vacina, vermífugo e antipulgas com aviso antes de vencer", "Prontuário veterinário com receita para imprimir", "Hotel e creche com mapa de vagas e recados do dia", "Leva e traz com rota, taxa e aviso de chegada", "Caixa, comissões, estoque e relatórios", "Site com o nome e a logo do pet shop e área do tutor"],
   personal: ["Alunos, matrículas e mensalidades com cobrança e renovação", "Aplicativo do aluno com treino, evolução, aulas e QR code de entrada", "Agenda de aulas com vagas, reserva online e chamada",
     "Avaliação física com gráficos de evolução", "Funil de vendas e aula experimental pelo site", "Avisos prontos no WhatsApp para vencimento, atraso e aluno sumido", "Comissão dos professores, caixa e relatórios de inadimplência"],
   musculacao: ["A pessoa diz se quer emagrecer, ganhar massa ou os dois, e o app monta o treino", "Ela escolhe os dias da semana e o app divide todos os músculos neles", "29 exercícios com boneco 3D, onde pega, passo a passo falado e erros comuns", "Registro de cargas, cronômetro de descanso, recordes e gráficos", "O cliente final assina e paga pelo app, e você acompanha tudo no painel",
@@ -25,6 +25,7 @@ export const NICHE_FEATURES: Record<string, string[]> = {
 /** Tipos de negócio que o nicho atende, para quem compra se reconhecer. */
 const NICHE_FOR: Record<string, { lead: string; list: string[] }> = {
   salao: { lead: "Um sistema só, que serve para:", list: ["Salão de beleza", "Clínica de estética", "Manicure e pedicure", "Nail designer", "Sobrancelha e cílios", "Esmalteria"] },
+  petshop: { lead: "Um sistema só, que serve para:", list: ["Pet shop", "Banho e tosa", "Clínica veterinária", "Hotel para pets", "Creche para pets", "Groomer autônomo"] },
   restaurante: { lead: "Serve para quem vende comida:", list: ["Lanchonete", "Pastelaria", "Pizzaria", "Restaurante", "Açaí", "Doceria", "Doces feitos em casa", "Marmitas"] },
   musculacao: { lead: "Feito para vender direto a quem quer treinar:", list: ["Quem quer emagrecer", "Quem quer ganhar massa", "Quem está começando na academia", "Quem treina sem professor", "Quem voltou a treinar"] },
   clinica: { lead: "Um sistema só, que serve para:", list: ["Clínica médica", "Consultório", "Odontologia", "Psicologia", "Fisioterapia", "Nutrição", "Fonoaudiologia"] },
@@ -41,6 +42,6 @@ const EMOJI: Record<string, string> = { barbearia: "💈", salao: "🌸", petsho
 export const nicheEmoji = (niche: string | null | undefined) => EMOJI[key(niche)] ?? "👋";
 
 /** Exemplo de nome no cadastro da página de venda. */
-export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "musculacao" ? "Carga Máxima" : slug === "clinica" ? "Clínica Vida Plena" : slug === "nutricao" ? "Prato Leve" : slug === "advocacia" ? "Andrade & Lima Advocacia" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
+export const exampleName = (slug: string | null | undefined, name: string | null | undefined) => slug === "petshop" ? "Pet Feliz" : slug === "restaurante" ? "Pastelaria do Zé" : key(slug) === "salao" ? "Studio Bella" : slug === "musculacao" ? "Carga Máxima" : slug === "clinica" ? "Clínica Vida Plena" : slug === "nutricao" ? "Prato Leve" : slug === "advocacia" ? "Andrade & Lima Advocacia" : slug === "imobiliaria" ? "Imobiliária Porto Lar" : `${name ?? "Meu negócio"} do Zé`;
 
 export const featuresFor = (niche: string | null | undefined) => NICHE_FEATURES[key(niche)] ?? BASE;

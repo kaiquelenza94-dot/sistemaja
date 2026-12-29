@@ -1,4 +1,8 @@
 import { nicheEmoji } from "@/lib/vendas";
+import { isPet } from "@/lib/petshop";
+import { loadDay, loadPacks, signPhotos } from "@/lib/petshop-dados";
+import VisitCard from "@/components/petshop/VisitCard";
+import Flash from "@/components/estudio/Flash";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import InstallApp from "@/components/InstallApp";
@@ -32,6 +36,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
   const next = new Date(end.getTime() + 43200000).toLocaleDateString("en-CA", { timeZone: TZ });
   const { data: appts } = await supabase.from("appointments").select("*, services(name,price_cents), profiles(full_name,phone)")
     .eq("system_id", s.id).eq("professional_id", pro.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()).order("starts_at");
+  const pet = isPet(s.niche_slug), visits = pet ? (await loadDay(supabase, s.id, date, pro.id)).filter((v) => v.status !== "canceled") : [], packs = pet ? await loadPacks(supabase, s.id) : [], photos = await signPhotos(supabase, visits.map((v) => v.pet_visits?.pets?.photo_path));
   const list = (appts ?? []).filter((a) => a.status !== "canceled");
   const done = list.filter((a) => a.status === "done");
   const billed = done.reduce((t, a) => t + (a.paid_cents ?? a.services?.price_cents ?? 0), 0);
@@ -40,7 +45,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
     <div className="space-y-5">
       <InstallApp card />
       <div className="hero-grad rounded-3xl border border-slate-200 p-6">
-        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.replace(/^Dra?\.?\s+/i, "").split(" ")[0]}! {nicheEmoji(s.niche_slug)}</h2>
+        <h2 className="text-2xl font-bold text-slate-900">Olá, {pro.name.replace(/^Dra?\.?\s+/i, "").split(" ")[0]}! <span className="emo">{nicheEmoji(s.niche_slug)}</span></h2>
         <p className="mt-1 text-slate-600">{list.length} {list.length === 1 ? "atendimento" : "atendimentos"} no dia · {done.length} feitos · {brl(billed)} faturados · comissão {brl(Math.round(billed * Number(pro.commission_pct) / 100))}</p>
         {hasReminders(s.niche_slug) && <div className="mt-3"><NotifyButton pref="avisos-lembretes" label="Avisar do próximo cliente" /></div>}
       </div>
@@ -50,7 +55,9 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
         <Link href={`${base}/pro?dia=${next}`} className="btn-outline py-1.5">→</Link>
       </div>
       {list.length === 0 && <p className="card text-center text-slate-500">Nenhum atendimento neste dia.</p>}
-      {list.map((a) => {
+      {pet && <Flash sp={sp} />}
+      {pet && visits.map((v) => <VisitCard key={v.id} v={v} s={s} packs={packs} back={`${base}/pro?dia=${date}`} root={base} pro photos={photos} />)}
+      {!pet && list.map((a) => {
         const name = a.profiles?.full_name || a.walk_in_name || "Cliente";
         const phone = a.profiles?.phone || a.walk_in_phone;
         const wa = waLink(phone, `Olá, ${name.split(" ")[0]}! Aqui é ${pro.name}, da ${s.name}. Confirmando seu horário de ${a.services?.name} às ${time(a.starts_at)}. Até já! 😊`);

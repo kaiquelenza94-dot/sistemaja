@@ -1,5 +1,7 @@
 import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
+import { isPet } from "@/lib/petshop";
+import { petAudience } from "@/lib/petshop-dados";
 import Link from "next/link";
 import { clinicGate } from "@/lib/clinica-dados";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
@@ -38,6 +40,12 @@ const MODELOS_FOOD = [
   { title: "Terça em dobro", audience: "todos", discount_pct: 20, coupon: "TERCA20", message: "{nome}, terça é dia de {salao}! Hoje tem {desconto} de desconto com o cupom {cupom}. Peça direto por aqui:" },
   { title: "Aniversariantes do mês", audience: "aniversariantes", discount_pct: 15, coupon: "NIVER15", message: "Feliz aniversário, {nome}! 🎉 A {salao} te dá {desconto} de desconto para comemorar. Cupom {cupom}:" },
 ];
+const MODELOS_PET = [
+  { title: "Aniversário do pet", audience: "aniversariantes", discount_pct: 15, coupon: "NIVERPET", message: "Oi, {nome}! 🎂 Seu pet faz aniversário neste mês e ganha {desconto} de desconto no banho na {salao}. Use o cupom {cupom} ao agendar." },
+  { title: "Saudade do cheirinho", audience: "sumidos", discount_pct: 10, coupon: "VOLTA10", message: "Oi, {nome}! Faz tempo que o seu pet não vem à {salao} 🐾 Separamos {desconto} de desconto para o próximo banho. Cupom: {cupom}." },
+  { title: "Pacote de banho", audience: "todos", discount_pct: 10, coupon: "PACOTE", message: "{nome}, com o pacote de banhos da {salao} o seu pet fica limpinho o mês todo e você economiza {desconto}. Cupom: {cupom}." },
+];
+const PET_PUBLICO: [string, string][] = [["todos", "Todos os tutores"], ["aniversariantes", "Pets que fazem aniversário no mês"], ["sumidos", "Sem vir há 60+ dias"], ["retorno", "Banho, vacina ou retorno vencendo"], ["pacote_acabando", "Pacote acabando"]];
 const FOOD_PUBLICO: [string, string][] = [["todos", "Todos os clientes"], ["sumidos", "Sem pedir há 30+ dias"], ["aniversariantes", "Aniversariantes do mês"]];
 const ESTUDIO_PUBLICO: [string, string][] = [["todos", "Todos os alunos"], ["aniversariantes", "Aniversariantes do mês"], ["sumidos", "Sem treinar há 15+ dias"]];
 
@@ -53,14 +61,15 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
   const { data } = await supabase.from("campaigns").select("*").eq("system_id", s.id).order("created_at", { ascending: false });
   const camps = (data ?? []) as Camp[];
   const sel = camps.find((c) => c.id === sp.c);
-  const gym = isGym(s.niche_slug), studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), modelos = food ? MODELOS_FOOD : gym ? MODELOS_APP : studio ? MODELOS_ESTUDIO : MODELOS, publicos = food ? FOOD_PUBLICO : gym ? ESTUDIO_PUBLICO.map(([k, l]): [string, string] => [k, k === "todos" ? "Todos os clientes" : l]) : studio ? ESTUDIO_PUBLICO : AUDIENCES;
+  const gym = isGym(s.niche_slug), studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), pet = isPet(s.niche_slug), modelos = pet ? MODELOS_PET : food ? MODELOS_FOOD : gym ? MODELOS_APP : studio ? MODELOS_ESTUDIO : MODELOS, publicos = pet ? PET_PUBLICO : food ? FOOD_PUBLICO : gym ? ESTUDIO_PUBLICO.map(([k, l]): [string, string] => [k, k === "todos" ? "Todos os clientes" : l]) : studio ? ESTUDIO_PUBLICO : AUDIENCES;
   const publico = (k: string) => publicos.find(([x]) => x === k)?.[1] ?? audienceLabel(k);
   const modelo = typeof sp.modelo === "string" ? modelos[Number(sp.modelo)] : undefined;
   const today = todayBR();
 
   // Público da campanha selecionada
   let audience: { id: string; name: string; phone: string | null }[] = [];
-  if (sel && studio) {
+  if (sel && pet) audience = await petAudience(supabase, s, sel.audience);
+  else if (sel && studio) {
     const cut = new Date(new Date(`${today}T00:00:00-03:00`).getTime() - 15 * 86400000).toISOString();
     const [students, recent] = await Promise.all([loadStudents(supabase, s.id),
       sel.audience === "sumidos" ? loadPresence(supabase, s.id, isGym(s.niche_slug), cut) : []]);
@@ -152,7 +161,7 @@ export default async function Campanhas({ params, searchParams }: PageProps<"/s/
           <Link href={`${base}/admin/campanhas`} className="text-sm text-slate-500 hover:underline">← Campanhas</Link>
           <details className="card"><summary className="cursor-pointer font-bold">Editar “{sel.title}”</summary><div className="mt-4">{form(sel)}</div></details>
           <div className="card space-y-1">
-            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? (studio && !gym ? "aluno" : "cliente") : studio && !gym ? "alunos" : "clientes"} · {publico(sel.audience)}</h2>
+            <h2 className="font-bold">Enviar para {audience.length} {audience.length === 1 ? (studio && !gym ? "aluno" : pet ? "tutor" : "cliente") : studio && !gym ? "alunos" : pet ? "tutores" : "clientes"} · {publico(sel.audience)}</h2>
             <p className="text-sm text-slate-500">Cada botão abre o WhatsApp com a mensagem pronta e personalizada. Envio automático em massa entra quando conectarmos a API oficial do WhatsApp.</p>
           </div>
           {audience.length === 0 ? <p className="card text-center text-slate-500">Ninguém nesse público agora.</p> : (

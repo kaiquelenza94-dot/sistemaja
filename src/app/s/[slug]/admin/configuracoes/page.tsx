@@ -7,6 +7,8 @@ import { realtyGate } from "@/lib/imobiliaria-dados";
 import { isClinic } from "@/lib/clinica";
 import { clinicGate } from "@/lib/clinica-dados";
 import ClinicConfig from "@/components/clinica/Config";
+import { isPet } from "@/lib/petshop";
+import { PetConfig } from "@/components/petshop/Config";
 import { getSystem, systemUrl, tenantBase } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
@@ -28,7 +30,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
   const supabase = await createClient();
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug);
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), pet = isPet(s.niche_slug);
   const { data: gymCfg } = isGym(s.niche_slug) ? await supabase.from("studio_settings").select("open_training").eq("system_id", s.id).maybeSingle() : { data: null };
   const { user } = await getUser();
   const canEnable = !!process.env.ASAAS_API_KEY && s.owner_id === user?.id;
@@ -60,6 +62,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
 
+      {pet && <PetConfig slug={s.slug} sp={await searchParams} />}
       {gymCfg && <TrainingRule systemId={s.id} back={`${await tenantBase(s.slug)}/admin/configuracoes`} open={gymCfg.open_training ?? true} />}
       {law && <LawConfig slug={s.slug} sp={await searchParams} />}
       {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : <div className="card">
@@ -75,7 +78,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
           </>
         )}
       </div>}
-      {!studio && !food && !clinic && !realty && !law && <form action={saveAnamnesisQuestions} className="card space-y-2">
+      {!studio && !food && !clinic && !realty && !law && !pet && <form action={saveAnamnesisQuestions} className="card space-y-2">
         <input type="hidden" name="system_id" value={s.id} />
         <h2 className="font-bold">Ficha de anamnese</h2>
         <p className="text-sm text-slate-500">A ficha já vem com {padrao.length} perguntas do seu ramo. Adicione perguntas suas, uma por linha.</p>

@@ -2,6 +2,8 @@ import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import { isClinic } from "@/lib/clinica";
 import ClinicServices from "@/components/clinica/Services";
+import { isPet } from "@/lib/petshop";
+import PetServices from "@/components/petshop/Services";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveService, deleteService } from "@/lib/actions/admin";
@@ -14,6 +16,7 @@ export default async function Servicos({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem((await params).slug);
   await realtyGate(s);
   await lawGate(s);
+  if (isPet(s.niche_slug)) return <PetServices slug={s.slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicServices slug={s.slug} sp={await searchParams} />;
   const supabase = await createClient();
   const { data: services } = await supabase.from("services").select("*").eq("system_id", s.id).order("sort").order("name");

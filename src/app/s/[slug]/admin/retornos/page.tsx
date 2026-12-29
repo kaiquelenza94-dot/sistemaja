@@ -1,5 +1,7 @@
 import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
+import { isPet } from "@/lib/petshop";
+import PetNotices from "@/components/petshop/Notices";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import ClinicReturns from "@/components/clinica/Returns";
@@ -16,6 +18,7 @@ export default async function Retornos({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem(slug);
   await realtyGate(s);
   await lawGate(s);
+  if (isPet(s.niche_slug)) return <PetNotices slug={slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicReturns slug={slug} sp={await searchParams} />;
   const base = await tenantBase(slug);
   const supabase = await createClient();

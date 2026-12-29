@@ -1,6 +1,8 @@
 import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import { clinicGate } from "@/lib/clinica-dados";
+import { isPet } from "@/lib/petshop";
+import PetPackages from "@/components/petshop/Packages";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { savePackage, deletePackage } from "@/lib/actions/admin";
@@ -9,8 +11,9 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-export default async function Pacotes({ params }: PageProps<"/s/[slug]/admin/pacotes">) {
+export default async function Pacotes({ params, searchParams }: PageProps<"/s/[slug]/admin/pacotes">) {
   const s = await getSystem((await params).slug);
+  if (isPet(s.niche_slug)) return <PetPackages slug={s.slug} sp={await searchParams} />;
   await clinicGate(s);
   await realtyGate(s);
   await lawGate(s);

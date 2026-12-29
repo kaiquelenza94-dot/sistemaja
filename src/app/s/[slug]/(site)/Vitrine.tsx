@@ -75,10 +75,12 @@ export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base
   );
 }
 
-export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio }: {
+export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio, pet }: {
   s: Sys; base: string; services: Service[]; plans: Plan[]; pros: { id: string; name: string }[]; hours: Hour[]; reviews: Review[]; stats: Stats; now: Date;
   /** Nicho estúdio: grade de aulas e pedido de aula experimental no lugar do agendamento. */
   studio?: { schedule: React.ReactNode; trial: React.ReactNode };
+  /** Nicho pet shop: serviços com "a partir de", porque o preço segue o porte. */
+  pet?: React.ReactNode;
 }) {
   const wa = s.whatsapp?.replace(/\D/g, "");
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
@@ -108,7 +110,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
               <span className={`h-2 w-2 rounded-full ${status.startsWith("Aberto") ? "bg-emerald-400" : "bg-amber-400"}`} /> {status}
             </span>
             <h1 className={`${display.className} text-gradient mt-5 text-4xl font-bold leading-[1.05] sm:text-6xl`}>{s.name}</h1>
-            <p className="mt-4 max-w-lg text-lg text-slate-300">{s.tagline || (studio ? "Treino certo, resultado de verdade." : "Agende seu horário online em poucos segundos.")}</p>
+            <p className="mt-4 max-w-lg text-lg text-slate-300">{s.tagline || (studio ? "Treino certo, resultado de verdade." : pet ? "Banho, tosa e carinho com hora marcada para o seu pet." : "Agende seu horário online em poucos segundos.")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={cta.href} className="btn px-6 py-3 text-base">{cta.label}</Link>
               {plans.length > 0 ? <a href="#planos" className="btn-outline px-6 py-3 text-base">{studio ? "Ver planos" : "Conhecer o clube"}</a>
@@ -137,10 +139,10 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
 
       {studio ? (
         <section id="aulas" className="space-y-5"><SectionTitle kicker="Aulas" title="A semana no estúdio" sub="Horários, professores e vagas em tempo real." />{studio.schedule}</section>
-      ) : <ServicesSection services={services} base={base} />}
+      ) : pet ?? <ServicesSection services={services} base={base} />}
 
       <section className="grid gap-4 md:grid-cols-3">
-        {(studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
+        {(studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : pet ? [["01", "Cadastre o seu pet", "Porte e pelo definem o preço certo, sem surpresa na hora."], ["02", "Escolha o horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "Acompanhe do celular", "Veja cada etapa do banho e saiba na hora que ficou pronto."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
           <div key={n} className="card p-6">
             <p className={`${display.className} text-4xl font-bold brand-text`}>{n}</p>
             <p className="mt-3 font-bold text-slate-900">{t}</p>
@@ -154,13 +156,13 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
 
       {pros.length > 0 && (
         <section className="space-y-5">
-          <SectionTitle kicker="Equipe" title="Quem vai cuidar de você" />
+          <SectionTitle kicker="Equipe" title={pet ? "Quem vai cuidar do seu pet" : "Quem vai cuidar de você"} />
           <div className="flex flex-wrap gap-4">
             {pros.map((p) => (
               <div key={p.id} className="card vitrine-card flex w-40 flex-col items-center p-5 text-center">
                 <span className="brand-grad flex h-16 w-16 items-center justify-center rounded-full text-lg font-bold text-white">{initials(p.name)}</span>
                 <p className="mt-3 font-semibold text-slate-900">{p.name}</p>
-                <Link href={`${base}/agendar`} className="mt-1 text-xs font-semibold brand-text">Agendar com ele(a)</Link>
+                <Link href={`${base}/agendar`} className="mt-1 text-xs font-semibold brand-text">{pet ? "Agendar" : "Agendar com ele(a)"}</Link>
               </div>
             ))}
           </div>
@@ -205,8 +207,8 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
       </section>
 
       <section className="vitrine-hero rounded-[2rem] px-6 py-12 text-center">
-        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>{studio ? "Sua primeira aula começa aqui" : "Seu próximo horário está a um toque"}</h2>
-        <p className="mx-auto mt-3 max-w-md text-slate-300">{studio ? "Deixe seu contato e combinamos o melhor dia para você." : "Escolha o serviço, o profissional e o horário. Simples assim."}</p>
+        <h2 className={`${display.className} text-gradient text-3xl font-bold sm:text-4xl`}>{studio ? "Sua primeira aula começa aqui" : pet ? "O próximo banho está a um toque" : "Seu próximo horário está a um toque"}</h2>
+        <p className="mx-auto mt-3 max-w-md text-slate-300">{studio ? "Deixe seu contato e combinamos o melhor dia para você." : pet ? "Cadastre o seu pet, veja o preço e escolha o horário." : "Escolha o serviço, o profissional e o horário. Simples assim."}</p>
         {studio ? <div className="mx-auto mt-7 max-w-xl">{studio.trial}</div> : <Link href={`${base}/agendar`} className="btn mt-7 px-8 py-3 text-base">Agendar agora</Link>}
       </section>
 

@@ -1,8 +1,8 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
-/** Horários livres de um dia (fuso de Brasília, UTC-3), de 30 em 30 minutos. */
-export async function freeSlots(systemId: string, serviceId: string, professionalId: string | null, date: string) {
+/** Horários livres de um dia (fuso de Brasília, UTC-3), de 30 em 30 minutos. "minutes" troca a duração do serviço (pet shop, pelo porte). */
+export async function freeSlots(systemId: string, serviceId: string, professionalId: string | null, date: string, minutes?: number) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
   const supabase = await createClient();
   const dayStart = new Date(`${date}T00:00:00-03:00`);
@@ -16,7 +16,7 @@ export async function freeSlots(systemId: string, serviceId: string, professiona
     supabase.from("professionals").select("id").eq("system_id", systemId).eq("active", true),
   ]);
   if (!svc || !hours?.length) return [];
-  const dur = svc.duration_min * 60000;
+  const dur = (minutes ?? svc.duration_min) * 60000;
   const now = Date.now() + 15 * 60000;
   type Busy = { professional_id: string | null; starts_at: string; ends_at: string };
   const busyList = (busy ?? []) as Busy[];

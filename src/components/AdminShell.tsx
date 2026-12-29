@@ -187,7 +187,7 @@ export default function AdminShell({
           <nav aria-label="Atalhos" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             <div className={`pointer-events-auto grid w-full max-w-md ${bottomNav.length === 5 ? "grid-cols-5" : "grid-cols-3"} gap-1 rounded-3xl border border-slate-200 bg-white p-1.5 shadow-2xl`}>
               {bottomNav.map((b) => {
-                const on = path.startsWith(b.href);
+                const on = path.startsWith(b.href) && !bottomNav.some((o) => o.href.length > b.href.length && path.startsWith(o.href));
                 if (b.center) return (
                   <Link key={b.href} href={b.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-0.5 pb-2 text-xs font-semibold text-slate-900">
                     <span className="brand-grad -mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white"><Icon name={b.icon} className="h-7 w-7" /></span>{b.label}

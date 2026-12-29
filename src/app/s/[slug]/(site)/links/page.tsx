@@ -2,6 +2,8 @@ import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isClinic } from "@/lib/clinica";
+import { isPet } from "@/lib/petshop";
+import { petSettings } from "@/lib/petshop-dados";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { waLink } from "@/lib/whatsapp";
@@ -21,17 +23,18 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
     supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
   ]);
   const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug), cta = law ? `${base}/contato` : realty ? `${base}/imoveis` : food ? base || "/" : isGym(s.niche_slug) ? `${base}/cadastro` : studio ? `${base}/experimental` : `${base}/agendar`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug), pet = isPet(s.niche_slug), hotel = pet && (await petSettings(supabase, s.id)).hotel_enabled, cta = law ? `${base}/contato` : realty ? `${base}/imoveis` : food ? base || "/" : isGym(s.niche_slug) ? `${base}/cadastro` : studio ? `${base}/experimental` : `${base}/agendar`;
   const links: [string, string, boolean][] = [
     ...(nutri ? [[`${base}/diario`, "🥗 Meu diário alimentar", false] as [string, string, boolean]] : []),
-    [cta, law ? "⚖️ Falar com o escritório" : realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : isGym(s.niche_slug) ? "🏋️ Montar meu treino" : studio ? "💪 Aula experimental" : clinic || nutri ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    [cta, law ? "⚖️ Falar com o escritório" : realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : isGym(s.niche_slug) ? "🏋️ Montar meu treino" : studio ? "💪 Aula experimental" : pet ? "🛁 Agendar banho e tosa" : clinic || nutri ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    ...(hotel ? [[`${base}/hotel`, "🏨 Hotel e creche", false] as [string, string, boolean]] : []),
     ...(realty ? [[`${base}/anunciar`, "🔑 Anunciar meu imóvel", false] as [string, string, boolean]] : []),
     ...(studio && !isGym(s.niche_slug) ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),
     ...(plans ? [[`${base}/#planos`, studio ? "⭐ Planos" : "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),
     ...(wa ? [[wa, "💬 Falar no WhatsApp", true] as [string, string, boolean]] : []),
     ...(s.instagram ? [[`https://instagram.com/${s.instagram}`, "📸 Instagram", true] as [string, string, boolean]] : []),
     ...(s.address ? [[`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`, "📍 Como chegar", true] as [string, string, boolean]] : []),
-    [`${base}/entrar`, food ? "🎁 Meus pedidos e selos" : isGym(s.niche_slug) ? "👤 Já tenho conta" : studio ? "👤 App do aluno" : clinic ? "👤 Área do paciente" : realty || law ? "👤 Área do cliente" : "👤 Minha área", false],
+    [`${base}/entrar`, food ? "🎁 Meus pedidos e selos" : isGym(s.niche_slug) ? "👤 Já tenho conta" : studio ? "👤 App do aluno" : pet ? "🐾 Meus pets" : clinic ? "👤 Área do paciente" : realty || law ? "👤 Área do cliente" : "👤 Minha área", false],
   ];
   return (
     <div className="mx-auto w-full max-w-md space-y-4 py-6 text-center">

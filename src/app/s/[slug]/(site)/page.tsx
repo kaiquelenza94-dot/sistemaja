@@ -5,6 +5,8 @@ import RealtyHome from "@/components/imobiliaria/Home";
 import { isNutri } from "@/lib/nutricao";
 import { redirect } from "next/navigation";
 import NutriPitch from "@/components/nutricao/Pitch";
+import { isPet } from "@/lib/petshop";
+import { PetHome, PetServices } from "@/components/petshop/Site";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import ClinicHome from "@/components/clinica/Home";
@@ -66,12 +68,14 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
       {nutri && <NutriPitch base={base} />}
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
         reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()}
+        pet={isPet(s.niche_slug) ? <PetServices systemId={s.id} base={base} /> : undefined}
         studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} /> } : undefined} />
       </div>
     );
   }
   const wa = s.whatsapp?.replace(/\D/g, "");
   const m = user ? await loadMember(slug, "") : null;
+  if (m && isPet(s.niche_slug)) return <div className="space-y-6"><PromoStrip systemId={s.id} base={base} /><PetHome slug={slug} sp={await searchParams} loyalty={m.loyalty} notices={m.notices} /><PlansSection plans={plans ?? []} base={base} /></div>;
   const first = (m?.profile?.full_name || user?.email || "").split(" ")[0].split("@")[0];
   const next = m?.upcoming[0];
   const planUse = m?.activeSub?.client_plans;

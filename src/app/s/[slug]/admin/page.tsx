@@ -6,6 +6,8 @@ import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
 import RealtyDashboard from "@/components/imobiliaria/Dashboard";
 import { isNutri } from "@/lib/nutricao";
 import { TeamStrip } from "@/components/nutricao/Team";
+import { isPet } from "@/lib/petshop";
+import PetDashboard from "@/components/petshop/Dashboard";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import { clinicAccess } from "@/lib/clinica-dados";
@@ -42,6 +44,7 @@ export default async function Dashboard({ params, searchParams }: PageProps<"/s/
     const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
     return <ClinicDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
   }
+  if (isPet(s.niche_slug)) return <PetDashboard slug={slug} />;
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();

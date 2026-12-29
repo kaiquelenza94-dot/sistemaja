@@ -3,6 +3,7 @@ import { isLaw } from "@/lib/advocacia";
 import { lawGate } from "@/lib/advocacia-dados";
 import { isRealty } from "@/lib/imobiliaria";
 import { realtyGate } from "@/lib/imobiliaria-dados";
+import { isPet } from "@/lib/petshop";
 import QRCode from "qrcode";
 import { clinicGate } from "@/lib/clinica-dados";
 import { isClinic } from "@/lib/clinica";
@@ -26,9 +27,15 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), gym = isGym(s.niche_slug), nutri = isNutri(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : gym ? "cadastro" : studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), gym = isGym(s.niche_slug), nutri = isNutri(s.niche_slug), pet = isPet(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : gym ? "cadastro" : studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
-  const textos = nutri ? [
+  const textos = pet ? [
+    ["Bio do Instagram", `🐾 ${s.tagline || s.name}\n🛁 Banho, tosa e cuidado com hora marcada\nAgende aqui 👇\n${links}`],
+    ["Status do WhatsApp", `Agenda aberta na ${s.name}! Cadastre o seu pet, veja o preço pelo porte e escolha o horário: ${cta}`],
+    ["Resposta automática do WhatsApp", `Oi! Obrigado por chamar a ${s.name} 🐶🐱 Para ver o preço certo do seu pet e marcar em 1 minuto: ${cta}`],
+    ["Para quem já é cliente", `Oi! Agora você acompanha tudo do seu pet na ${s.name}: carteirinha de vacina, fotos, pacotes e até a etapa do banho ao vivo. Crie o seu acesso: ${site}/cadastro`],
+    ...(promo ? [["Promoção ativa", `🎁 ${promo.title}${promo.discount_pct ? `: ${promo.discount_pct}% de desconto` : ""}${promo.coupon ? ` com o cupom ${promo.coupon}` : ""}. Agende: ${cta}`]] : []),
+  ] : nutri ? [
     ["Bio do Instagram", `🥗 ${s.tagline || s.name}\n📲 Diário alimentar com proteína e calorias\nComece por aqui 👇\n${links}`],
     ["Status do WhatsApp", `Você sabe quanta proteína comeu hoje? Na ${s.name} você anota as refeições no celular e vê na hora: ${site}/diario`],
     ["Para quem já é cliente", `Oi! O seu diário alimentar da ${s.name} está pronto. Anote o que comer e a gente acompanha por aqui: ${site}/diario`],
@@ -78,7 +85,7 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   return (
     <div className="space-y-6">
       <div className="grid gap-4 lg:grid-cols-2">
-        {[["Seu site", site, law ? "Áreas de atuação, advogados com OAB, formulário de contato e área do cliente. Nenhum dado de processo." : realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : gym ? "Apresentação do app, exemplo de semana, exercícios com o boneco, planos e cadastro." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, law ? "Para a bio do Instagram: contato, WhatsApp, área do cliente e como chegar." : realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : gym ? "Para a bio do Instagram: montar o treino, planos, WhatsApp e entrar na conta." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
+        {[["Seu site", site, law ? "Áreas de atuação, advogados com OAB, formulário de contato e área do cliente. Nenhum dado de processo." : realty ? "Busca de imóveis com fotos e valores, pedido de visita, simulador, corretores e atendente automático." : food ? "Cardápio com fotos, carrinho, entrega, retirada e pagamento." : gym ? "Apresentação do app, exemplo de semana, exercícios com o boneco, planos e cadastro." : studio ? "Grade de aulas, planos, professores e pedido de aula experimental." : clinic ? "Profissionais com registro, serviços, convênios, unidades e agendamento online. Nenhum dado de paciente." : pet ? "Serviços com preço pelo porte, planos, avaliações, hotel, agendamento online e área do tutor." : "Serviços, preços, planos, avaliações e agendamento online."], ["Página de links (bio)", links, law ? "Para a bio do Instagram: contato, WhatsApp, área do cliente e como chegar." : realty ? "Para a bio do Instagram: ver imóveis, anunciar imóvel, WhatsApp, área do cliente e como chegar." : food ? "Para a bio do Instagram: cardápio, WhatsApp, promoção e como chegar." : gym ? "Para a bio do Instagram: montar o treino, planos, WhatsApp e entrar na conta." : studio ? "Para a bio do Instagram: aula experimental, grade, planos, WhatsApp e app do aluno." : clinic ? "Para a bio do Instagram: marcar consulta, WhatsApp, área do paciente e como chegar." : "Para a bio do Instagram: agendar, WhatsApp, planos, promoção e como chegar."]].map(([t, u, d]) => (
           <div key={t} className="card space-y-2">
             <h2 className="font-bold">{t}</h2>
             <p className="text-sm text-slate-500">{d}</p>

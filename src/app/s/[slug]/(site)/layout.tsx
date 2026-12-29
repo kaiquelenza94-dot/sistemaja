@@ -2,6 +2,9 @@ import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isClinic } from "@/lib/clinica";
+import { isPet } from "@/lib/petshop";
+import { petSettings } from "@/lib/petshop-dados";
+import { petSiteMenu } from "@/lib/petshop-menu";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
@@ -37,8 +40,8 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     name = (p?.full_name || user.email || "Cliente").split(" ")[0].split("@")[0];
   }
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug);
-  const gym = isGym(s.niche_slug);
-  const items = nutri && user
+  const gym = isGym(s.niche_slug), pet = isPet(s.niche_slug);
+  const items = pet ? petSiteMenu(base, !!user, await petSettings(sb, s.id)) : nutri && user
     ? [
         { href: `${base}/painel`, label: "Meu painel", icon: "dash", group: "Menu" },
         { href: `${base}/diario`, label: "Meu diário", icon: "menubook", group: "Menu" },
@@ -154,13 +157,13 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
-      titles={{ [`${base}/adicionar`]: "Adicionar", [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
+      titles={{ ...(pet ? { [`${base}/acompanhar`]: "Acompanhar", [`${base}/hotel`]: "Hotel e creche", [`${base}/meus-pets`]: "Meus pets" } : {}), [`${base}/adicionar`]: "Adicionar", [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
       install={<InstallApp />}
       systemName={s.name}
-      subtitle={s.tagline ?? (nutri ? "Diário alimentar" : law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : gym ? "Seu treino da semana" : studio ? "App do aluno" : "Agendamento online")}
+      subtitle={s.tagline ?? (pet ? "Cuidado com hora marcada" : nutri ? "Diário alimentar" : law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : gym ? "Seu treino da semana" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      bottomNav={nutri && user ? [{ href: `${base}/painel`, label: "Início", icon: "home" }, { href: `${base}/diario`, label: "Diário", icon: "menubook" }, { href: `${base}/adicionar`, label: "Adicionar", icon: "plus", center: true }, { href: `${base}/historico`, label: "Evolução", icon: "chart" }, { href: `${base}/metas`, label: "Perfil", icon: "user" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, gym ? { href: `${base}/cargas`, label: "Evolução", icon: "chart" } : { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
+      bottomNav={pet ? user ? [{ href: `${base}/agendar`, label: "Agendar", icon: "agenda" }, { href: `${base}/meus-pets`, label: "Meus pets", icon: "heart" }] : undefined : nutri && user ? [{ href: `${base}/painel`, label: "Início", icon: "home" }, { href: `${base}/diario`, label: "Diário", icon: "menubook" }, { href: `${base}/adicionar`, label: "Adicionar", icon: "plus", center: true }, { href: `${base}/historico`, label: "Evolução", icon: "chart" }, { href: `${base}/metas`, label: "Perfil", icon: "user" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, gym ? { href: `${base}/cargas`, label: "Evolução", icon: "chart" } : { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
         : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }

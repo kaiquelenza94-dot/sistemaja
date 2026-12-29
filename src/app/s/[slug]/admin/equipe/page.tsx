@@ -4,6 +4,8 @@ import { isRealty } from "@/lib/imobiliaria";
 import RealtyTeam from "@/components/imobiliaria/Team";
 import { isClinic } from "@/lib/clinica";
 import ClinicTeam from "@/components/clinica/Team";
+import { isPet } from "@/lib/petshop";
+import { PetStaff } from "@/components/petshop/Config";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { saveProfessional, deleteProfessional, saveHours, saveCommission, saveBlock, deleteBlock, linkProfessional } from "@/lib/actions/admin";
@@ -69,6 +71,8 @@ export default async function Equipe({ params, searchParams }: PageProps<"/s/[sl
           <button className="btn shrink-0">Adicionar</button>
         </form>
       </div>
+
+      {isPet(s.niche_slug) && <PetStaff slug={s.slug} sp={await searchParams} />}
 
       <div className="card space-y-3">
         <h2 className="font-bold">App do {isStudio(s.niche_slug) ? "professor" : "profissional"}</h2>

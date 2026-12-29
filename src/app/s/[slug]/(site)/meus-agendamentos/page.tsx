@@ -1,3 +1,6 @@
+import { isPet } from "@/lib/petshop";
+import { MyVisits } from "@/components/petshop/Site";
+import { getSystem } from "@/lib/tenant";
 import Link from "next/link";
 import { loadMember } from "@/lib/portal";
 import { HistoryRow, UpcomingRow } from "@/components/MemberBits";
@@ -6,6 +9,7 @@ import { leaveWaitlist } from "@/lib/actions/tenant";
 export default async function MeusAgendamentos({ params, searchParams }: PageProps<"/s/[slug]/meus-agendamentos">) {
   const { slug } = await params;
   const sp = await searchParams;
+  if (isPet((await getSystem(slug)).niche_slug)) return <MyVisits slug={slug} sp={sp} />;
   const m = await loadMember(slug, "/meus-agendamentos");
   const { data: fila } = await m.supabase.from("waitlist").select("id, desired_date, period, services(name)").eq("system_id", m.s.id).eq("client_id", m.user.id).eq("status", "waiting").order("desired_date");
   return (

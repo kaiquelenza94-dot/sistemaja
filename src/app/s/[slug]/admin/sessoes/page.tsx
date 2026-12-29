@@ -1,3 +1,5 @@
+import { isPet } from "@/lib/petshop";
+import { redirect } from "next/navigation";
 import { lawGate } from "@/lib/advocacia-dados";
 import { realtyGate } from "@/lib/imobiliaria-dados";
 import Link from "next/link";
@@ -14,6 +16,7 @@ export default async function Sessoes({ params, searchParams }: PageProps<"/s/[s
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  if (isPet(s.niche_slug)) redirect(`${await tenantBase(slug)}/admin/pacotes`);
   await clinicGate(s);
   await realtyGate(s);
   await lawGate(s);

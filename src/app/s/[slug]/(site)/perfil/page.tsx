@@ -1,3 +1,5 @@
+import { isPet } from "@/lib/petshop";
+import { PetProfile } from "@/components/petshop/Site";
 import { getSystem } from "@/lib/tenant";
 import { isClinic } from "@/lib/clinica";
 import ClinicProfile from "@/components/clinica/Profile";
@@ -8,6 +10,7 @@ import { signOut } from "@/lib/actions/auth";
 export default async function Perfil({ params, searchParams }: PageProps<"/s/[slug]/perfil">) {
   const { slug } = await params;
   if (isClinic((await getSystem(slug)).niche_slug)) return <ClinicProfile slug={slug} sp={await searchParams} />;
+  if (isPet((await getSystem(slug)).niche_slug)) return <PetProfile slug={slug} sp={await searchParams} />;
   const m = await loadMember(slug, "/perfil");
   return (
     <div className="max-w-xl space-y-6">

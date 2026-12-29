@@ -1,6 +1,8 @@
 import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
+import { isPet } from "@/lib/petshop";
+import { petSettings } from "@/lib/petshop-dados";
 import { redirect } from "next/navigation";
 import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
@@ -45,7 +47,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
     );
   }
   const p = `${base}/pro`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug);
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), pet = isPet(s.niche_slug), taxi = pet && (await petSettings(supabase, s.id)).taxi_enabled;
   const { data: st } = food ? await supabase.from("food_staff").select("job").eq("professional_id", pro.id).maybeSingle() : { data: null };
   const reminders = hasReminders(s.niche_slug);
   const { data: rem } = reminders ? await supabase.from("reminder_settings").select("message").eq("system_id", s.id).maybeSingle() : { data: null };
@@ -56,7 +58,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       subtitle={food ? `App: ${jobLabel(st?.job ?? "garcom")}` : studio ? "App do professor" : "App do profissional"}
       install={<InstallApp />}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
-      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: p, label: "Agenda", icon: "agenda" }] : undefined}
+      bottomNav={food && jobItems.length > 1 ? jobItems.slice(0, 2).map((i) => ({ href: i.href, label: i.short, icon: i.icon })) : studio ? [{ href: `${p}/aulas`, label: "Aulas", icon: "agenda" }, { href: `${p}/alunos`, label: "Alunos", icon: "clientes" }] : pet ? [{ href: `${p}/banho`, label: "Banho", icon: "drop" }, { href: p, label: "Agenda", icon: "agenda" }] : isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: p, label: "Agenda", icon: "agenda" }] : undefined}
       items={food ? jobItems : studio ? [
         { href: `${p}/aulas`, label: "Minhas aulas", icon: "agenda", group: "Meu dia" },
         { href: `${p}/alunos`, label: "Meus alunos", icon: "clientes", group: "Meu dia" },
@@ -64,6 +66,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ] : [
         { href: p, label: "Minha agenda", icon: "agenda", group: "Meu dia", exact: true },
+        ...(pet ? [{ href: `${p}/banho`, label: "Quadro do banho", icon: "drop", group: "Meu dia" }, ...(taxi ? [{ href: `${p}/leva-e-traz`, label: "Leva e traz", icon: "bike", group: "Meu dia" }] : [])] : []),
         ...(isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Meu dia" }, { href: `${p}/alimentos`, label: "Alimentos", icon: "menubook", group: "Meu dia" }] : []),
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}
