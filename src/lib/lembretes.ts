@@ -26,6 +26,6 @@ export function reminderText(message: string | null | undefined, v: { name: stri
 
 /** Situação de cada lembrete, para a agenda e a tela de lembretes. */
 export const REMINDER_STATUS: Record<string, [string, string]> = {
-  sent: ["🔔 Lembrete enviado", "bg-green-100 text-green-700"], manual: ["🔔 Avisado por você", "bg-green-100 text-green-700"],
+  sent: ["🔔 Lembrete enviado", "bg-green-100 text-green-700"], manual: ["🔔 Lembrete enviado por você", "bg-green-100 text-green-700"],
   sending: ["Enviando lembrete", "bg-blue-100 text-blue-700"], retry: ["Tentando de novo", "bg-amber-100 text-amber-700"], failed: ["Lembrete não enviado", "bg-red-100 text-red-700"],
 };

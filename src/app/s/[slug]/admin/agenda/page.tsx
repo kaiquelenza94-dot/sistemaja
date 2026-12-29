@@ -20,7 +20,9 @@ import { canSaveClients, guestCanBook } from "@/lib/agenda-regras";
 import { setAppointmentStatus, checkoutAppointment, adminReschedule } from "@/lib/actions/admin";
 import { waLink, PAY_METHODS, payLabel } from "@/lib/whatsapp";
 import { setClientConfirmed } from "@/lib/actions/estetica";
-import { hasReminders, REMINDER_STATUS } from "@/lib/lembretes";
+import AgendaNext from "@/components/lembretes/AgendaNext";
+import { dueAt, loadUpcoming, wasSent } from "@/lib/proximos";
+import { hasReminders, REMINDER_STATUS, reminderText } from "@/lib/lembretes";
 
 const ST: Record<string, [string, string]> = {
   confirmed: ["Marcado", "bg-blue-100 text-blue-700"], done: ["Atendido", "bg-green-100 text-green-700"],
@@ -67,6 +69,11 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
   ]);
   const list = appts ?? [];
   const { data: sentRows } = hasReminders(s.niche_slug) ? await supabase.from("reminder_log").select("appointment_id, starts_at, status").eq("system_id", s.id).gte("starts_at", start.toISOString()).lt("starts_at", end.toISOString()) : { data: null };
+  const [upcoming, { data: rem }] = hasReminders(s.niche_slug)
+    ? await Promise.all([loadUpcoming(supabase, s.id), supabase.from("reminder_settings").select("message, minutes_before").eq("system_id", s.id).maybeSingle()])
+    : [null, { data: null }];
+  const lead = rem?.minutes_before ?? 60;
+  const logs = new Map((sentRows ?? []).map((r) => [`${r.appointment_id}|${r.starts_at}`, r.status]));
   const reminded = new Map((sentRows ?? []).map((r) => [`${r.appointment_id}|${r.starts_at}`, REMINDER_STATUS[r.status]]));
   const valid = list.filter((a) => a.status !== "canceled");
   const expected = valid.reduce((t, a) => t + (a.services?.price_cents ?? 0), 0);
@@ -172,12 +179,19 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
         .map((c) => ({ ...c, date, today: date === today, open: openOn(date), color: colorOf(c.pro || null) }));
   const colOf = (d: string, pro: string | null) => (ver === "semana" ? d : pro && known.has(pro) ? pro : "outros");
   const nameOf = (a: Appt) => a.profiles?.full_name || a.walk_in_name || "Cliente";
+  const remindOf = (a: Appt) => {
+    const text = reminderText(rem?.message, { name: nameOf(a), business: s.name, service: a.services?.name ?? "", starts_at: a.starts_at });
+    const href = waLink(a.profiles?.phone || a.walk_in_phone, text);
+    return href ? { href, text, starts_at: a.starts_at, due: a.id === upcoming?.[0]?.id ? 0 : dueAt(a, lead) } : undefined;
+  };
   const items: Item[] = valid.map((a) => {
     const t = new Date(a.starts_at).getTime(), d = iso(t);
     const from = Math.round((t - new Date(`${d}T00:00:00-03:00`).getTime()) / 60000);
     return {
       id: a.id, col: colOf(d, a.professional_id), from, to: Math.min(1440, from + Math.round((new Date(a.ends_at).getTime() - t) / 60000)), title: nameOf(a),
       sub: [a.services?.name, ver === "semana" && active.length > 1 ? a.professionals?.name : null].filter(Boolean).join(" · "), tone: a.status, guest: canSave && !a.client_id, color: colorOf(a.professional_id),
+      sent: wasSent(logs.get(`${a.id}|${a.starts_at}`)),
+      remind: upcoming && a.status === "confirmed" ? remindOf(a) : undefined,
     };
   });
   const shades: Block[] = columns.flatMap((c) => {
@@ -194,6 +208,7 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
 
   return (
     <div className="space-y-4">
+      {upcoming && <AgendaNext systemId={s.id} business={s.name} message={rem?.message ?? null} minutes={lead} first={upcoming} at={new Date().getTime()} />}
       <div className="flex flex-wrap items-center gap-2 sm:justify-between">
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <NavLink href={link(prev)} aria-label="Anterior" className="btn-outline h-10 w-10 shrink-0 rounded-full p-0">‹</NavLink>

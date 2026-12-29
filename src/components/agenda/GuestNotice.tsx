@@ -12,8 +12,8 @@ export default async function GuestNotice({ systemId }: { systemId: string }) {
   const list = (data ?? []).filter((a) => { const k = `${a.walk_in_phone}|${a.walk_in_name}`; return !seen.has(k) && seen.add(k); });
   if (!list.length) return null;
   return (
-    <section className="card space-y-3 border-amber-300 p-4" aria-label="Clientes para cadastrar">
-      <p className="text-sm"><b>{list.length === 1 ? "1 pessoa marcou" : `${list.length} pessoas marcaram`} e ainda não {list.length === 1 ? "está" : "estão"} em clientes.</b> <span className="text-slate-500">Um toque e o cadastro está feito.</span></p>
+    <section className="card space-y-2 border-amber-300 px-4 py-3" aria-label="Clientes para cadastrar">
+      <p className="text-sm font-semibold">{list.length} {list.length === 1 ? "pessoa" : "pessoas"} para cadastrar em clientes</p>
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {list.slice(0, 12).map((a) => (
           <li key={a.id} className={`flex shrink-0 items-center justify-between gap-3 rounded-2xl border border-slate-200 py-2 pl-3 pr-2 ${list.length === 1 ? "w-full" : "w-72"}`}>

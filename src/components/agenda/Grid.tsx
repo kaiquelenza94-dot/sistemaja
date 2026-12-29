@@ -1,12 +1,16 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import BookForm, { type ClientOpt, type Opt, type ServiceOpt, type Slot } from "./BookForm";
 import ClientButton from "./ClientForm";
 import Modal from "./Modal";
+import WhatsAppButton from "@/components/WhatsAppButton";
+import { markSent, reminderKey, useSent } from "@/components/lembretes/enviados";
 
 /** Coluna da grade: um profissional (dia) ou um dia (semana). `open` = períodos abertos, em minutos. */
 export type Column = { key: string; label: string; sub?: string; date: string; pro: string; today: boolean; open: [number, number][]; color?: string };
-export type Item = { id: string; col: string; from: number; to: number; title: string; sub: string; tone: "confirmed" | "done" | "no_show"; guest?: boolean; color: string };
+export type Item = { id: string; col: string; from: number; to: number; title: string; sub: string; tone: "confirmed" | "done" | "no_show"; guest?: boolean; color: string;
+  /** Lembrete já enviado, e o link do WhatsApp de quem ainda vai ser atendido. `due` = a partir de quando o botão aparece. */
+  sent?: boolean; remind?: { href: string; text: string; starts_at: string; due: number | null } };
 export type Block = { id: string; col: string; from: number; to: number; label: string };
 
 const SLOT = 30, PX = 54; // altura de meia hora: cabe o dedo e duas linhas
@@ -39,6 +43,7 @@ const minuteNow = () => {
   const [h, m] = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" }).split(":").map(Number);
   return h * 60 + m;
 };
+const clock = () => Math.ceil(Date.now() / 60000) * 60000;
 const everyMinute = (cb: () => void) => { const t = setInterval(cb, 60000); return () => clearInterval(t); };
 
 export default function AgendaGrid({ systemId, from, to, columns, items, blocks, cards, clients, services, pros, canSave, newSlot, error, legend }: {
@@ -52,7 +57,11 @@ export default function AgendaGrid({ systemId, from, to, columns, items, blocks,
   const [slot, setSlot] = useState<Slot | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const now = useSyncExternalStore<number | null>(everyMinute, minuteNow, () => null);
+  const now = useSyncExternalStore<number | null>(everyMinute, minuteNow, () => null), instant = useSyncExternalStore<number | null>(everyMinute, clock, () => null);
+  const marked = useSent();
+  const isSent = (i: Item) => i.sent || (!!i.remind && marked.has(reminderKey({ id: i.id, starts_at: i.remind.starts_at })));
+  /** Só perto da hora, para a grade não virar um mar de botões verdes. */
+  const canRemind = (i: Item) => instant !== null && !!i.remind && i.remind.due !== null && !isSent(i) && i.remind.due <= instant && +new Date(i.remind.starts_at) > instant;
   const hasToday = columns.some((c) => c.today);
 
   useEffect(() => {
@@ -107,19 +116,23 @@ export default function AgendaGrid({ systemId, from, to, columns, items, blocks,
                   );
                 })}
                 {mine.map((i) => {
-                  const { lane, of } = pos.get(i.id)!, h = Math.max(y(i.to - i.from), 27) - 5;
+                  const { lane, of } = pos.get(i.id)!, h = Math.max(y(i.to - i.from), 27) - 5, wa = of === 1 && h > 40 && canRemind(i), box = { top: y(i.from - from) + 3, height: h, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)` };
                   return (
-                    <button key={i.id} type="button" onClick={() => setOpen(i.id)}
-                      style={{ ...tone(i), top: y(i.from - from) + 3, height: h, left: `calc(${(lane / of) * 100}% + 3px)`, width: `calc(${100 / of}% - 6px)` }}
+                    <Fragment key={i.id}>
+                    <button type="button" onClick={() => setOpen(i.id)}
+                      style={{ ...tone(i), ...box }}
                       aria-label={`${hhmm(i.from)} ${i.title}, ${i.sub}${END[i.tone] && `, ${END[i.tone]}`}`}
-                      className={`agenda-cartao absolute z-[5] flex flex-col overflow-hidden pl-2.5 pr-2 text-left leading-tight ${h > 40 ? "pt-1.5" : "justify-center"}`}>
+                      className={`agenda-cartao absolute z-[5] flex flex-col overflow-hidden pl-2.5 ${wa ? "pr-12" : "pr-2"} text-left leading-tight ${h > 40 ? "pt-1.5" : "justify-center"}`}>
                       <span className="flex w-full items-center gap-1">
                         <b className={`min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-900 ${i.tone === "no_show" ? "line-through opacity-70" : ""}`}>{i.title}</b>
+                        {isSent(i) && i.tone === "confirmed" && <span title="Lembrete enviado" aria-label="Lembrete enviado" className="agenda-novo agenda-enviado">✓</span>}
                         {i.guest && <span title="Ainda não está em clientes" className={of > 1 ? "agenda-novo agenda-novo-ponto" : "agenda-novo"}>{of > 1 ? "" : "+"}</span>}
                       </span>
                       {h > 40 && <span className="mt-0.5 block w-full truncate text-xs text-slate-600">{i.sub}{END[i.tone] && ` · ${END[i.tone]}`}</span>}
                       {h > 80 && of === 1 && <span className="mt-1 block text-[11px] tabular-nums text-slate-500">{hhmm(i.from)} às {hhmm(i.to)}</span>}
                     </button>
+                    {wa && <span onClick={() => markSent({ id: i.id, starts_at: i.remind!.starts_at }, i.remind!.text)} style={{ top: box.top + Math.min(h, 49) / 2 - 20 }} className="absolute right-2 z-[6]"><WhatsAppButton compact href={i.remind!.href} label={`Mandar lembrete para ${i.title}`} /></span>}
+                    </Fragment>
                   );
                 })}
                 {c.today && now !== null && now >= from && now < to && (
@@ -130,7 +143,7 @@ export default function AgendaGrid({ systemId, from, to, columns, items, blocks,
           })}
         </div>
       </div>
-      <p className="text-xs text-slate-500">Toque em um espaço vazio para marcar, ou em um horário marcado para fechar, remarcar ou cancelar.{canSave && items.some((i) => i.guest) && " O sinal laranja mostra quem ainda não está em clientes."}</p>
+      <p className="text-xs text-slate-500">Toque em um espaço vazio para marcar, ou em um horário marcado para fechar, remarcar ou cancelar.{canSave && items.some((i) => i.guest) && " O sinal laranja mostra quem ainda não está em clientes."}{items.some((i) => i.tone === "confirmed" && isSent(i)) && " O ✓ verde mostra quem já recebeu o lembrete."}</p>
 
       {slot && <Modal title="Novo horário" onClose={() => setSlot(null)}><BookForm systemId={systemId} slot={slot} clients={clients} services={services} pros={pros} canSave={canSave} onDone={() => setSlot(null)} /></Modal>}
       {open && cards[open] && (

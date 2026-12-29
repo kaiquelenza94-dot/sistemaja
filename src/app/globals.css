@@ -264,6 +264,10 @@ body {
 .agenda-cartao { border-radius: 10px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 17%, var(--ag-fundo)); transition: background .15s, box-shadow .15s; }
 .agenda-cartao:hover, .agenda-cartao:focus-visible { background: color-mix(in srgb, var(--c) 27%, var(--ag-fundo)); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--c) 60%, transparent); }
 .agenda-novo { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: #d97706; }
+.agenda-enviado { background: #16a34a; font-size: 10px; }
+.agenda-proximo { border-color: color-mix(in srgb, var(--brand) 70%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
+.agenda-lembrar { flex: 1; }
+.agenda-lembrar a { width: 100%; padding: .65rem 1.1rem; font-size: .875rem; white-space: nowrap; }
 .agenda-novo-ponto { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; }
 .agenda-dia { border: 1px solid color-mix(in srgb, var(--brand) 55%, transparent); background: color-mix(in srgb, var(--brand) 14%, transparent); }
 .agenda-dia:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
