@@ -4,6 +4,8 @@ import { loadDay, loadPacks, signPhotos } from "@/lib/petshop-dados";
 import VisitCard from "@/components/petshop/VisitCard";
 import Flash from "@/components/estudio/Flash";
 import Link from "next/link";
+import AddClient from "@/components/agenda/AddClient";
+import { canSaveClients } from "@/lib/agenda-regras";
 import { redirect } from "next/navigation";
 import InstallApp from "@/components/InstallApp";
 import { tenantBase } from "@/lib/tenant";
@@ -69,6 +71,7 @@ export default async function MinhaAgenda({ params, searchParams }: PageProps<"/
               <span className={`badge ${ST[a.status][1]}`}>{ST[a.status][0]}</span>
             </div>
             {a.status === "done" && a.paid_cents != null && <p className="text-sm text-slate-500">{brl(a.paid_cents)} · {payLabel(a.payment_method)}</p>}
+            {canSaveClients(s.niche_slug) && !a.client_id && <AddClient systemId={s.id} id={a.id} />}
             {a.status === "confirmed" && (
               <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-3">
                 <form action={checkoutAppointment} className="flex flex-wrap gap-2">

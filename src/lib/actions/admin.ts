@@ -167,34 +167,6 @@ export async function deleteAnnouncement(form: FormData) {
 const METHODS = ["dinheiro", "pix", "credito", "debito", "plano", "outro"];
 const method = (f: FormData) => (METHODS.includes(str(f, "method")) ? str(f, "method") : "dinheiro");
 
-/** Encaixe feito pela equipe: cliente cadastrado ou de balcão (só nome e telefone). */
-export async function adminBook(form: FormData) {
-  const { supabase, systemId } = await admin(form);
-  const back = str(form, "back") || "/";
-  const serviceId = str(form, "service_id");
-  const date = str(form, "date"), hour = str(form, "time");
-  const { data: svc } = await supabase.from("services").select("duration_min").eq("id", serviceId).eq("system_id", systemId).single();
-  if (!svc || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(hour)) redirect(`${back}${back.includes("?") ? "&" : "?"}erro=dados`);
-  const start = new Date(`${date}T${hour}:00-03:00`);
-  const end = new Date(start.getTime() + svc!.duration_min * 60000);
-  const pro = str(form, "professional_id") || null;
-  const clientId = str(form, "client_id") || null;
-  const name = str(form, "walk_in_name").slice(0, 80) || null;
-  if (!clientId && !name) redirect(`${back}${back.includes("?") ? "&" : "?"}erro=cliente`);
-  if (form.get("force") !== "on") {
-    const { data: busy } = await supabase.rpc("busy_slots", { sid: systemId, day_start: start.toISOString(), day_end: end.toISOString() });
-    const clash = ((busy ?? []) as { professional_id: string | null }[]).some((b) => !pro || !b.professional_id || b.professional_id === pro);
-    if (clash) redirect(`${back}${back.includes("?") ? "&" : "?"}erro=ocupado`);
-  }
-  await supabase.from("appointments").insert({
-    system_id: systemId, service_id: serviceId, professional_id: pro, client_id: clientId,
-    walk_in_name: clientId ? null : name, walk_in_phone: clientId ? null : str(form, "walk_in_phone").slice(0, 30) || null,
-    starts_at: start.toISOString(), ends_at: end.toISOString(), notes: str(form, "notes").slice(0, 300) || null,
-  });
-  refresh();
-  redirect(back);
-}
-
 /** Fecha o atendimento: marca como atendido e lança o valor no caixa. */
 export async function checkoutAppointment(form: FormData) {
   const { supabase, user, systemId } = await admin(form);

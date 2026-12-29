@@ -20,6 +20,8 @@ import { FoodCustomer } from "@/components/food/FoodCustomers";
 import ConfirmButton from "@/components/ConfirmButton";
 import AnamnesisField from "@/components/estetica/AnamnesisField";
 import PhotoUpload from "@/components/estetica/PhotoUpload";
+import ClientButton from "@/components/agenda/ClientForm";
+import { isManualClient } from "@/lib/clientes";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const ST: Record<string, string> = { confirmed: "Confirmado", done: "Atendido", canceled: "Cancelado", no_show: "Faltou" };
@@ -53,6 +55,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
     supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle(),
   ]);
   if (!m) notFound();
+  const manual = await isManualClient(s.id, id);
   const p = m.profiles as unknown as { full_name: string | null; phone: string | null; birthday: string | null } | null;
   type A = { id: string; starts_at: string; status: string; paid_cents: number | null; rating: number | null; session_id: string | null; services: { name: string; price_cents: number } | null; professionals: { name: string } | null };
   const list = (appts ?? []) as unknown as A[];
@@ -87,7 +90,10 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <h2 className="text-xl font-bold">{p?.full_name || "Cliente"}</h2>
           <p className="text-sm text-slate-500">{p?.phone ?? "Sem telefone"}{p?.birthday ? ` · aniversário ${p.birthday.slice(8)}/${p.birthday.slice(5, 7)}` : ""} · cliente desde {new Date(m.created_at).toLocaleDateString("pt-BR")}</p>
         </div>
-        <WhatsAppButton href={wa} label="Chamar no WhatsApp" />
+        <div className="flex flex-wrap gap-2">
+          {manual && <ClientButton systemId={s.id} className="btn-outline" edit={{ id, name: p?.full_name ?? "", phone: p?.phone ?? "", birthday: p?.birthday ?? "" }} />}
+          <WhatsAppButton href={wa} label="Chamar no WhatsApp" />
+        </div>
       </div>
 
       {warn.length > 0 && (

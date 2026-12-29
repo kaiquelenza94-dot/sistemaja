@@ -9,6 +9,8 @@ import { getSystem, tenantBase } from "@/lib/tenant";
 import { isFood } from "@/lib/restaurante";
 import { createClient } from "@/lib/supabase/server";
 import { todayBR } from "@/lib/format";
+import { guestCanBook } from "@/lib/agenda-regras";
+import { waLink } from "@/lib/whatsapp";
 import Booking from "./Booking";
 
 export default async function AgendarPage({ params, searchParams }: PageProps<"/s/[slug]/agendar">) {
@@ -26,6 +28,7 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   const { data: old } = remarcar
     ? await supabase.from("appointments").select("id, service_id, professional_id, starts_at").eq("id", remarcar).eq("system_id", s.id).eq("status", "confirmed").maybeSingle()
     : { data: null };
+  const { data: { user } } = await supabase.auth.getUser();
   const [{ data: services }, { data: pros }, { data: hours }] = await Promise.all([
     supabase.from("services").select("id,name,duration_min,price_cents").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("professionals").select("id,name").eq("system_id", s.id).eq("active", true),
@@ -43,6 +46,8 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
         initialService={old?.service_id ?? (typeof sp.servico === "string" ? sp.servico : undefined)}
         initialPro={old?.professional_id ?? undefined}
         rescheduleId={old?.id}
+        guest={!user && !old && guestCanBook(s.niche_slug)} loggedIn={!!user}
+        whatsapp={waLink(s.whatsapp, `Olá! Marquei um horário na ${s.name} pelo site.`)}
       />
     </main>
   );

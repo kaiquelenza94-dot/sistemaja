@@ -8,6 +8,7 @@ import { waLink } from "@/lib/whatsapp";
 import { systemUrl } from "@/lib/tenant";
 import { addToPlan, releaseGoal, removePlanItem, sendMessage } from "@/lib/actions/nutricao";
 import { goalLabel, mealLabel, mealsFor, n0, n1, sum, type NutriProfile, type Overview } from "@/lib/nutricao";
+import ShareButton from "@/components/ShareButton";
 import CopyButton from "@/components/CopyButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import Flash from "@/components/estudio/Flash";
@@ -45,7 +46,7 @@ export async function TeamList({ slug, sp, area }: { slug: string; sp: SP; area:
     <div className="space-y-4">
       <Flash sp={sp} />
       <Kpis items={[["Clientes com diário", String(all.filter((o) => o.started).length), `de ${all.length} cadastrados`], ["Anotaram hoje", String(all.filter(tests.hoje).length)], [`${QUIET} dias sem anotar`, String(all.filter(stopped).length), "vale chamar"], ["Proteína baixa", String(all.filter(lowProtein).length), "menos de 80% da meta na semana"]]} />
-      <section className="card flex flex-wrap items-center justify-between gap-3 text-sm"><p className="min-w-0 text-slate-500"><b className="text-slate-900">Convide os clientes:</b> envie o link do diário. Quem cria a conta aparece aqui.</p><span className="flex gap-2"><CopyButton text={link} label="Copiar link" className="btn px-3 py-2" /><a href={`https://wa.me/?text=${encodeURIComponent(`Oi! Este é o seu diário alimentar da ${c.s.name}. Crie a sua conta e anote o que comer: ${link}`)}`} target="_blank" rel="noopener" className="btn-outline px-3 py-2">Enviar no WhatsApp</a></span></section>
+      <section className="card flex flex-wrap items-center justify-between gap-3 text-sm"><p className="min-w-0 text-slate-500"><b className="text-slate-900">Convide os clientes:</b> envie o link do diário. Quem cria a conta aparece aqui.</p><span className="flex gap-2"><CopyButton text={link} label="Copiar link" className="btn px-3 py-2" /><ShareButton text={`Oi! Este é o seu diário alimentar da ${c.s.name}. Crie a sua conta e anote o que comer: ${link}`} label="Enviar no WhatsApp" className="btn-outline px-3 py-2" /></span></section>
       <div className="flex flex-wrap items-center gap-2">{tabs.map(([k, l]) => <Link key={k} href={k ? `${here}?f=${k}` : here} className={`${f === k ? "btn" : "btn-outline"} py-2`}>{l}</Link>)}</div>
       <form className="flex gap-2">{f && <input type="hidden" name="f" value={f} />}<input type="search" name="q" defaultValue={q} placeholder="Buscar cliente" aria-label="Buscar cliente" className="input" /><button className="btn-outline">Buscar</button></form>
       <section className="card divide-y divide-slate-100 py-1">
