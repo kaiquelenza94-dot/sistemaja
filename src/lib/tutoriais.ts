@@ -450,6 +450,28 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Na ficha do cliente, abra Metas.", "Digite proteína, calorias, carboidrato, gordura e água.", "Clique em Salvar metas.", "Para devolver o controle, clique em Deixar o cliente mudar."] },
   { id: "nutricao-alimentos", title: "Cadastrar alimentos da equipe", desc: "Suplementos e receitas que valem para todos os clientes.", min: 1, niches: ["nutricao"],
     steps: ["Entre em Alimentos.", "Digite o nome, a porção e os valores do rótulo.", "Clique em Salvar alimento.", "Ele aparece na busca de todos os seus clientes."] },
+  { id: "nutricao-receitas", title: "Usar as receitas", desc: "Ideias com os valores por porção, prontas para anotar.", min: 1, niches: ["nutricao"],
+    steps: ["No menu, entre em Receitas.", "Use os filtros ou busque por nome e ingrediente.", "Abra a receita e ajuste as porções.", "Comeu? Escolha a refeição e toque em Anotar no diário."] },
+  { id: "nutricao-minha-receita", title: "Cadastrar uma receita própria", desc: "O sistema calcula os valores de cada porção.", min: 1, niches: ["nutricao"],
+    steps: ["Em Receitas, toque em Nova receita.", "Dê um nome e diga quantas porções rende.", "Adicione os ingredientes com as quantidades.", "Confira os valores por porção e salve."] },
+  { id: "nutricao-semana", title: "Montar a semana", desc: "Refeições planejadas para bater a meta.", min: 1, niches: ["nutricao"],
+    steps: ["No menu, entre em Minha semana.", "Toque em Montar a semana.", "Use Trocar ou Tirar no que não gostou.", "No dia, toque em Comi para levar ao diário."] },
+  { id: "nutricao-compras", title: "Lista de compras", desc: "Sai pronta da semana, separada por setor.", min: 1, niches: ["nutricao"],
+    steps: ["Em Minha semana, toque em Ver a lista de compras.", "Marque o que já pegou.", "Acrescente o que faltar.", "Copie ou envie no WhatsApp."] },
+  { id: "nutricao-trocas", title: "Trocar um alimento", desc: "Outro parecido, com as mesmas calorias.", min: 1, niches: ["nutricao"],
+    steps: ["Abra Trocar alimento.", "Escolha o alimento e a quantidade.", "Veja as trocas já na quantidade certa."] },
+  { id: "nutricao-codigo", title: "Ler o código de barras", desc: "Produto de pacote com os valores do rótulo.", min: 1, niches: ["nutricao"],
+    steps: ["Abra Código de barras.", "Aponte a câmera, envie uma foto ou digite os números.", "Confira os valores com a embalagem.", "Digite quanto comeu e anote."] },
+  { id: "nutricao-medidas", title: "Medidas e fotos de evolução", desc: "Cintura, quadril, braço e fotos que só o cliente vê.", min: 1, niches: ["nutricao"],
+    steps: ["No menu, entre em Medidas e fotos.", "Preencha só o que mediu e salve.", "Veja quanto mudou e compare duas datas.", "Se quiser, guarde uma foto. A equipe não vê."] },
+  { id: "nutricao-rotina", title: "Treino, sono e hábitos", desc: "Atividade, passos, horas de sono e hábitos do dia.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Treino e sono.", "Marque os hábitos do dia.", "Anote a atividade com os minutos.", "Preencha a hora que dormiu e que acordou."] },
+  { id: "nutricao-avisos-celular", title: "Ligar os lembretes no celular", desc: "Refeição, água, peso e resumo do dia.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Lembretes.", "Libere os avisos. No iPhone, antes coloque o app na tela de início.", "Marque o que quer lembrar e o horário.", "Salve."] },
+  { id: "nutricao-relatorio", title: "Relatório e PDF do período", desc: "O resumo de 7, 30 ou 90 dias, para guardar ou levar à consulta.", min: 1, niches: ["nutricao"],
+    steps: ["O cliente entra em Relatórios e escolhe o período.", "Veja o resumo e a comparação com o período anterior.", "Toque em Baixar em PDF.", "Na ficha do cliente, a equipe abre a aba Relatório."] },
+  { id: "nutricao-planos-app", title: "Planos Gratuito, Pro e Premium", desc: "Escolha o que é grátis e o que é pago no app.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Planos do app.", "Em Cobrar por plano, escolha Sim.", "Defina os dias de teste e o plano de cada função.", "Quem paga por fora você libera na ficha, em Metas."] },
   { id: "nutricao-privacidade", title: "Privacidade do cliente", desc: "Quem vê o diário e como apagar tudo.", min: 1, niches: ["nutricao"],
     steps: ["Só o cliente e a sua equipe veem o diário.", "O cliente aceita antes de começar.", "Em Perfil, ele abre Meus dados e privacidade.", "Ali ele pode apagar tudo quando quiser."] },
 ];
@@ -495,7 +517,7 @@ const ORDEM_IMOBILIARIA = ["imo-config", "imo-equipe", "imo-acesso", "imo-propri
 /** Escritório de advocacia: só vídeos gravados no próprio escritório. */
 const ORDEM_ADVOCACIA = ["adv-config", "adv-equipe", "adv-acesso", "adv-cliente", "adv-crm", "adv-processo", "adv-gestao", "adv-sigilo", "adv-prazo", "adv-publicacao", "adv-acompanhamento", "adv-audiencia", "adv-tarefa", "adv-distribuicao", "adv-documento", "adv-modelo", "adv-peca", "adv-ia", "adv-contrato", "adv-honorario", "adv-acordo", "adv-cobranca", "adv-automacao", "adv-financeiro", "adv-caixa", "adv-produtividade", "adv-relatorio", "adv-site", "adv-area", "adv-divulgar", "adv-avisos"];
 /** Nutrição usa os vídeos gerais regravados no próprio sistema e mais os do diário. */
-const ORDEM_NUTRICAO = ["configuracoes", "servico", "profissional", "horarios", "comecar", "acompanhar", "ficha", "plano", "metas", "alimentos", "painel", "meta", "objetivo", "perfil", "adicionar", "sugestoes", "diario", "outra", "prato", "vitaminas", "corrigir", "salva", "rotulo", "agua", "historico", "seguir", "privacidade", "app-profissional", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "comissao", "despesas", "produto", "pacotes", "planos", "fidelidade", "retornos", "campanha", "avisos", "divulgar", "relatorios", "notas-fiscais"];
+const ORDEM_NUTRICAO = ["configuracoes", "servico", "profissional", "horarios", "comecar", "acompanhar", "ficha", "plano", "metas", "alimentos", "planos-app", "painel", "meta", "objetivo", "perfil", "adicionar", "sugestoes", "diario", "outra", "prato", "vitaminas", "corrigir", "salva", "rotulo", "codigo", "agua", "receitas", "minha-receita", "semana", "compras", "trocas", "medidas", "rotina", "avisos-celular", "historico", "relatorio", "seguir", "privacidade", "app-profissional", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "comissao", "despesas", "produto", "pacotes", "planos", "fidelidade", "retornos", "campanha", "avisos", "divulgar", "relatorios", "notas-fiscais"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 

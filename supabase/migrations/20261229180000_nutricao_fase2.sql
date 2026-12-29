@@ -282,7 +282,7 @@ create or replace function public.nutri_group(cat text, a text, p numeric, c num
 language sql immutable set search_path = '' as $$
   select case when cat in ('Carnes e derivados','Pescados e frutos do mar','Ovos e derivados') or a ~ '\mtofu\M' then 'proteina' when cat = 'Leite e derivados' or a ~ 'bebida de soja' then 'leite' when cat = 'Frutas e derivados' then 'fruta'
     when a ~ '(feijao|lentilha|grao de bico|ervilha)' then 'feijao' when cat in ('Nozes e sementes','Gorduras e óleos') or a ~ 'amendoim' then 'gordura'
-    when cat = 'Cereais e derivados' or a ~ '(batata|mandioca|mandioquinha|inhame|tapioca|farinha|fecula|cuscuz|nhoque)' then 'carbo' when cat = 'Verduras, hortaliças e derivados' then 'verdura' else coalesce(cat, 'outros') end
+    when a ~ '\m(cereal|cereais|granola|aveia)\M' then 'cereal' when cat = 'Cereais e derivados' or a ~ '(batata|mandioca|mandioquinha|inhame|tapioca|farinha|fecula|cuscuz|nhoque)' then 'carbo' when cat = 'Verduras, hortaliças e derivados' then 'verdura' else coalesce(cat, 'outros') end
 $$;
 -- Trocas: alimentos do mesmo grupo com perfil parecido, na quantidade que dá as mesmas calorias. Respeita o que a pessoa não come.
 create or replace function public.nutri_swaps(p_system uuid, p_food uuid, p_grams numeric) returns table (id uuid, name text, grams numeric, kcal numeric, protein numeric, carb numeric, fat numeric, measures jsonb)
@@ -292,7 +292,7 @@ language sql stable security invoker set search_path = '' as $$
   select f.id, f.name, g.g, f.kcal*g.g/100, f.protein*g.g/100, f.carb*g.g/100, f.fat*g.g/100, f.measures
   from b join public.nutri_foods f on f.active and f.common and f.id <> b.id and f.system_id is null and f.kcal > 5 and public.nutri_group(f.category, f.aliases, f.protein, f.carb, f.fat) = b.gr
   cross join lateral (select round(b.kcal * p_grams / f.kcal / 5) * 5 g) g
-  where p_grams between 1 and 5000 and g.g between 5 and 1500 and not public.nutri_has(f.aliases, f.category) && coalesce((select a from no), '{}')
+  where p_grams between 1 and 5000 and g.g between 5 and 1500 and (f.aliases !~ '\mcru[as]?s?\M' or b.aliases ~ '\mcru[as]?s?\M' or b.gr in ('fruta','verdura','gordura')) and not public.nutri_has(f.aliases, f.category) && coalesce((select a from no), '{}')
   order by abs(f.protein*4/f.kcal - b.protein*4/b.e) + abs(f.carb*4/f.kcal - b.carb*4/b.e) + abs(f.fat*9/f.kcal - b.fat*9/b.e), f.name limit 8
 $$;
 
