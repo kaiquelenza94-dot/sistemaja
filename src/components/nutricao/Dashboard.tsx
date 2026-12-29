@@ -14,6 +14,10 @@ import Ideas from "./Ideas";
 import { Icon } from "@/components/AdminShell";
 import Planned from "./Planned";
 import PlateForm, { type PlateRow } from "./PlateForm";
+import { loadAccess, loadWeek } from "@/lib/nutricao-dados";
+import { eatWeek } from "@/lib/actions/nutricao-fase2";
+import { portionText } from "@/lib/nutricao-semana";
+import { TrialNote } from "./fase2/Levels";
 import { BmiCard, DaySummary, EnergyCard, MacroCharts, MicroPanel, TargetCard, WaterCard } from "./bits";
 
 type SP = Record<string, string | string[] | undefined>;
@@ -29,10 +33,10 @@ export async function Dashboard({ slug, sp }: { slug: string; sp: SP }) {
       <p className="text-center text-sm text-slate-500"><Link href={`${c.base}/diario`} className="underline">Pular e só anotar o que comi</Link></p>
     </div>
   );
-  const [{ entries, water }, plan, plates, h] = await Promise.all([loadDay(c.supabase, sid, c.userId, today), loadPlan(c.supabase, sid, c.userId), loadPlates(c.supabase, sid, c.userId), loadHistory(c.supabase, sid, c.userId, 7)]);
+  const [access, week, { entries, water }, plan, plates, h] = await Promise.all([loadAccess(c.supabase, sid), loadWeek(c.supabase, sid, c.userId, today, today), loadDay(c.supabase, sid, c.userId, today), loadPlan(c.supabase, sid, c.userId), loadPlates(c.supabase, sid, c.userId), loadHistory(c.supabase, sid, c.userId, 7)]);
   const kg = h.weights.length ? Number(h.weights[h.weights.length - 1].kg) : await lastWeight(c.supabase, sid, c.userId), hid = { system_id: sid, day: today, back: here }, who = { sex: c.me.sex, birthday: c.me.birthday ?? c.birthday, today };
   const about = c.me.about ?? {}, logged = new Set(entries.map((e) => e.meal)).size, date = new Date(`${today}T12:00:00Z`).toLocaleDateString("pt-BR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
-  const go: [string, string, string][] = [[`${c.base}/adicionar`, "Adicionar refeição", "plus"], [`${c.base}/adicionar#agua`, "Anotar água", "drop"], [`${c.base}/historico#peso`, "Anotar peso", "ruler"], [`${c.base}/diario`, "Ver o diário", "menubook"], [`${c.base}/plano-alimentar`, "Plano alimentar", "list"], [`${c.base}/historico`, "Ver evolução", "chart"]];
+  const go: [string, string, string][] = [[`${c.base}/adicionar`, "Adicionar refeição", "plus"], [`${c.base}/adicionar#agua`, "Anotar água", "drop"], [`${c.base}/historico#peso`, "Anotar peso", "ruler"], [`${c.base}/diario`, "Ver o diário", "menubook"], [`${c.base}/receitas`, "Receitas", "flame"], [`${c.base}/semana`, "Minha semana", "agenda"], [`${c.base}/rotina`, "Treino e sono", "dumbbell"], [`${c.base}/codigo`, "Código de barras", "search"], [`${c.base}/medidas`, "Medidas", "ruler"], [`${c.base}/relatorios`, "Relatórios", "receipt"], [`${c.base}/plano-alimentar`, "Plano alimentar", "list"], [`${c.base}/historico`, "Ver evolução", "chart"]];
   // A próxima refeição pela hora; se ela já foi anotada, a primeira seguinte que está vazia.
   const from = MEALS.findIndex(([k]) => k === mealByHour(hourBR())), next = MEALS.slice(from).find(([k]) => !entries.some((e) => e.meal === k));
   const planned = next && (plan.some((p) => p.meal === next[0]) || plates.some((p) => p.meal === next[0]));
@@ -43,10 +47,15 @@ export async function Dashboard({ slug, sp }: { slug: string; sp: SP }) {
         <p className="text-sm text-slate-500">{date.charAt(0).toUpperCase() + date.slice(1)}</p><h2 className="text-2xl font-bold text-slate-900">Olá, {c.name}!</h2>
         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">{([["Objetivo", goalLabel(c.me.goal)], ["Peso atual", kg ? `${n1(kg)} kg` : "não anotado"], ...(c.me.target_kg ? [["Peso desejado", `${n1(Number(c.me.target_kg))} kg`]] : []), ["Refeições de hoje", about.meals ? `${logged} de ${about.meals}` : String(logged)]] as [string, string][]).map(([l, v]) => <div key={l}><dt className="text-slate-500">{l}</dt><dd className="font-semibold text-slate-900">{v}</dd></div>)}</dl>
       </section>
-      <nav aria-label="Atalhos do painel" className="grid grid-cols-3 gap-2 sm:grid-cols-6">{go.map(([h, l, i]) => <Link key={l} href={h} className="card flex flex-col items-center gap-1.5 p-3 text-center text-xs font-semibold text-slate-900 hover:brightness-110"><span className="brand-text"><Icon name={i} /></span>{l}</Link>)}</nav>
+      <nav aria-label="Atalhos do painel" className="grid grid-cols-4 gap-2 sm:grid-cols-6">{go.map(([h, l, i]) => <Link key={l} href={h} className="card flex flex-col items-center gap-1.5 p-3 text-center text-xs font-semibold text-slate-900 hover:brightness-110"><span className="brand-text"><Icon name={i} /></span>{l}</Link>)}</nav>
       {!Object.keys(about).length && <Link href={`${c.base}/metas#sobre`} className="card block text-sm text-slate-600"><b className="text-slate-900">Complete o seu perfil.</b> Conte a sua rotina, alergias e o que não come. As sugestões passam a respeitar isso. →</Link>}
       {c.me.message && <section className="brand-soft rounded-2xl p-4"><p className="text-xs font-semibold brand-text">Recado da equipe</p><p className="mt-1 whitespace-pre-line text-sm text-slate-900">{c.me.message}</p></section>}
       <DaySummary t={sum(entries)} goals={c.me} list={entries} who={who} />
+      <TrialNote access={access} base={c.base} />
+      {week.length > 0 && access?.can.semana && (
+        <section className="card" aria-label="Planejado para hoje"><div className="flex items-center justify-between gap-3"><h3 className="font-bold text-slate-900">Planejado para hoje</h3><Link href={`${c.base}/semana`} className="text-sm underline">Ver a semana</Link></div>
+          <ul className="mt-2 divide-y divide-slate-100">{week.map((w) => <li key={w.id} className="flex items-center justify-between gap-3 py-2.5"><span className="min-w-0">{w.recipe_id ? <Link href={`${c.base}/receitas/${w.recipe_id}`} className="font-medium text-slate-900 hover:underline">{w.title}</Link> : <span className="font-medium text-slate-900">{w.title}</span>}<span className="block text-xs text-slate-500">{mealLabel(w.meal)}{w.recipe_id ? ` · ${portionText(Number(w.portions))}` : ""} · {n0(w.kcal)} kcal</span></span>{w.done_at ? <span className="badge bg-green-100 text-green-700">No diário</span> : <form action={eatWeek}><Hidden v={{ id: w.id, back: here }} /><button className="btn px-3 py-2">Comi</button></form>}</li>)}</ul></section>
+      )}
       {next && (
         <section className="card" aria-label="Próxima refeição">
           <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-slate-500">Próxima refeição</p><h3 className="font-bold text-slate-900">{next[1]}</h3></div><Link href={`${c.base}/sugestoes`} className="btn-outline px-3 py-2">Ver sugestões</Link></div>

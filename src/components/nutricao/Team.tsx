@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { lastWeight, loadDay, loadHistory, loadOverview, loadPlan, nutriTeam, pickDay } from "@/lib/nutricao-dados";
-import { br, diffDays } from "@/lib/estudio";
+import { lastWeight, loadDay, loadHistory, loadMeasures, loadOverview, loadPlan, loadPrefs, loadReport, loadRoutine, nutriTeam, pickDay } from "@/lib/nutricao-dados";
+import { addDays, br, diffDays } from "@/lib/estudio";
 import { todayBR } from "@/lib/format";
 import { waLink } from "@/lib/whatsapp";
 import { systemUrl } from "@/lib/tenant";
@@ -20,6 +20,11 @@ import GoalForm from "./GoalForm";
 import { BmiCard, DaySummary, EnergyCard, MicroPanel, TargetCard } from "./bits";
 import { AboutView } from "./AboutForm";
 import { GoalTiles, HistoryView, periodOf, PeriodTabs, PlanMeal, planTotals } from "./Pages";
+import { MeasuresView } from "./fase2/Body";
+import { MoveList, RoutineView } from "./fase2/Routine";
+import { reportDays, ReportTabs, ReportView } from "./fase2/Reports";
+import { GrantCard } from "./fase2/Levels";
+import type { MeasureKey } from "@/lib/nutricao-rotina";
 
 type SP = Record<string, string | string[] | undefined>;
 type Area = "admin" | "pro";
@@ -82,7 +87,7 @@ export async function ClientFile({ slug, id, sp, area }: { slug: string; id: str
     c.supabase.from("profiles").select("full_name, phone, birthday").eq("id", id).maybeSingle(),
   ]);
   if (!me) notFound();
-  const m = me as NutriProfile, name = p?.full_name || "Cliente", TABS: [string, string][] = [["diario", "Diário"], ["plano", "Plano alimentar"], ["metas", "Metas"], ["historico", "Histórico"]], tab = TABS.find(([k]) => k === sp.aba)?.[0] ?? "diario";
+  const m = me as NutriProfile, name = p?.full_name || "Cliente", TABS: [string, string][] = [["diario", "Diário"], ["plano", "Plano alimentar"], ["metas", "Metas"], ["historico", "Histórico"], ["corpo", "Medidas"], ["rotina", "Treino e sono"], ["relatorio", "Relatório"]], tab = TABS.find(([k]) => k === sp.aba)?.[0] ?? "diario";
   return (
     <div className="space-y-4">
       <Link href={root} className="text-sm text-slate-500 hover:underline">← Acompanhamento</Link>
@@ -93,6 +98,9 @@ export async function ClientFile({ slug, id, sp, area }: { slug: string; id: str
       {tab === "plano" && <PlanTab supabase={c.supabase} sid={c.s.id} id={id} m={m} back={`${here}?aba=plano`} />}
       {tab === "metas" && <GoalTab supabase={c.supabase} sid={c.s.id} id={id} m={m} birthday={p?.birthday ?? null} back={`${here}?aba=metas`} />}
       {tab === "historico" && <HistoryTab supabase={c.supabase} sid={c.s.id} id={id} m={m} here={here} sp={sp} />}
+      {tab === "corpo" && <MeasuresView rows={await loadMeasures(c.supabase, c.s.id, id)} height={m.height_cm ? Number(m.height_cm) : null} pick={(typeof sp.m === "string" ? sp.m : "waist") as MeasureKey} href={(k) => `${here}?aba=corpo&m=${k}`} />}
+      {tab === "rotina" && <RoutineTab supabase={c.supabase} sid={c.s.id} id={id} m={m} />}
+      {tab === "relatorio" && <ReportTab supabase={c.supabase} sid={c.s.id} id={id} m={m} here={here} sp={sp} />}
     </div>
   );
 }
@@ -130,6 +138,7 @@ async function GoalTab({ supabase, sid, id, m, birthday, back }: T & { birthday:
   return (
     <>
       <section className="card space-y-3"><div className="flex flex-wrap items-center justify-between gap-3"><h3 className="font-bold text-slate-900">Meta atual <span className="badge ml-1 bg-slate-100 text-slate-600">{m.set_by === "equipe" ? "Definida pela equipe" : "Definida pelo cliente"}</span></h3>{m.set_by === "equipe" && <form action={releaseGoal}><Hidden v={{ system_id: sid, client_id: id, back }} /><button className={small}>Deixar o cliente mudar</button></form>}</div><GoalTiles g={m} /></section>
+      <GrantCard supabase={supabase} sid={sid} id={id} back={back} />
       <TargetCard me={m} kg={kg} birthday={m.birthday ?? birthday} today={todayBR()} />
       <AboutView about={m.about ?? {}} />
       <GoalForm key={`${m.kcal}-${m.protein}-${m.carb}-${m.fat}`} systemId={sid} clientId={id} me={m} kg={kg} birthday={birthday} today={todayBR()} back={back} />
@@ -139,6 +148,16 @@ async function GoalTab({ supabase, sid, id, m, birthday, back }: T & { birthday:
 async function HistoryTab({ supabase, sid, id, m, here, sp }: T & { here: string; sp: SP }) {
   const days = periodOf(sp.dias), h = await loadHistory(supabase, sid, id, days);
   return <><PeriodTabs days={days} href={(d) => `${here}?aba=historico&dias=${d}`} /><HistoryView {...h} days={days} goals={m} me={m} birthday={m.birthday} /></>;
+}
+
+async function RoutineTab({ supabase, sid, id }: T) {
+  const today = todayBR(), from = addDays(today, -13), [{ moves, daily }, prefs] = await Promise.all([loadRoutine(supabase, sid, id, from, today), loadPrefs(supabase, sid, id)]);
+  if (!moves.length && !daily.length) return <section className="card"><Empty>Nada anotado nos últimos 14 dias.</Empty></section>;
+  return <><RoutineView moves={moves} daily={daily} prefs={prefs} days={Array.from({ length: 14 }, (_, i) => addDays(from, i))} />{moves.length > 0 && <section className="card"><h3 className="font-bold text-slate-900">Atividades dos últimos 14 dias</h3><MoveList moves={moves} /></section>}</>;
+}
+async function ReportTab({ supabase, sid, id, here, sp }: T & { here: string; sp: SP }) {
+  const days = reportDays(sp.dias), d = await loadReport(supabase, sid, id, days);
+  return <><div className="flex flex-wrap items-center justify-between gap-3"><ReportTabs days={days} href={(n) => `${here}?aba=relatorio&dias=${n}`} /><a href={`${here}/pdf?dias=${days}`} className="btn" download>Baixar em PDF</a></div><ReportView d={d} /></>;
 }
 
 export async function TeamFoods({ slug, sp, area }: { slug: string; sp: SP; area: Area }) {

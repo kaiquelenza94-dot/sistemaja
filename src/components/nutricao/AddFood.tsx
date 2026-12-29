@@ -10,10 +10,12 @@ const GRAM: Measure = { n: "gramas", g: 1 }, ML: Measure = { n: "ml", g: 1 };
 const raw = (m: Measure) => m === GRAM || m === ML;
 
 /** Janela para achar um alimento, escolher a quantidade e anotar. Serve para o diário do cliente e para o plano que a equipe monta. */
-export default function AddFood({ systemId, title, save, recent = [], saved = [], logSaved, foodsHref, withNote, label = "Adicionar", pick: onPick, big }: {
+export default function AddFood({ systemId, title, save, recent = [], saved = [], logSaved, foodsHref, withNote, label = "Adicionar", pick: onPick, big, closeOnPick }: {
   systemId: string; title: string; label?: string; recent?: Food[]; saved?: Saved[]; foodsHref?: string; withNote?: boolean;
   /** Botão grande, para a tela de adicionar. */
   big?: React.ReactNode;
+  /** Fecha a janela assim que escolhe. */
+  closeOnPick?: boolean;
   /** Com "pick", o alimento volta para quem abriu a janela, sem gravar nada. */
   pick?: (food: Food, item: Item) => void;
   save?: (items: Item[], note?: string) => Promise<SaveResult>; logSaved?: (id: string) => Promise<SaveResult>;
@@ -57,7 +59,7 @@ export default function AddFood({ systemId, title, save, recent = [], saved = []
   function add() {
     if (!food || !valid) return;
     const item: Item = { f: food.id, g, l: raw(measure) ? (g === Number(food.grams) && food.label ? food.label : measure === ML ? `${n1(g)} ml` : null) : measureLabel(amount, measure) };
-    if (onPick) { onPick(food, item); setMsg({ ok: true, text: `${food.name} entrou no prato. Pode adicionar outro.` }); setFood(null); setQ(""); setFound(null); }
+    if (onPick) { onPick(food, item); setMsg({ ok: true, text: `${food.name} entrou no prato. Pode adicionar outro.` }); setFood(null); setQ(""); setFound(null); if (closeOnPick) setOpen(false); }
     else if (save) void run(() => save([item], note), `${food.name} anotado. Pode adicionar outro.`);
   }
   const step = (d: number) => { const s = raw(measure) ? 10 : 0.5, v = Math.max(s, Math.round(((Number.isFinite(amount) ? amount : 0) + d * s) * 10) / 10); setQty(String(v).replace(".", ",")); };
