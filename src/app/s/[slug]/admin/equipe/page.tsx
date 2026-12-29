@@ -60,7 +60,7 @@ export default async function Equipe({ params }: PageProps<"/s/[slug]/admin/equi
           <form key={p.id} action={linkProfessional} className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2">
             <input type="hidden" name="system_id" value={s.id} /><input type="hidden" name="id" value={p.id} />
             <span className="w-40 font-medium">{p.name}</span>
-            <select name="user_id" defaultValue={p.user_id ?? ""} className="input max-w-xs flex-1">
+            <select name="user_id" defaultValue={p.user_id ?? ""} className="input w-full sm:w-auto sm:max-w-xs sm:flex-1">
               <option value="">Sem acesso ao app</option>
               {people.map((m) => <option key={m.id} value={m.id}>{m.p!.full_name}{m.p!.phone ? ` · ${m.p!.phone}` : ""}{m.role === "admin" ? " (você)" : ""}</option>)}
             </select>
