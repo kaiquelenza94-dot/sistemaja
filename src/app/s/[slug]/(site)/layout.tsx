@@ -1,3 +1,4 @@
+import { guestCanBook } from "@/lib/agenda-regras";
 import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
@@ -175,7 +176,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
       userName={name}
       userSub={user
         ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>
-        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty || law ? "Entre na sua área" : nutri ? "Entre no seu diário" : "Entre para agendar"}
+        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty || law ? "Entre na sua área" : nutri ? "Entre no seu diário" : guestCanBook(s.niche_slug) ? "A conta é opcional" : "Entre para agendar"}
     >
       {children}
       {s.address && <p className="mt-10 text-center text-xs text-slate-400">{s.name} · {s.address}</p>}
