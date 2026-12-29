@@ -122,7 +122,7 @@ export default function AgendaGrid({ systemId, from, to, columns, items, blocks,
                     <button type="button" onClick={() => setOpen(i.id)}
                       style={{ ...tone(i), ...box }}
                       aria-label={`${hhmm(i.from)} ${i.title}, ${i.sub}${END[i.tone] && `, ${END[i.tone]}`}`}
-                      className={`agenda-cartao absolute z-[5] flex flex-col overflow-hidden pl-2.5 ${wa ? "pr-12" : "pr-2"} text-left leading-tight ${h > 40 ? "pt-1.5" : "justify-center"}`}>
+                      className={`agenda-cartao ${i.tone === "confirmed" ? "" : "agenda-passou"} absolute z-[5] flex flex-col overflow-hidden pl-2.5 ${wa ? "pr-12" : "pr-2"} text-left leading-tight ${h > 40 ? "pt-1.5" : "justify-center"}`}>
                       <span className="flex w-full items-center gap-1">
                         <b className={`min-w-0 flex-1 truncate text-[13px] font-semibold text-slate-900 ${i.tone === "no_show" ? "line-through opacity-70" : ""}`}>{i.title}</b>
                         {isSent(i) && i.tone === "confirmed" && <span title="Lembrete enviado" aria-label="Lembrete enviado" className="agenda-novo agenda-enviado">✓</span>}
