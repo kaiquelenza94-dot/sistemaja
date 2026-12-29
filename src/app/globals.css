@@ -251,3 +251,11 @@ body {
 .plano-faq p { padding-bottom: 1.1rem; font-size: .9rem; line-height: 1.6; color: #cbd5e1; }
 @media (max-width: 480px) { .plano-tabela { font-size: .78rem; } .plano-tabela th, .plano-tabela td { padding-inline: .3rem; } }
 @media (prefers-reduced-motion: reduce) { .nicho-card, .nicho-tela img { transition: none; } .nicho-card:hover, .nicho-card:hover .nicho-tela img { transform: none; } }
+
+/* Agenda em grade: cabeçalho e coluna das horas ficam parados ao rolar */
+.agenda-fixo { background: #fff; }
+.agenda-vaga:hover { background: color-mix(in srgb, var(--brand) 12%, transparent); }
+.agenda-fechado { background: rgb(100 116 139 / .14); }
+.agenda-bloqueio { background: repeating-linear-gradient(45deg, rgb(100 116 139 / .34) 0 6px, rgb(100 116 139 / .16) 6px 12px); }
+.tema-escuro .agenda-fixo { background: #131b30; }
+.tema-escuro .tema-claro .agenda-fixo { background: #fff; }

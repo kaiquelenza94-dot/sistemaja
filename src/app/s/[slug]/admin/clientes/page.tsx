@@ -14,6 +14,8 @@ import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { FoodCustomers } from "@/components/food/FoodCustomers";
+import ClientButton from "@/components/agenda/ClientForm";
+import { isNutri } from "@/lib/nutricao";
 import WhatsAppButton from "@/components/WhatsAppButton";
 
 const SUB: Record<string, string> = { pending: "Aguardando pagamento", active: "Ativo", overdue: "Atrasado", canceled: "Cancelado" };
@@ -59,6 +61,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
 
   return (
     <div className="space-y-4">
+      {!isNutri(s.niche_slug) && <ClientButton systemId={s.id} className="btn w-full sm:w-auto" />}
       <div className="flex flex-wrap gap-2">
         {tabs.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={filtro === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}
       </div>
