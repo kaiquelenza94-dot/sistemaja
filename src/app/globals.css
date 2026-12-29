@@ -261,8 +261,20 @@ body {
 .agenda-vaga:hover { background: color-mix(in srgb, var(--brand) 9%, transparent); }
 .agenda-fechado { background: rgb(100 116 139 / .09); }
 .agenda-bloqueio { background: repeating-linear-gradient(45deg, rgb(100 116 139 / .22) 0 6px, rgb(100 116 139 / .11) 6px 12px); border-left: 3px solid #64748b; }
-.agenda-cartao { border-radius: 10px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 17%, var(--ag-fundo)); transition: background .15s, box-shadow .15s; }
-.agenda-cartao:hover, .agenda-cartao:focus-visible { background: color-mix(in srgb, var(--c) 27%, var(--ag-fundo)); box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--c) 60%, transparent); }
+/* Marcado: cor cheia, para saltar da grade. Claro no tema escuro e escuro no tema claro, qualquer que seja a cor da marca. */
+.agenda-grade { --ag-cheio: #000; --ag-forca: 62%; --ag-letra: #fff; }
+.tema-escuro .agenda-grade { --ag-cheio: #fff; --ag-forca: 70%; --ag-letra: #0a0f1c; }
+.tema-escuro .tema-claro .agenda-grade { --ag-cheio: #000; --ag-forca: 62%; --ag-letra: #fff; }
+.agenda-cartao { border-radius: 10px; background: color-mix(in srgb, var(--c) var(--ag-forca), var(--ag-cheio)); box-shadow: 0 6px 16px -8px rgb(0 0 0 / .55); transition: filter .15s; }
+.agenda-cartao:hover, .agenda-cartao:focus-visible { filter: brightness(1.08); }
+.agenda-cartao :is(b, span):not(.agenda-novo) { color: var(--ag-letra) !important; }
+.agenda-cartao .agenda-novo { box-shadow: 0 0 0 1.5px #fff; }
+/* Atendido e falta já passaram: ficam mais calmos, em verde e vermelho */
+.agenda-cartao.agenda-passou { border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 32%, var(--ag-fundo)); box-shadow: none; }
+.agenda-grade .agenda-passou :is(b, span):not(.agenda-novo) { color: color-mix(in srgb, var(--c) 18%, var(--ag-passou)) !important; }
+.agenda-grade { --ag-passou: #0f172a; }
+.tema-escuro .agenda-grade { --ag-passou: #fff; }
+.tema-escuro .tema-claro .agenda-grade { --ag-passou: #0f172a; }
 .agenda-novo { display: grid; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 99px; font-size: 12px; font-weight: 700; line-height: 1; color: #fff; background: #d97706; }
 .agenda-enviado { background: #16a34a; font-size: 10px; }
 .agenda-proximo { border-color: color-mix(in srgb, var(--brand) 70%, transparent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
