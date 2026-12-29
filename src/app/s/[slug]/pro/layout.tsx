@@ -67,7 +67,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
       ] : [
         { href: p, label: "Minha agenda", icon: "agenda", group: "Meu dia", exact: true },
         ...(pet ? [{ href: `${p}/banho`, label: "Quadro do banho", icon: "drop", group: "Meu dia" }, ...(taxi ? [{ href: `${p}/leva-e-traz`, label: "Leva e traz", icon: "bike", group: "Meu dia" }] : [])] : []),
-        ...(isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Meu dia" }, { href: `${p}/alimentos`, label: "Alimentos", icon: "menubook", group: "Meu dia" }] : []),
+        ...(isNutri(s.niche_slug) ? [{ href: `${p}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Meu dia" }, { href: `${p}/alimentos`, label: "Alimentos", icon: "menubook", group: "Meu dia" }, { href: `${p}/receitas`, label: "Receitas", icon: "flame", group: "Meu dia" }] : []),
         { href: `${p}/ganhos`, label: "Meus ganhos", icon: "caixa", group: "Meu dia" },
       ]}
       userName={pro.name}

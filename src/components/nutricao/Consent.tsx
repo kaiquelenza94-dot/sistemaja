@@ -16,8 +16,8 @@ export default function Consent({ systemId, business, name, back, sp }: { system
         <Hidden v={{ system_id: systemId, back }} />
         <h3 className="font-bold text-slate-900">Antes de começar</h3>
         <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
-          <li>Guardamos o que você anotar: altura, idade, peso, alimentos, água e metas.</li>
-          <li>Só você e a equipe da {business} veem essas informações.</li>
+          <li>Guardamos o que você anotar: altura, idade, peso, medidas, alimentos, água, treino, sono, hábitos e metas.</li>
+          <li>Só você e a equipe da {business} veem essas informações. As fotos de evolução, só você vê.</li>
           <li>Você pode apagar tudo quando quiser, em Meu perfil e metas.</li>
           <li>Os números são uma estimativa e não substituem consulta. Gestantes, menores de 18 anos e quem tem doença ou histórico de transtorno alimentar devem usar com acompanhamento profissional.</li>
         </ul>

@@ -32,7 +32,8 @@ export async function GoalsPage({ slug, sp }: { slug: string; sp: SP }) {
       ) : <GoalForm systemId={c.s.id} me={c.me} kg={kg} birthday={c.birthday} today={today} back={here} />}
       <AboutForm systemId={c.s.id} about={c.me.about ?? {}} back={here} />
       <details className="card text-sm"><summary className="cursor-pointer font-semibold text-slate-900">Meus dados e privacidade</summary>
-        <p className="mt-2 text-slate-500">Você aceitou guardar essas informações em {br(c.me.consent_at!.slice(0, 10))}. Apagar remove diário, água, peso, metas, plano, pratos e os seus alimentos. Não dá para desfazer.</p>
+        <p className="mt-2 text-slate-500">Você aceitou guardar essas informações em {br(c.me.consent_at!.slice(0, 10))}. Apagar remove diário, água, peso, metas, plano, pratos, receitas, semana, medidas, fotos, treino, sono, lembretes e os seus alimentos. Não dá para desfazer.</p>
+        <a href={`${c.base}/meus-dados`} download className="btn-outline mt-3">Baixar uma cópia dos meus dados</a>
         <form action={eraseDiary} className="mt-3"><Hidden v={{ system_id: c.s.id, back: here }} /><ConfirmButton message="Apagar todo o seu diário? Não dá para desfazer.">Apagar tudo</ConfirmButton></form>
       </details>
     </div>

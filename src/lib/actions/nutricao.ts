@@ -24,7 +24,10 @@ export async function startDiary(f: FormData) {
   done(f, error);
 }
 export async function eraseDiary(f: FormData) {
-  const { supabase } = await db();
+  const { supabase, user } = await db();
+  // As fotos saem do armazenamento primeiro: depois de apagar o cadastro, não haveria como saber quais são.
+  const { data: pics } = await supabase.from("nutri_photos").select("path").eq("system_id", str(f, "system_id")).eq("client_id", user.id);
+  if (pics?.length) { const r = await supabase.storage.from("fotos-nutri").remove(pics.map((p) => p.path as string)); if (r.error) done(f, { message: "Não foi possível apagar as fotos. Tente de novo." }); }
   const { error } = await supabase.rpc("nutri_erase", { p_system: str(f, "system_id") });
   done(f, error, "Tudo apagado. Para voltar a usar, é só aceitar o termo de novo.");
 }

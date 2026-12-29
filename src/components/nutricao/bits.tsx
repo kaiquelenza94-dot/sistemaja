@@ -128,12 +128,12 @@ export function DayBars({ days, goal, unit, color, label }: { days: { day: strin
   return (
     <figure>
       <svg viewBox={`0 0 ${w} ${h + 24}`} className="w-full" role="img" aria-label={`${label} por dia${goal ? `, meta de ${n0(goal)} ${unit}` : ""}`}>
-        {days.map((d, i) => d.v !== null && <rect key={d.day} x={i * step + (step - bw) / 2} y={y(d.v)} width={bw} height={Math.max(2, h - y(d.v))} rx={Math.min(6, bw / 3)} fill={color}><title>{`${br(d.day)}: ${n0(d.v)} ${unit}`}</title></rect>)}
+        {days.map((d, i) => d.v !== null && <rect key={d.day} x={i * step + (step - bw) / 2} y={y(d.v)} width={bw} height={Math.max(2, h - y(d.v))} rx={Math.min(6, bw / 3)} fill={color}><title>{`${br(d.day)}: ${n1(d.v)} ${unit}`}</title></rect>)}
         <line x1="0" x2={w} y1={h} y2={h} stroke="currentColor" className="text-slate-400" opacity="0.35" />
         {goal && <><line x1="0" x2={w} y1={y(goal)} y2={y(goal)} stroke="currentColor" className="text-slate-900" strokeDasharray="6 5" strokeWidth="1.500" opacity="0.7" /></>}
         {marks.map((i) => <text key={i} x={Math.min(w - 20, Math.max(20, i * step + step / 2))} y={h + 19} textAnchor="middle" fontSize="14" fill="currentColor" className="text-slate-500">{br(days[i].day)}</text>)}
       </svg>
-      {goal && <figcaption className="mt-1 text-xs text-slate-500">Linha tracejada: meta de {n0(goal)} {unit} por dia.</figcaption>}
+      {goal && <figcaption className="mt-1 text-xs text-slate-500">Linha tracejada: meta de {n1(goal)} {unit} por dia.</figcaption>}
     </figure>
   );
 }
@@ -147,14 +147,14 @@ export function MacroCharts({ totals, days, goals }: { totals: { day: string; kc
   );
 }
 
-export function WeightChart({ points, target }: { points: { day: string; kg: number }[]; target?: number | null }) {
-  if (points.length < 2) return <p className="py-6 text-center text-sm text-slate-500">Anote o peso em pelo menos dois dias para ver o gráfico.</p>;
+export function WeightChart({ points, target, unit = "kg", what = "Peso" }: { points: { day: string; kg: number }[]; target?: number | null; unit?: string; what?: string }) {
+  if (points.length < 2) return <p className="py-6 text-center text-sm text-slate-500">Anote {unit === "kg" && what === "Peso" ? "o peso" : "esta medida"} em pelo menos dois dias para ver o gráfico.</p>;
   const w = 640, h = 170, t = (d: string) => new Date(`${d}T12:00:00Z`).getTime(), t0 = t(points[0].day), t1 = t(points[points.length - 1].day);
   const vals = points.map((p) => Number(p.kg)), near = target && Math.abs(target - vals[vals.length - 1]) <= 15 ? [target] : [], lo = Math.min(...vals, ...near) - 0.8, hi = Math.max(...vals, ...near) + 0.8, ty = near.length ? h - ((target! - lo) / (hi - lo)) * h : null;
   const xy = points.map((p) => [14 + ((t(p.day) - t0) / (t1 - t0)) * (w - 28), h - ((Number(p.kg) - lo) / (hi - lo)) * h] as const), last = xy[xy.length - 1];
-  const br = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`, kg = (v: number) => `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} kg`;
+  const br = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`, kg = (v: number) => `${v.toLocaleString("pt-BR", { minimumFractionDigits: 1 })} ${unit}`;
   return (
-    <svg viewBox={`0 0 ${w} ${h + 26}`} className="w-full" role="img" aria-label={`Peso de ${kg(vals[0])} em ${br(points[0].day)} para ${kg(vals[vals.length - 1])} em ${br(points[points.length - 1].day)}`}>
+    <svg viewBox={`0 0 ${w} ${h + 26}`} className="w-full" role="img" aria-label={`${what} de ${kg(vals[0])} em ${br(points[0].day)} para ${kg(vals[vals.length - 1])} em ${br(points[points.length - 1].day)}`}>
       {ty !== null && <><line x1="0" x2={w} y1={ty} y2={ty} stroke="currentColor" className="text-slate-900" strokeDasharray="6 5" strokeWidth="1.500" opacity="0.7" /><text x={w / 2} y={ty > h / 2 ? ty - 7 : ty + 17} textAnchor="middle" fontSize="14" fill="currentColor" className="text-slate-500">Desejado: {kg(target!)}</text></>}
       <polyline points={xy.map((p) => p.join(",")).join(" ")} fill="none" stroke="var(--brand-d, var(--brand))" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       {xy.map(([x, y], i) => <circle key={points[i].day} cx={x} cy={y} r="4.500" fill="var(--brand-d, var(--brand))"><title>{`${br(points[i].day)}: ${kg(vals[i])}`}</title></circle>)}
@@ -221,6 +221,7 @@ export function WaterCard({ water, goal, kg, hid }: { water: number; goal: numbe
         <div><h3 className="font-bold text-slate-900">Água</h3><p className="text-sm text-slate-500"><b className="text-slate-900">{n0(water)} ml</b> de {n0(goal)} ml{cups > 0 ? ` · faltam ${cups} ${cups === 1 ? "copo" : "copos"}` : " · meta alcançada"}</p></div>
         <form action={drink} className="flex gap-2"><Hidden v={hid} />{water > 0 && <button name="ml" value="-250" aria-label="Tirar 250 ml" className="btn-outline px-3">−</button>}<button name="ml" value="250" className="btn-outline px-3">+ 1 copo (250 ml)</button><button name="ml" value="500" className="btn-outline px-3">+ 500 ml</button></form>
       </div>
+      <form action={drink} className="mt-3 flex items-center gap-2 text-sm text-slate-500"><Hidden v={hid} />Outra quantidade<input name="ml" required inputMode="numeric" pattern="[0-9]{1,4}" title="De 1 a 2000 ml" placeholder="ml" aria-label="Outra quantidade de água em ml" className="input w-20 py-1.5 text-center" /><button className="btn-outline px-3 py-1.5">Somar</button></form>
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-sky-400" style={{ width: `${Math.min(100, (water / goal) * 100)}%` }} /></div>
       {kg && <p className="mt-2 text-xs text-slate-500">Referência: 35 ml por quilo de peso, cerca de {n0(Math.min(4000, Math.round((kg * 35) / 250) * 250))} ml para você. Quem tem doença do coração ou dos rins segue a orientação do médico.</p>}
     </section>

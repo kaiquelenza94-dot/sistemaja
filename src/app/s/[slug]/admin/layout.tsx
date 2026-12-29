@@ -122,6 +122,8 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
     ...(nutri ? [
       { href: `${a}/nutricao`, label: "Acompanhamento", icon: "heart", group: "Operação" },
       { href: `${a}/alimentos`, label: "Alimentos", icon: "menubook", group: "Operação" },
+      { href: `${a}/receitas`, label: "Receitas", icon: "flame", group: "Operação" },
+      { href: `${a}/planos-app`, label: "Planos do app", icon: "layers", group: "Operação" },
     ] : [{ href: `${a}/lembretes`, label: "Lembretes", icon: "chat", group: "Operação" }]),
     { href: `${a}/fila`, label: "Fila de espera", icon: "list", group: "Operação" },
     { href: `${a}/clientes`, label: "Clientes", icon: "clientes", group: "Operação" },
