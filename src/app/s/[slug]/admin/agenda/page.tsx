@@ -10,6 +10,7 @@ import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl, time, todayBR, TZ } from "@/lib/format";
 import AgendaGrid, { type Block, type Column, type Item } from "@/components/agenda/Grid";
+import GuestNotice from "@/components/agenda/GuestNotice";
 import AddClient from "@/components/agenda/AddClient";
 import ShareButton from "@/components/ShareButton";
 import CopyButton from "@/components/CopyButton";
@@ -210,6 +211,8 @@ export default async function AdminAgenda({ params, searchParams }: PageProps<"/
           <span className="brand-text font-semibold">Ver fila →</span>
         </Link>
       )}
+
+      {canSave && <GuestNotice systemId={s.id} />}
 
       {erro && <p className="card border-red-200 text-sm text-red-600">{erro}</p>}
 

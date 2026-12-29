@@ -1,3 +1,4 @@
+import { waDigits } from "@/lib/whatsapp";
 import { isNutri } from "@/lib/nutricao";
 import Link from "next/link";
 import Logo from "@/components/Logo";
@@ -75,14 +76,15 @@ export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base
   );
 }
 
-export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio, pet }: {
+export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio, pet, products }: {
   s: Sys; base: string; services: Service[]; plans: Plan[]; pros: { id: string; name: string }[]; hours: Hour[]; reviews: Review[]; stats: Stats; now: Date;
   /** Nicho estúdio: grade de aulas e pedido de aula experimental no lugar do agendamento. */
   studio?: { schedule: React.ReactNode; trial: React.ReactNode };
   /** Nicho pet shop: serviços com "a partir de", porque o preço segue o porte. */
   pet?: React.ReactNode;
+  products?: React.ReactNode;
 }) {
-  const wa = s.whatsapp?.replace(/\D/g, "");
+  const wa = waDigits(s.whatsapp);
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
   const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
   const cta = studio ? { href: `${base}/experimental`, label: "Aula experimental" } : { href: `${base}/agendar`, label: "Agendar horário" };
@@ -114,7 +116,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href={cta.href} className="btn px-6 py-3 text-base">{cta.label}</Link>
               {plans.length > 0 ? <a href="#planos" className="btn-outline px-6 py-3 text-base">{studio ? "Ver planos" : "Conhecer o clube"}</a>
-                : wa && <a href={`https://wa.me/55${wa}`} target="_blank" className="btn-outline px-6 py-3 text-base">WhatsApp</a>}
+                : wa && <a href={`https://wa.me/${wa}`} target="_blank" className="btn-outline px-6 py-3 text-base">WhatsApp</a>}
             </div>
             <p className="mt-6 text-sm text-slate-400">Já é {studio ? "aluno" : "cliente"}? <Link href={`${base}/entrar`} className="font-semibold brand-text hover:underline">Entre na sua conta</Link></p>
           </div>
@@ -140,6 +142,8 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
       {studio ? (
         <section id="aulas" className="space-y-5"><SectionTitle kicker="Aulas" title="A semana no estúdio" sub="Horários, professores e vagas em tempo real." />{studio.schedule}</section>
       ) : pet ?? <ServicesSection services={services} base={base} />}
+
+      {products}
 
       <section className="grid gap-4 md:grid-cols-3">
         {(studio ? [["01", "Experimente", "Peça uma aula experimental e conheça a equipe."], ["02", "Receba o seu treino", "Avaliação física e ficha montada para o seu objetivo."], ["03", "Acompanhe a evolução", "Treino, medidas, aulas e presença no seu celular."]] : pet ? [["01", "Cadastre o seu pet", "Porte e pelo definem o preço certo, sem surpresa na hora."], ["02", "Escolha o horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "Acompanhe do celular", "Veja cada etapa do banho e saiba na hora que ficou pronto."]] : [["01", "Escolha o serviço", "Veja preços e duração antes de marcar."], ["02", "Pegue o melhor horário", "Agenda em tempo real, sem ligar nem esperar resposta."], ["03", "É só chegar", "Remarque ou cancele pelo celular quando precisar."]]).map(([n, t, d]) => (
@@ -201,7 +205,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
           <p className="flex-1 text-slate-600">{s.address || "Fale com a gente para saber como chegar."}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {s.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.address)}`} target="_blank" className="btn-outline">Abrir no mapa</a>}
-            {wa && <a href={`https://wa.me/55${wa}`} target="_blank" className="btn-outline">Chamar no WhatsApp</a>}
+            {wa && <a href={`https://wa.me/${wa}`} target="_blank" className="btn-outline">Chamar no WhatsApp</a>}
           </div>
         </div>
       </section>

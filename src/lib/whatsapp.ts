@@ -1,6 +1,6 @@
 /** Telefone só com números e com o 55 do Brasil. Nulo quando não dá para ligar. */
 export function waDigits(phone: string | null | undefined) {
-  const digits = (phone ?? "").replace(/\D/g, "");
+  const digits = (phone ?? "").replace(/\D/g, "").replace(/^0+/, "");
   if (digits.length < 10) return null;
   return digits.length <= 11 ? `55${digits}` : digits;
 }
