@@ -28,6 +28,7 @@ const ICONS: Record<string, string> = {
   user: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
   login: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3",
   menu: "M4 6h16M4 12h16M4 18h16",
+  drop: "M12 3s6.500 6.500 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 9.500 12 3 12 3z",
   voltar: "M15 18l-6-6 6-6",
   chart: "M3 3v18h18M7 15l4-4 3 3 5-6",
   caixa: "M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6",
@@ -68,8 +69,8 @@ export default function AdminShell({
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
   userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean;
-  /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim. */
-  bottomNav?: { href: string; label: string; icon: string }[];
+  /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim, menos quando já são 5. "center" vira o botão redondo do meio. */
+  bottomNav?: { href: string; label: string; icon: string; center?: boolean }[];
   /** Título das páginas que não estão no menu: começo do endereço e nome. */
   titles?: Record<string, string>;
   children: React.ReactNode;
@@ -181,18 +182,23 @@ export default function AdminShell({
         </main>
         {bottomNav && (
           <nav aria-label="Atalhos" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
-            <div className="pointer-events-auto grid w-full max-w-md grid-cols-3 gap-1 rounded-3xl border border-slate-200 bg-white p-1.5 shadow-2xl">
+            <div className={`pointer-events-auto grid w-full max-w-md ${bottomNav.length === 5 ? "grid-cols-5" : "grid-cols-3"} gap-1 rounded-3xl border border-slate-200 bg-white p-1.5 shadow-2xl`}>
               {bottomNav.map((b) => {
                 const on = path.startsWith(b.href);
+                if (b.center) return (
+                  <Link key={b.href} href={b.href} aria-current={on ? "page" : undefined} className="flex flex-col items-center gap-0.5 pb-2 text-xs font-semibold text-slate-900">
+                    <span className="brand-grad -mt-6 flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg ring-4 ring-white"><Icon name={b.icon} className="h-7 w-7" /></span>{b.label}
+                  </Link>
+                );
                 return (
                   <Link key={b.href} href={b.href} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold transition ${on ? "brand-grad text-white shadow-md" : "text-slate-600 hover:bg-slate-100"}`}>
                     <Icon name={b.icon} className="h-5 w-5" />{b.label}
                   </Link>
                 );
               })}
-              <button type="button" onClick={() => setOpen(true)} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 ${open ? "bg-slate-100" : ""}`}>
+              {bottomNav.length < 5 && <button type="button" onClick={() => setOpen(true)} className={`flex flex-col items-center gap-0.5 rounded-2xl py-2 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 ${open ? "bg-slate-100" : ""}`}>
                 <Icon name="menu" className="h-5 w-5" />Menu
-              </button>
+              </button>}
             </div>
           </nav>
         )}

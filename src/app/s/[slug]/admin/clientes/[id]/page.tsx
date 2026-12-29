@@ -1,4 +1,5 @@
 import LawClientPage from "@/components/advocacia/ClientPage";
+import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import Link from "next/link";
@@ -77,6 +78,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   return (
     <div className="space-y-6">
       <Link href={`${base}/admin/clientes`} className="text-sm text-slate-500 hover:underline">← Clientes</Link>
+      {isNutri(s.niche_slug) && <Link href={`${base}/admin/nutricao/${id}`} className="btn-outline ml-3">Abrir diário alimentar</Link>}
       <div className="card flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">{p?.full_name || "Cliente"}</h2>

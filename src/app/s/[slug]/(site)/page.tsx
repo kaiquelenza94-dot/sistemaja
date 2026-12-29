@@ -2,6 +2,9 @@ import LawHome from "@/components/advocacia/Home";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyHome from "@/components/imobiliaria/Home";
+import { isNutri } from "@/lib/nutricao";
+import { redirect } from "next/navigation";
+import NutriPitch from "@/components/nutricao/Pitch";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import ClinicHome from "@/components/clinica/Home";
@@ -35,6 +38,8 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   if (isLaw(s.niche_slug)) return <LawHome s={s} base={base} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyHome s={s} base={base} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicHome slug={slug} sp={await searchParams} />;
+  const nutri = isNutri(s.niche_slug);
+  if (nutri && user) redirect(`${base}/painel`);
   const [{ data: services }, { data: plans }] = await Promise.all([
     supabase.from("services").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
     supabase.from("client_plans").select("*").eq("system_id", s.id).eq("active", true).order("sort"),
@@ -58,6 +63,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
     return (
       <div className="space-y-6">
       <PromoStrip systemId={s.id} base={base} to={studio ? "/experimental" : undefined} />
+      {nutri && <NutriPitch base={base} />}
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
         reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()}
         studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} /> } : undefined} />

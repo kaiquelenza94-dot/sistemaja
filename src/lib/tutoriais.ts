@@ -1,4 +1,5 @@
 /** Tutoriais em vídeo (gravados do sistema real) com o passo a passo escrito. Vídeos em /public/tutoriais. */
+import { isNutri } from "@/lib/nutricao";
 import { nicheKey } from "@/lib/estetica";
 import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
@@ -367,6 +368,53 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Divulgar e copie os links.", "Baixe o QR code.", "Use os textos prontos, que seguem a OAB.", "Confira as regras da sua seccional."] },
   { id: "adv-avisos", title: "Publicar avisos", desc: "Recado para todos os clientes.", min: 1, niches: ["advocacia"],
     steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Publique.", "O aviso aparece na área do cliente."] },
+  // ---- nutrição e alimentação (os demais vídeos usam os textos gerais, gravados no próprio sistema)
+  { id: "nutricao-comecar", title: "Convidar o cliente para o diário", desc: "Mande o link e veja como ele cria a conta.", min: 1, niches: ["nutricao"],
+    steps: ["Em Acompanhamento, copie o link ou envie no WhatsApp.", "O cliente abre o site e toca em Começar o meu diário.", "Ele cria a conta e aceita guardar as anotações.", "O nome dele aparece no seu acompanhamento."] },
+  { id: "nutricao-meta", title: "Como o cliente calcula a meta", desc: "Com peso, altura e idade: IMC, água e quanto comer por dia.", min: 1, niches: ["nutricao"],
+    steps: ["No menu de baixo do cliente, entre em Perfil.", "Responda objetivo, sexo, nascimento, altura, peso e atividade.", "Veja o IMC, as calorias para manter, emagrecer e ganhar, e toque em Usar esta sugestão.", "Ajuste os números se quiser e salve."] },
+  { id: "nutricao-painel", title: "Conhecer o painel do cliente", desc: "Calorias, proteína, carboidrato, gordura, vitaminas, água e peso em uma tela.", min: 1, niches: ["nutricao"],
+    steps: ["O painel abre quando o cliente entra.", "Em cima, veja quanto falta de calorias, proteína, carboidrato e gordura, e de onde vêm as calorias.", "Toque em + 1 copo para anotar a água.", "O IMC mostra se o peso está abaixo, dentro ou acima da faixa indicada."] },
+  { id: "nutricao-sugestoes", title: "Sugestões de refeição", desc: "Ideias calculadas para ganhar massa, manter ou perder gordura.", min: 1, niches: ["nutricao"],
+    steps: ["No menu do cliente, entre em Sugestões.", "Toque em Trocar para ver outra opção da refeição.", "Toque no que a pessoa não come para tirar das opções.", "Toque em Comi para anotar, ou em Guardar prato para usar de novo."] },
+  { id: "nutricao-prato", title: "Montar o próprio prato", desc: "Uma receita ou a refeição que o nutricionista passou.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Meus pratos.", "Dê um nome e escolha em qual refeição ele aparece no diário.", "Adicione os alimentos, confira a soma e salve.", "No diário, toque em Comi este prato."] },
+  { id: "nutricao-vitaminas", title: "Entender as vitaminas", desc: "Quanto o dia já tem de cada vitamina e mineral.", min: 1, niches: ["nutricao"],
+    steps: ["No painel, desça até Vitaminas e minerais.", "Compare com 100%, a referência por dia para o sexo e a idade.", "Quando nenhum alimento tem o dado, aparece como indisponível.", "Em Evolução, olhe a média de 7, 30 ou 90 dias."] },
+  { id: "nutricao-objetivo", title: "Peso desejado e prazo", desc: "Aonde o cliente quer chegar e quando deve conseguir.", min: 1, niches: ["nutricao"],
+    steps: ["Em Perfil, escolha o objetivo e digite o peso desejado.", "Veja a previsão de chegada.", "Se quiser, coloque um prazo. O sistema avisa quando o ritmo não é seguro.", "Use a sugestão e salve."] },
+  { id: "nutricao-perfil", title: "Rotina, alergias e o que não come", desc: "As sugestões respeitam e a equipe lê na ficha.", min: 1, niches: ["nutricao"],
+    steps: ["Em Perfil, desça até Rotina e alimentação.", "Preencha exercício, sono e refeições por dia.", "Marque o que não come, escreva as alergias e salve.", "Na ficha do cliente, a equipe vê tudo em Metas."] },
+  { id: "nutricao-adicionar", title: "Usar o botão Adicionar", desc: "Refeição, água e peso do dia na mesma tela.", min: 1, niches: ["nutricao"],
+    steps: ["Toque no botão redondo do meio, no menu de baixo.", "Escolha a refeição. A deste horário vem primeiro.", "Busque o alimento e a quantidade.", "Na mesma tela, anote a água e o peso."] },
+  { id: "nutricao-outra", title: "Pré-treino, pós-treino e outras refeições", desc: "Refeições a mais, com o nome que quiser.", min: 1, niches: ["nutricao"],
+    steps: ["No diário, abra Outra refeição.", "Escolha Pré-treino ou Pós-treino, ou digite um nome.", "Toque em Adicionar e anote os alimentos.", "A refeição fica no diário daquele dia."] },
+  { id: "nutricao-diario", title: "Como o cliente anota o que comeu", desc: "Busca o alimento, escolhe a quantidade e vê a proteína na hora.", min: 1, niches: ["nutricao"],
+    steps: ["No diário, toque em Adicionar na refeição.", "Digite o nome do alimento e toque nele.", "Escolha a medida, como colher ou filé, ou digite as gramas.", "Toque em Adicionar. O total do dia muda na hora."] },
+  { id: "nutricao-corrigir", title: "Corrigir, apagar e repetir", desc: "Trocar a quantidade, apagar um item e repetir o dia anterior.", min: 1, niches: ["nutricao"],
+    steps: ["Toque no alimento anotado.", "Troque as gramas e salve, ou toque em Apagar.", "Use a seta para ver outros dias.", "Repetir tudo do dia anterior copia as refeições."] },
+  { id: "nutricao-salva", title: "Salvar uma refeição pronta", desc: "A refeição de sempre entra com um toque.", min: 1, niches: ["nutricao"],
+    steps: ["Embaixo da refeição, toque em Salvar refeição para usar de novo.", "Dê um nome para ela.", "Em outro dia, toque em Adicionar e abra Meus pratos.", "Toque em Usar."] },
+  { id: "nutricao-rotulo", title: "Cadastrar um alimento pelo rótulo", desc: "Para marcas e receitas que não estão na tabela.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Meus alimentos.", "Digite o nome e a porção que está no rótulo.", "Copie proteína, calorias, carboidrato e gordura e salve.", "O alimento aparece na busca do diário."] },
+  { id: "nutricao-agua", title: "Anotar água e peso", desc: "Copos de água no dia e a curva do peso.", min: 1, niches: ["nutricao"],
+    steps: ["No fim do diário, toque em + 1 copo.", "Em Evolução, digite o peso do dia e salve.", "O gráfico mostra a mudança com o tempo."] },
+  { id: "nutricao-historico", title: "Ver a evolução", desc: "Médias e gráficos de 7, 30 ou 90 dias.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Evolução.", "Escolha 7, 30 ou 90 dias.", "Veja a média de proteína e calorias e os dias em que a meta foi atingida.", "A linha tracejada é a meta."] },
+  { id: "nutricao-seguir", title: "Como o cliente segue o plano", desc: "O plano da equipe aparece no diário, pronto para anotar.", min: 1, niches: ["nutricao"],
+    steps: ["Em Plano alimentar, o cliente vê cada refeição.", "No diário, a refeição mostra o que está no plano.", "Ele toca em Comi em cada alimento, ou em Comi o do plano para anotar tudo.", "Se trocou algum alimento, é só corrigir."] },
+  { id: "nutricao-acompanhar", title: "Acompanhar os clientes", desc: "Quem anotou, quem parou e quem está comendo pouca proteína.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Acompanhamento.", "Veja quem anotou hoje e quem está há 3 dias sem anotar.", "Use os botões para filtrar a lista.", "Chame no WhatsApp com a mensagem pronta."] },
+  { id: "nutricao-ficha", title: "Ver o diário e deixar um recado", desc: "O que o cliente comeu em cada dia, com um recado seu.", min: 1, niches: ["nutricao"],
+    steps: ["Em Acompanhamento, toque no nome do cliente.", "Veja as refeições do dia e use a seta para os outros dias.", "Escreva o recado e clique em Publicar recado.", "Ele aparece no topo do diário do cliente."] },
+  { id: "nutricao-plano", title: "Montar o plano alimentar", desc: "Refeições com quantidade e a soma comparada com a meta.", min: 1, niches: ["nutricao"],
+    steps: ["Na ficha do cliente, abra Plano alimentar.", "Em cada refeição, clique em Adicionar e escolha o alimento.", "Coloque a quantidade e, se quiser, uma observação.", "Confira a soma do plano com a meta do dia."] },
+  { id: "nutricao-metas", title: "Definir a meta do cliente", desc: "A equipe define e o cliente acompanha.", min: 1, niches: ["nutricao"],
+    steps: ["Na ficha do cliente, abra Metas.", "Digite proteína, calorias, carboidrato, gordura e água.", "Clique em Salvar metas.", "Para devolver o controle, clique em Deixar o cliente mudar."] },
+  { id: "nutricao-alimentos", title: "Cadastrar alimentos da equipe", desc: "Suplementos e receitas que valem para todos os clientes.", min: 1, niches: ["nutricao"],
+    steps: ["Entre em Alimentos.", "Digite o nome, a porção e os valores do rótulo.", "Clique em Salvar alimento.", "Ele aparece na busca de todos os seus clientes."] },
+  { id: "nutricao-privacidade", title: "Privacidade do cliente", desc: "Quem vê o diário e como apagar tudo.", min: 1, niches: ["nutricao"],
+    steps: ["Só o cliente e a sua equipe veem o diário.", "O cliente aceita antes de começar.", "Em Perfil, ele abre Meus dados e privacidade.", "Ali ele pode apagar tudo quando quiser."] },
 ];
 
 export const TUTORIAIS_ASSINANTE: Tutorial[] = [
@@ -407,6 +455,8 @@ const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", 
 const ORDEM_IMOBILIARIA = ["imo-config", "imo-equipe", "imo-acesso", "imo-proprietario", "imo-imovel", "imo-disponiveis", "imo-comprador", "imo-locatario", "imo-leads", "imo-distribuicao", "imo-crm", "imo-funil", "imo-visita", "imo-proposta", "imo-contrato", "imo-locacao", "imo-repasse", "imo-comissao", "imo-documentos", "imo-site", "imo-portais", "imo-automacao", "imo-atendente", "imo-cliente", "imo-desempenho", "imo-relatorio", "imo-caixa", "imo-divulgar", "imo-avisos"];
 /** Escritório de advocacia: só vídeos gravados no próprio escritório. */
 const ORDEM_ADVOCACIA = ["adv-config", "adv-equipe", "adv-acesso", "adv-cliente", "adv-crm", "adv-processo", "adv-gestao", "adv-sigilo", "adv-prazo", "adv-publicacao", "adv-acompanhamento", "adv-audiencia", "adv-tarefa", "adv-distribuicao", "adv-documento", "adv-modelo", "adv-peca", "adv-ia", "adv-contrato", "adv-honorario", "adv-acordo", "adv-cobranca", "adv-automacao", "adv-financeiro", "adv-caixa", "adv-produtividade", "adv-relatorio", "adv-site", "adv-area", "adv-divulgar", "adv-avisos"];
+/** Nutrição usa os vídeos gerais regravados no próprio sistema e mais os do diário. */
+const ORDEM_NUTRICAO = ["configuracoes", "servico", "profissional", "horarios", "comecar", "acompanhar", "ficha", "plano", "metas", "alimentos", "painel", "meta", "objetivo", "perfil", "adicionar", "sugestoes", "diario", "outra", "prato", "vitaminas", "corrigir", "salva", "rotulo", "agua", "historico", "seguir", "privacidade", "app-profissional", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "comissao", "despesas", "produto", "pacotes", "planos", "fidelidade", "retornos", "campanha", "avisos", "divulgar", "relatorios", "notas-fiscais"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
 const ordenar = (l: Tutorial[], o: string[]) => [...l].sort((a, b) => o.indexOf(a.id) - o.indexOf(b.id));
 
@@ -415,6 +465,14 @@ const TEXTOS: Record<string, Record<string, Partial<Tutorial>>> = {
   barbearia: { pacotes: { desc: "Ex.: 4 cortes pagos antes, com desconto." } },
   salao: { pacotes: { desc: "Ex.: 4 escovas ou 4 mãos pagas antes, com desconto." }, sessoes: { desc: "Ex.: 10 sessões de cronograma capilar ou drenagem, com baixa a cada visita." }, procedimentos: { desc: "Fórmula, técnica, cor e produtos usados em cada atendimento." } },
   petshop: { pacotes: { desc: "Ex.: 4 banhos pagos antes, com desconto." }, cliente: { title: "Cadastrar tutor e chamar no WhatsApp" } },
+  nutricao: {
+    configuracoes: { desc: "Nome, frase, WhatsApp, endereço, cor e logo." },
+    pacotes: { desc: "Ex.: 4 consultas pagas antes, com desconto." },
+    planos: { title: "Vender a mensalidade", desc: "O cliente paga todo mês pelo diário e pelo acompanhamento." },
+    agendamento: { title: "Marcar uma consulta" }, "agendamento-online": { title: "Como o cliente marca pelo site", steps: ["O cliente entra no diário dele.", "No menu, toca em Marcar consulta.", "Escolhe o serviço, o profissional, o dia e o horário livre.", "Confirma e a consulta aparece na sua agenda."] },
+    avisos: { steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Clique em Publicar aviso.", "O aviso aparece na aba Avisos do cliente."] },
+    "app-profissional": { desc: "O nutricionista vê a agenda e o acompanhamento dos clientes no celular.", steps: ["Em Equipe e horários, vá até App do profissional.", "Escolha a conta do profissional e clique em Salvar acesso.", "Ele abre o endereço do app no celular e entra com a conta dele.", "Lá ele vê a agenda, o diário dos clientes e a comissão."] },
+  },
 };
 
 /** Cada nicho só mostra vídeos gravados no próprio sistema: os da barbearia usam o id puro e os outros levam o nicho na frente (ex.: salao-servico). */
@@ -426,6 +484,10 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   if (isLaw(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ADVOCACIA.includes(t.id)), ORDEM_ADVOCACIA);
   if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);
   if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);
+  if (isNutri(niche)) return ORDEM_NUTRICAO.flatMap((k) => {
+    const t = TUTORIAIS_SISTEMA.find((x) => x.id === `nutricao-${k}`) ?? TUTORIAIS_SISTEMA.find((x) => x.id === k);
+    return t ? [{ ...t, ...TEXTOS.nutricao[k], id: `nutricao-${k}` }] : [];
+  });
   return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_SISTEMA.includes(t.id) && (!t.niches || t.niches.includes(niche))), ORDEM_SISTEMA)
     .map((t) => ({ ...t, ...TEXTOS[niche]?.[t.id], id: niche === "barbearia" ? t.id : `${niche}-${t.id}` }));
 };

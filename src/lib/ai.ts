@@ -18,6 +18,7 @@ const FALLBACK: Record<string, string[]> = {
   petshop: ["Patas Felizes", "Banho de Carinho", "Pet Cheiroso", "Au Au Spa", "Mundo Pet"],
   restaurante: ["Forno do Bairro", "Sabor da Praça", "Brasa & Massa", "Cantina Boa Mesa", "Ponto do Lanche"],
   clinica: ["Clínica Vida Plena", "Espaço Saúde", "Clínica Bem Cuidar", "Consultório Essencial", "Instituto Viver Bem"],
+  nutricao: ["Prato Leve", "Nutre Bem", "Raiz Nutrição", "Mais Fibra", "Equilíbrio Nutri"],
   advocacia: ["Andrade & Lima Advocacia", "Prisma Advocacia", "Nobre Advogados", "Vértice Jurídico", "Alves & Costa Advocacia"],
   imobiliaria: ["Porto Lar Imóveis", "Chave Certa", "Morada Nova Imóveis", "Casa & Cia Imóveis", "Novo Endereço"],
   musculacao: ["Carga Máxima", "Ferro Diário", "Treino Forte", "Série Final", "Mais Um Quilo"],

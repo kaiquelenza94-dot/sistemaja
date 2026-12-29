@@ -1,3 +1,4 @@
+import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isClinic } from "@/lib/clinica";
@@ -20,9 +21,10 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
     supabase.from("client_plans").select("id", { count: "exact", head: true }).eq("system_id", s.id).eq("active", true),
   ]);
   const wa = waLink(s.whatsapp, `Olá! Vim pelo link da ${s.name}.`);
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), cta = law ? `${base}/contato` : realty ? `${base}/imoveis` : food ? base || "/" : isGym(s.niche_slug) ? `${base}/cadastro` : studio ? `${base}/experimental` : `${base}/agendar`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug), cta = law ? `${base}/contato` : realty ? `${base}/imoveis` : food ? base || "/" : isGym(s.niche_slug) ? `${base}/cadastro` : studio ? `${base}/experimental` : `${base}/agendar`;
   const links: [string, string, boolean][] = [
-    [cta, law ? "⚖️ Falar com o escritório" : realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : isGym(s.niche_slug) ? "🏋️ Montar meu treino" : studio ? "💪 Aula experimental" : clinic ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    ...(nutri ? [[`${base}/diario`, "🥗 Meu diário alimentar", false] as [string, string, boolean]] : []),
+    [cta, law ? "⚖️ Falar com o escritório" : realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : isGym(s.niche_slug) ? "🏋️ Montar meu treino" : studio ? "💪 Aula experimental" : clinic || nutri ? "📅 Marcar consulta" : "📅 Agendar horário", false],
     ...(realty ? [[`${base}/anunciar`, "🔑 Anunciar meu imóvel", false] as [string, string, boolean]] : []),
     ...(studio && !isGym(s.niche_slug) ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),
     ...(plans ? [[`${base}/#planos`, studio ? "⭐ Planos" : "⭐ Planos e pacotes", false] as [string, string, boolean]] : []),

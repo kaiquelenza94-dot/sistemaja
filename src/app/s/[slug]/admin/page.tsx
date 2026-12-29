@@ -4,6 +4,8 @@ import { ALL as LAW_ALL, lawAccess } from "@/lib/advocacia-dados";
 import { isRealty } from "@/lib/imobiliaria";
 import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
 import RealtyDashboard from "@/components/imobiliaria/Dashboard";
+import { isNutri } from "@/lib/nutricao";
+import { TeamStrip } from "@/components/nutricao/Team";
 import Link from "next/link";
 import { isClinic } from "@/lib/clinica";
 import { clinicAccess } from "@/lib/clinica-dados";
@@ -97,6 +99,7 @@ export default async function Dashboard({ params, searchParams }: PageProps<"/s/
 
   return (
     <div className="space-y-6">
+      {isNutri(s.niche_slug) && <TeamStrip supabase={supabase} systemId={s.id} business={s.name} slug={s.slug} root={`${base}/admin`} />}
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7 shadow-sm">
           <div className="relative z-10 max-w-md">
