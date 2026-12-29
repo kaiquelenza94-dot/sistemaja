@@ -466,7 +466,7 @@ export const TUTORIAIS_ASSINANTE: Tutorial[] = [
   { id: "divulgar-assinante", title: "Divulgar e vender mais", desc: "Como usar o site, a página de venda e o Instagram juntos.", min: 1,
     steps: ["Coloque o link do seu site de vendas na bio do Instagram.", "Poste o vídeo do sistema e chame para o teste grátis.", "Mande a página de venda direto para quem pedir mais detalhes.", "Mostre o site do cliente (o da barbearia, por exemplo) como exemplo do que ele recebe."] },
   { id: "painel-inicio", title: "Conhecer o seu painel", desc: "Tudo o que aparece no Dashboard do SistemaJá.", min: 1,
-    steps: ["O Dashboard mostra sistemas criados, clientes e receita por mês.", "Veja quantos estão em teste grátis e quantos vencem em 7 dias.", "A tabela mostra a receita de cada sistema.", "Embaixo ficam os últimos clientes, com editar, resetar senha e estender."] },
+    steps: ["O Dashboard mostra sistemas criados, clientes e receita por mês.", "Veja quantos estão em teste grátis e quantos vencem em 7 dias.", "A tabela mostra as assinaturas ativas e a receita de cada sistema.", "Embaixo ficam os últimos clientes, com editar, resetar senha e estender."] },
   { id: "editar-sistema", title: "Editar preço, teste e pausar vendas", desc: "Mude o preço ou pare de vender um sistema quando quiser.", min: 1,
     steps: ["Entre em Meus sistemas e links.", "Abra Editar preço e teste grátis no sistema.", "Mude o preço, os dias grátis, a cor ou a logo e salve.", "Use Pausar vendas para o link parar de aceitar cadastros."] },
   { id: "cadastrar-cliente", title: "Cadastrar um cliente na mão", desc: "Para quem fechou com você pelo WhatsApp ou pessoalmente.", min: 1,
