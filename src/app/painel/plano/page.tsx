@@ -10,6 +10,7 @@ export default async function PlanoPage() {
     supabase.from("platform_plans").select("*").eq("active", true).order("sort"),
     supabase.from("platform_subscriptions").select("plan_id, extra_clients, asaas_subscription_id").eq("user_id", user.id).maybeSingle(),
   ]);
+  const { data: me } = await supabase.from("profiles").select("is_platform_owner").eq("id", user.id).maybeSingle(), owner = !!me?.is_platform_owner;
   const step = settings?.extra_step_cents ?? 4990, per = settings?.extra_step_clients ?? 100;
   const bar = (u: number, m: number) => <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div className="brand-bg h-full rounded-full" style={{ width: `${m ? Math.min(100, (u / m) * 100) : 0}%` }} /></div>;
   return (
@@ -22,13 +23,13 @@ export default async function PlanoPage() {
           {(sub?.extra_clients ?? 0) > 0 && <p className="text-xs text-emerald-400">Inclui +{sub!.extra_clients} clientes extras.</p>}
           <p className="text-xs text-slate-400">Ao bater o limite, o link de venda para de aceitar cadastros até você liberar mais clientes.</p>
         </div>
-        <div className="card space-y-3">
+        {owner ? <div className="card space-y-2"><h3 className="font-bold">Conta do dono da plataforma</h3><p className="text-sm text-slate-500">Sem cobrança e sem vencimento. Você não precisa comprar mais clientes.</p></div> : <div className="card space-y-3">
           <h3 className="font-bold">Comprar mais clientes</h3>
           <p className="text-sm text-slate-500">Sem trocar de plano: cada {per} clientes custam {brl(step)}/mês.</p>
           {sub ? <ExtraForm planId={sub.plan_id} current={sub.extra_clients ?? 0} active={!!sub.asaas_subscription_id}
             steps={(settings?.extra_steps ?? [100, 200, 300]).map((n) => ({ n, price: brl(Math.round((n / per) * step)) }))} />
             : <p className="text-sm text-slate-400">Assine um plano primeiro.</p>}
-        </div>
+        </div>}
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         {plans?.map((p) => (
@@ -39,7 +40,7 @@ export default async function PlanoPage() {
           </div>
         ))}
       </div>
-      <Link href="/painel/assinatura" className="btn">Mudar de plano</Link>
+      {!owner && <Link href="/painel/assinatura" className="btn">Mudar de plano</Link>}
     </div>
   );
 }
