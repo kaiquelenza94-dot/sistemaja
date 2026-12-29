@@ -1,3 +1,6 @@
+import ProductsSection from "./ProductsSection";
+import { canSaveClients } from "@/lib/agenda-regras";
+import { waDigits } from "@/lib/whatsapp";
 import LawHome from "@/components/advocacia/Home";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
@@ -68,12 +71,13 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
       {nutri && <NutriPitch base={base} />}
       <Vitrine s={s} base={base} services={services ?? []} plans={plans ?? []} pros={pros ?? []} hours={hours ?? []}
         reviews={reviews ?? []} stats={(stats as unknown as Parameters<typeof Vitrine>[0]["stats"][])?.[0] ?? null} now={new Date()}
+        products={canSaveClients(s.niche_slug) ? <ProductsSection systemId={s.id} name={s.name} whatsapp={s.whatsapp} /> : undefined}
         pet={isPet(s.niche_slug) ? <PetServices systemId={s.id} base={base} /> : undefined}
         studio={studio ? { schedule: <Schedule supabase={supabase} systemId={s.id} back={base || "/"} />, trial: <TrialForm systemId={s.id} /> } : undefined} />
       </div>
     );
   }
-  const wa = s.whatsapp?.replace(/\D/g, "");
+  const wa = waDigits(s.whatsapp);
   const m = user ? await loadMember(slug, "") : null;
   if (m && isPet(s.niche_slug)) return <div className="space-y-6"><PromoStrip systemId={s.id} base={base} /><PetHome slug={slug} sp={await searchParams} loyalty={m.loyalty} notices={m.notices} /><PlansSection plans={plans ?? []} base={base} /></div>;
   const first = (m?.profile?.full_name || user?.email || "").split(" ")[0].split("@")[0];
@@ -92,7 +96,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
               <Link href={`${base}/agendar`} className="btn">Agendar horário</Link>
-              {wa && <a href={`https://wa.me/55${wa}`} target="_blank" className="btn-outline">Falar no WhatsApp</a>}
+              {wa && <a href={`https://wa.me/${wa}`} target="_blank" className="btn-outline">Falar no WhatsApp</a>}
             </div>
           </section>
 
@@ -142,6 +146,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
       ) : null}
 
       <ServicesSection services={services ?? []} base={base} />
+      {canSaveClients(s.niche_slug) && <ProductsSection systemId={s.id} name={s.name} whatsapp={s.whatsapp} />}
       <PlansSection plans={plans ?? []} base={base} />
     </div>
   );

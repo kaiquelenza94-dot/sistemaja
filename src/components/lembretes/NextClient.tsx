@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import CopyButton from "@/components/CopyButton";
 import WhatsAppButton from "@/components/WhatsAppButton";
+import { copy } from "@/lib/copiar";
 import { notify, useNotify } from "@/lib/aparelho";
 import { time } from "@/lib/format";
 import { reminderText } from "@/lib/lembretes";
@@ -60,8 +61,9 @@ export default function NextClient({ systemId, professionalId = null, business, 
       {x.failed && <p className="text-xs text-amber-600">O envio automático não saiu: {x.failed.charAt(0).toLowerCase() + x.failed.slice(1)}.</p>}
       <p className="max-h-28 overflow-y-auto whitespace-pre-line rounded-xl border border-slate-200 p-3 text-slate-600">{text}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <WhatsAppButton href={waLink(x.phone, text)} label="Abrir WhatsApp" />
-        <CopyButton text={text} label="Copiar" />
+        {/* Abre com a mensagem escrita e também copiada, para colar se ela não aparecer */}
+        <span onClick={() => copy(text)}><WhatsAppButton href={waLink(x.phone, text)} label="Abrir WhatsApp" /></span>
+        <CopyButton text={text} label="Copiar mensagem" />
         <button type="button" onClick={done} className="btn-outline px-3 py-1.5 text-xs">✓ Já avisei</button>
       </div>
       {open.length > 1 && <p className="text-xs text-slate-400">Depois deste, mais {open.length - 1} para avisar.</p>}

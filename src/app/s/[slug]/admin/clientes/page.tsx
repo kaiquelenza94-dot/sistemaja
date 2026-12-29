@@ -14,6 +14,8 @@ import { waLink } from "@/lib/whatsapp";
 import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import { FoodCustomers } from "@/components/food/FoodCustomers";
+import GuestNotice from "@/components/agenda/GuestNotice";
+import { canSaveClients } from "@/lib/agenda-regras";
 import ClientButton from "@/components/agenda/ClientForm";
 import { isNutri } from "@/lib/nutricao";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -62,6 +64,11 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   return (
     <div className="space-y-4">
       {!isNutri(s.niche_slug) && <ClientButton systemId={s.id} className="btn w-full sm:w-auto" />}
+      {canSaveClients(s.niche_slug) && <GuestNotice systemId={s.id} />}
+      <form className="flex gap-2 sm:hidden">
+        <input name="q" defaultValue={q} placeholder="Buscar por nome ou telefone" aria-label="Buscar cliente" className="input min-w-0 flex-1" />
+        <button className="btn-outline">Buscar</button>
+      </form>
       <div className="flex flex-wrap gap-2">
         {tabs.map(([k, l]) => <Link key={k} href={`?f=${k}`} className={filtro === k ? "btn py-1.5" : "btn-outline py-1.5"}>{l}</Link>)}
       </div>
