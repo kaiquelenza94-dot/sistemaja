@@ -48,7 +48,7 @@ export function FirstPasswordForm({ token, email }: { token: string; email: stri
       <div><label className="label" htmlFor="senha">Senha (8 letras ou números, ou mais)</label><input id="senha" name="password" type="password" autoComplete="new-password" minLength={8} required className="input" /></div>
       <div><label className="label" htmlFor="senha2">Repita a senha</label><input id="senha2" name="confirm" type="password" autoComplete="new-password" minLength={8} required className="input" /></div>
       {state.error && <p className="text-sm text-red-400">{state.error}</p>}
-      <button className="btn w-full" disabled={pending}>{pending ? "Entrando..." : "Salvar e entrar"}</button>
+      <button className="btn w-full" disabled={pending}>{pending ? "Salvando..." : "Criar senha"}</button>
     </form>
   );
 }

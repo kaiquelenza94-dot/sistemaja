@@ -179,7 +179,7 @@ export async function updatePassword(_: PwState, form: FormData): Promise<PwStat
   return { ok: "Senha alterada!" };
 }
 
-/** Cria a senha pelo link recebido (/senha/...) e já entra no painel. */
+/** Cria a senha pelo link recebido (/senha/...) e já deixa a pessoa conectada. */
 export async function setPasswordByLink(_: PwState, form: FormData): Promise<PwState> {
   const p1 = String(form.get("password") || "");
   if (p1.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
@@ -193,9 +193,7 @@ export async function setPasswordByLink(_: PwState, form: FormData): Promise<PwS
   if (error) return { error: "Não consegui salvar. Tente uma senha diferente." };
   const { error: loginError } = await (await createClient()).auth.signInWithPassword({ email: user.email!, password: p1 });
   if (loginError) redirect("/entrar");
-  const { data: m } = await admin.from("system_members").select("role, systems(slug)").eq("user_id", user.id).in("role", ["admin", "staff"]).order("role").limit(1).maybeSingle();
-  const slug = (m?.systems as unknown as { slug: string } | null)?.slug;
-  redirect(slug ? `/s/${slug}/${m!.role === "staff" ? "pro" : "admin"}` : "/painel");
+  redirect("/senha/pronto");
 }
 
 /**
