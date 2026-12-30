@@ -27,6 +27,8 @@ export default async function Links({ params }: PageProps<"/s/[slug]/links">) {
   const links: [string, string, boolean][] = [
     ...(nutri ? [[`${base}/diario`, "🥗 Meu diário alimentar", false] as [string, string, boolean]] : []),
     [cta, law ? "⚖️ Falar com o escritório" : realty ? "🏠 Ver imóveis" : food ? "🍽️ Ver cardápio e pedir" : isGym(s.niche_slug) ? "🏋️ Montar meu treino" : studio ? "💪 Aula experimental" : pet ? "🛁 Agendar banho e tosa" : clinic || nutri ? "📅 Marcar consulta" : "📅 Agendar horário", false],
+    // No cardápio o botão principal já abre o site.
+    ...(food ? [] : [[base || "/", "🌐 Conhecer nosso site", false] as [string, string, boolean]]),
     ...(hotel ? [[`${base}/hotel`, "🏨 Hotel e creche", false] as [string, string, boolean]] : []),
     ...(realty ? [[`${base}/anunciar`, "🔑 Anunciar meu imóvel", false] as [string, string, boolean]] : []),
     ...(studio && !isGym(s.niche_slug) ? [[`${base}/aulas`, "📅 Grade de aulas", false] as [string, string, boolean]] : []),

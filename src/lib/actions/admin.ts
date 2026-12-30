@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { parseMoney } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,9 +34,9 @@ export async function saveService(form: FormData) {
     return_days: Number(form.get("return_days")) > 0 ? Math.min(365, Number(form.get("return_days"))) : null,
   };
   const id = str(form, "id");
-  if (id) await supabase.from("services").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("services").insert(row);
+  const { error } = id ? await supabase.from("services").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("services").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deleteService(form: FormData) {
@@ -50,9 +51,9 @@ export async function saveProfessional(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const id = str(form, "id");
   const row = { system_id: systemId, name: str(form, "name"), active: form.get("active") !== "off" };
-  if (id) await supabase.from("professionals").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("professionals").insert(row);
+  const { error } = id ? await supabase.from("professionals").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("professionals").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deleteProfessional(form: FormData) {
@@ -68,11 +69,13 @@ export async function saveHours(form: FormData) {
   for (let wd = 0; wd < 7; wd++) {
     if (form.get(`open_${wd}`) !== "on") continue;
     const opens = str(form, `opens_${wd}`), closes = str(form, `closes_${wd}`);
-    if (opens && closes && closes > opens) rows.push({ system_id: systemId, weekday: wd, opens, closes });
+    if (!opens || !closes || closes <= opens) return saved("Nada foi salvo: em um dos dias, o horário de fechar está antes do de abrir.");
+    rows.push({ system_id: systemId, weekday: wd, opens, closes });
   }
-  await supabase.from("working_hours").delete().eq("system_id", systemId);
-  if (rows.length) await supabase.from("working_hours").insert(rows);
+  const { error: e1 } = await supabase.from("working_hours").delete().eq("system_id", systemId);
+  const { error: e2 } = !e1 && rows.length ? await supabase.from("working_hours").insert(rows) : { error: e1 };
   refresh();
+  await saved(e2);
 }
 
 export async function savePlan(form: FormData) {
@@ -90,9 +93,9 @@ export async function savePlan(form: FormData) {
     } : {}),
   };
   const id = str(form, "id");
-  if (id) await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("client_plans").insert(row);
+  const { error } = id ? await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("client_plans").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deletePlan(form: FormData) {
@@ -137,13 +140,16 @@ export async function saveBranding(form: FormData) {
     loyalty_reward: str(form, "loyalty_reward").slice(0, 80) || "Um atendimento grátis",
   };
   const file = form.get("logo") as File | null;
+  let logoError: string | null = null;
+  if (file && file.size > 0) logoError = "Os dados foram salvos, mas a logo não. Use PNG, JPG ou WEBP de até 2 MB.";
   if (file && file.size > 0 && file.size <= 2 * 1024 * 1024 && ["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     const path = `${user.id}/${systemId}-${Date.now()}.${file.type.split("/")[1]}`;
     const { error } = await supabase.storage.from("logos").upload(path, file, { contentType: file.type });
-    if (!error) update.logo_url = supabase.storage.from("logos").getPublicUrl(path).data.publicUrl;
+    if (!error) { update.logo_url = supabase.storage.from("logos").getPublicUrl(path).data.publicUrl; logoError = null; }
   }
-  await updateOwnSystem(supabase, systemId, update);
+  const { error } = await updateOwnSystem(supabase, systemId, update);
   refresh();
+  await saved(error ?? logoError);
 }
 
 export type PayState = { error?: string; ok?: string };
@@ -172,9 +178,10 @@ export async function saveAnnouncement(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const title = str(form, "title").slice(0, 80);
   if (!title) return;
-  await supabase.from("announcements").insert({ system_id: systemId, title, body: str(form, "body").slice(0, 600) });
+  const { error } = await supabase.from("announcements").insert({ system_id: systemId, title, body: str(form, "body").slice(0, 600) });
   refresh();
   revalidatePath("/s/[slug]", "layout");
+  await saved(error, "Aviso publicado com sucesso");
 }
 
 export async function deleteAnnouncement(form: FormData) {
@@ -197,7 +204,8 @@ export async function checkoutAppointment(form: FormData) {
   const svc = a.services as unknown as { name: string; price_cents: number } | null;
   const paid = form.get("amount") == null ? svc?.price_cents ?? 0 : parseMoney(form.get("amount"));
   const m = method(form);
-  await supabase.from("appointments").update({ status: "done", paid_cents: paid, payment_method: m }).eq("id", id).eq("system_id", systemId);
+  const { error: stErr } = await supabase.from("appointments").update({ status: "done", paid_cents: paid, payment_method: m }).eq("id", id).eq("system_id", systemId);
+  if (stErr) return saved("Não consegui fechar o atendimento. Tente de novo.");
   if (paid > 0 && m !== "plano") {
     const who = (a.profiles as unknown as { full_name: string | null } | null)?.full_name || a.walk_in_name || "Cliente";
     const entry = {
@@ -213,20 +221,22 @@ export async function checkoutAppointment(form: FormData) {
     }
   }
   refresh();
+  await saved(null, "Atendimento fechado com sucesso");
 }
 
 export async function saveBlock(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const d1 = str(form, "date"), d2 = str(form, "date_end") || d1;
   const t1 = str(form, "from") || "00:00", t2 = str(form, "to") || "23:59";
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d1) || !/^\d{4}-\d{2}-\d{2}$/.test(d2)) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d1) || !/^\d{4}-\d{2}-\d{2}$/.test(d2)) return saved("Escolha o dia do bloqueio.");
   const starts = new Date(`${d1}T${t1}:00-03:00`), ends = new Date(`${d2}T${t2}:00-03:00`);
-  if (!(ends > starts)) return;
-  await supabase.from("schedule_blocks").insert({
+  if (!(ends > starts)) return saved("O fim do bloqueio precisa ser depois do começo.");
+  const { error } = await supabase.from("schedule_blocks").insert({
     system_id: systemId, professional_id: str(form, "professional_id") || null,
     starts_at: starts.toISOString(), ends_at: ends.toISOString(), reason: str(form, "reason").slice(0, 80) || null,
   });
   refresh();
+  await saved(error);
 }
 
 export async function deleteBlock(form: FormData) {
@@ -238,21 +248,23 @@ export async function deleteBlock(form: FormData) {
 export async function saveCommission(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const pct = Math.min(100, Math.max(0, Number(String(form.get("commission_pct") ?? "0").replace(",", ".")) || 0));
-  await supabase.from("professionals").update({ commission_pct: pct }).eq("id", str(form, "id")).eq("system_id", systemId);
+  const { error } = await supabase.from("professionals").update({ commission_pct: pct }).eq("id", str(form, "id")).eq("system_id", systemId);
   refresh();
+  await saved(error);
 }
 
 export async function saveCashEntry(form: FormData) {
   const { supabase, user, systemId } = await admin(form);
   const amount = parseMoney(form.get("amount"));
   const day = str(form, "occurred_on");
-  if (amount <= 0) return;
-  await supabase.from("cash_entries").insert({
+  if (amount <= 0) return saved("Digite um valor maior que zero.");
+  const { error } = await supabase.from("cash_entries").insert({
     system_id: systemId, kind: str(form, "kind") === "out" ? "out" : "in", amount_cents: amount, method: method(form),
     description: str(form, "description").slice(0, 120), created_by: user.id,
     ...(/^\d{4}-\d{2}-\d{2}$/.test(day) ? { occurred_on: day } : {}),
   });
   refresh();
+  await saved(error);
 }
 
 export async function deleteCashEntry(form: FormData) {
@@ -270,9 +282,9 @@ export async function saveProduct(form: FormData) {
   };
   if (!row.name) return;
   const id = str(form, "id");
-  if (id) await supabase.from("products").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("products").insert(row);
+  const { error } = id ? await supabase.from("products").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("products").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deleteProduct(form: FormData) {
@@ -284,18 +296,20 @@ export async function deleteProduct(form: FormData) {
 
 export async function sellProduct(form: FormData) {
   const { supabase } = await admin(form);
-  await supabase.rpc("sell_product", {
+  const { error } = await supabase.rpc("sell_product", {
     p_product: str(form, "product_id"), p_qty: Math.trunc(Number(form.get("qty")) || 1),
     p_method: method(form), p_professional: str(form, "professional_id") || null,
   });
   refresh();
+  await saved(error, "Venda registrada com sucesso");
 }
 
 export async function saveClientNotes(form: FormData) {
   const { supabase, systemId } = await admin(form);
-  await supabase.from("system_members").update({ notes: str(form, "notes").slice(0, 2000) || null })
+  const { error } = await supabase.from("system_members").update({ notes: str(form, "notes").slice(0, 2000) || null })
     .eq("system_id", systemId).eq("user_id", str(form, "user_id"));
   refresh();
+  await saved(error);
 }
 
 /** Equipe remarca um horário (pode forçar encaixe). */
@@ -309,6 +323,7 @@ export async function adminReschedule(form: FormData) {
     p_starts: new Date(`${date}T${hour}:00-03:00`).toISOString(), p_force: form.get("force") === "on",
   });
   refresh();
+  if (!error) await saved(null, "Horário remarcado com sucesso");
   redirect(error ? `${back}&erro=ocupado` : `${pathOnly(back)}?dia=${date}`);
 }
 const pathOnly = (u: string) => u.split("?")[0];
@@ -317,13 +332,14 @@ export async function saveWaitlist(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const name = str(form, "name").slice(0, 80), date = str(form, "desired_date");
   if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-  await supabase.from("waitlist").insert({
+  const { error } = await supabase.from("waitlist").insert({
     system_id: systemId, name, phone: str(form, "phone").slice(0, 30) || null, desired_date: date,
     service_id: str(form, "service_id") || null, professional_id: str(form, "professional_id") || null,
     period: ["manha", "tarde", "noite"].includes(str(form, "period")) ? str(form, "period") : "qualquer",
     notes: str(form, "notes").slice(0, 200) || null,
   });
   refresh();
+  await saved(error, "Cliente colocado na fila");
 }
 
 export async function setWaitlistStatus(form: FormData) {
@@ -342,17 +358,19 @@ export async function linkProfessional(form: FormData) {
   if (cur?.user_id && cur.user_id !== userId) {
     await supabase.from("system_members").update({ role: "client" }).eq("system_id", systemId).eq("user_id", cur.user_id).eq("role", "staff");
   }
+  let error: unknown = null;
   if (!userId) {
-    await supabase.from("professionals").update({ user_id: null }).eq("id", proId).eq("system_id", systemId);
+    ({ error } = await supabase.from("professionals").update({ user_id: null }).eq("id", proId).eq("system_id", systemId));
   } else {
     const { data: m } = await supabase.from("system_members").select("role").eq("system_id", systemId).eq("user_id", userId).maybeSingle();
-    await supabase.from("professionals").update({ user_id: userId }).eq("id", proId).eq("system_id", systemId);
+    ({ error } = await supabase.from("professionals").update({ user_id: userId }).eq("id", proId).eq("system_id", systemId));
     // O dono que também atende continua administrador
-    if (m?.role !== "admin") {
-      await supabase.from("system_members").upsert({ system_id: systemId, user_id: userId, role: "staff" }, { onConflict: "system_id,user_id" });
+    if (!error && m?.role !== "admin") {
+      ({ error } = await supabase.from("system_members").upsert({ system_id: systemId, user_id: userId, role: "staff" }, { onConflict: "system_id,user_id" }));
     }
   }
   refresh();
+  await saved(error);
 }
 
 /** Pacote: serviços escolhidos x quantidade, com desconto, pago antecipado. Pode ser só de um cliente. */
@@ -373,9 +391,9 @@ export async function savePackage(form: FormData) {
     client_id: str(form, "client_id") || null, active: form.get("active") !== "off",
   };
   const id = str(form, "id");
-  if (id) await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("client_plans").insert(row);
+  const { error } = id ? await supabase.from("client_plans").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("client_plans").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deletePackage(form: FormData) {

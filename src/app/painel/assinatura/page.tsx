@@ -17,11 +17,14 @@ export default async function AssinaturaPage({ searchParams }: PageProps<"/paine
   const [{ data: plans }, { data: sub }, { data: profile }, { data: cfg }, { data: lim }] = await Promise.all([
     supabase.from("platform_plans").select("*").eq("active", true).order("sort"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name, price_cents)").eq("user_id", user!.id).maybeSingle(),
-    supabase.from("profiles").select("cpf_cnpj").eq("id", user!.id).single(),
+    supabase.from("profiles").select("cpf_cnpj, is_platform_owner").eq("id", user!.id).single(),
     supabase.from("platform_settings").select("grace_days").maybeSingle(),
     supabase.rpc("my_limits"),
   ]);
   const { data: pays } = await supabase.from("billing_payments").select("due_on, paid_on, value_cents, state, url").eq("user_id", user!.id).in("kind", ["plan", "upgrade"]).neq("state", "deleted").order("due_on", { ascending: false }).limit(24);
+  if (profile?.is_platform_owner) return (
+    <div className="card space-y-2"><p className="font-semibold">Conta do dono da plataforma</p><p className="text-sm text-slate-500">Você usa o maior plano, sem cobrança e sem vencimento. Os planos daqui são para os seus assinantes.</p></div>
+  );
   const today = todayBR(), has = !!sub?.asaas_subscription_id, late = !!sub?.due_on && sub.due_on < today, on = (lim?.[0]?.max_systems ?? 0) > 0;
   const plan = sub?.platform_plans as unknown as { name: string } | null;
   const situation = !sub ? null

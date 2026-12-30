@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { saved } from "@/lib/aviso";
 import { parseMoney, slugify } from "@/lib/format";
 import { endClientBilling } from "@/lib/cobranca";
 import { systemUrl } from "@/lib/tenant";
@@ -218,18 +219,19 @@ async function requireOwner() {
 
 export async function savePlan(form: FormData) {
   const supabase = await requireOwner();
-  await supabase.from("platform_plans").update({
+  const { error } = await supabase.from("platform_plans").update({
     price_cents: parseMoney(form.get("price")),
     max_systems: Math.max(1, Number(form.get("max_systems")) || 1),
     max_clients: Math.max(1, Number(form.get("max_clients")) || 1),
   }).eq("id", String(form.get("id")));
   revalidatePath("/admin", "layout");
+  await saved(error);
 }
 
 export async function saveSettings(form: FormData) {
   const supabase = await requireOwner();
   const steps = String(form.get("extra_steps") || "").split(/[,\s]+/).map(Number).filter((n) => n > 0).slice(0, 6);
-  await supabase.from("platform_settings").update({
+  const { error } = await supabase.from("platform_settings").update({
     trial_days: Number(form.get("trial_days")) || 0,
     extra_step_cents: parseMoney(form.get("extra_step")),
     extra_steps: steps.length ? steps : [100, 200, 300],
@@ -238,13 +240,15 @@ export async function saveSettings(form: FormData) {
     updated_at: new Date().toISOString(),
   }).eq("id", true);
   revalidatePath("/admin", "layout");
+  await saved(error);
 }
 
 /** O dono também pode liberar clientes extras na mão (cortesia: não muda o valor da assinatura em andamento). */
 export async function setExtraClients(form: FormData) {
   await requireOwner();
-  await createAdminClient().from("platform_subscriptions").update({ extra_clients: Math.max(0, Number(form.get("extra")) || 0) }).eq("id", String(form.get("id")));
+  const { error } = await createAdminClient().from("platform_subscriptions").update({ extra_clients: Math.max(0, Number(form.get("extra")) || 0) }).eq("id", String(form.get("id")));
   revalidatePath("/admin", "layout");
+  await saved(error);
 }
 
 /* ============ Estilo KRI: estender acesso, editar, cadastrar com link de senha ============ */
@@ -263,11 +267,12 @@ export async function extendClient(form: FormData) {
   const id = String(form.get("id"));
   const { data: s } = await supabase.from("systems").select("client_expires_at, client_status").eq("id", id).eq("owner_id", user.id).maybeSingle();
   if (!s) return;
-  await supabase.from("systems").update({
+  const { error } = await supabase.from("systems").update({
     client_expires_at: newExpiry(s.client_expires_at, form),
     ...(["canceled", "pending"].includes(s.client_status) ? { client_status: "active" } : {}),
   }).eq("id", id).eq("owner_id", user.id);
   revalidatePath("/painel", "layout");
+  await saved(error, "Acesso atualizado com sucesso");
 }
 
 /** Assinante edita nome e situação de um cliente. */
@@ -279,11 +284,12 @@ export async function editClient(form: FormData) {
     const { data: bill } = await supabase.from("client_billing").select("asaas_subscription_id, systems!inner(owner_id)").eq("system_id", String(form.get("id"))).eq("systems.owner_id", user.id).maybeSingle();
     if (bill?.asaas_subscription_id && !(await endClientBilling(user.id, bill.asaas_subscription_id))) redirect("/painel/clientes?erro=cancelar");
   }
-  await supabase.from("systems").update({
+  const { error } = await supabase.from("systems").update({
     name: String(form.get("name") || "").trim().slice(0, 60) || undefined,
     ...(["pending", "trial", "active", "overdue", "canceled"].includes(status) ? { client_status: status } : {}),
   }).eq("id", String(form.get("id"))).eq("owner_id", user.id);
   revalidatePath("/painel", "layout");
+  await saved(error);
 }
 
 export type RegState = { error?: string; link?: string; email?: string };
@@ -360,9 +366,10 @@ export async function extendSubscriber(form: FormData) {
   const id = String(form.get("id"));
   const { data: s } = await admin.from("platform_subscriptions").select("status, trial_ends_at, expires_at").eq("id", id).maybeSingle();
   if (!s) return;
-  if (s.status === "trial") await admin.from("platform_subscriptions").update({ trial_ends_at: newExpiry(s.trial_ends_at, form) }).eq("id", id);
-  else await admin.from("platform_subscriptions").update({ expires_at: newExpiry(s.expires_at, form), ...(s.status === "canceled" || s.status === "pending" ? { status: "active" } : {}) }).eq("id", id);
+  const { error } = s.status === "trial" ? await admin.from("platform_subscriptions").update({ trial_ends_at: newExpiry(s.trial_ends_at, form) }).eq("id", id)
+    : await admin.from("platform_subscriptions").update({ expires_at: newExpiry(s.expires_at, form), ...(s.status === "canceled" || s.status === "pending" ? { status: "active" } : {}) }).eq("id", id);
   revalidatePath("/admin", "layout");
+  await saved(error, "Acesso atualizado com sucesso");
 }
 
 /* ============ Dicas e suporte ============ */
@@ -372,10 +379,10 @@ export async function saveTip(form: FormData) {
   const id = String(form.get("id") || "");
   const row = { title: String(form.get("title") || "").slice(0, 120), body: String(form.get("body") || "").slice(0, 600), published: form.get("published") === "1" };
   if (!row.title) return;
-  if (id) await supabase.from("platform_tips").update(row).eq("id", id);
-  else await supabase.from("platform_tips").insert(row);
+  const { error } = id ? await supabase.from("platform_tips").update(row).eq("id", id) : await supabase.from("platform_tips").insert(row);
   revalidatePath("/admin/dicas");
   revalidatePath("/painel");
+  await saved(error);
 }
 
 export async function deleteTip(form: FormData) {
@@ -386,9 +393,10 @@ export async function deleteTip(form: FormData) {
 
 export async function saveSupport(form: FormData) {
   const supabase = await requireOwner();
-  await supabase.from("platform_settings").update({
+  const { error } = await supabase.from("platform_settings").update({
     support_whatsapp: String(form.get("support_whatsapp") || "").slice(0, 40) || null,
     support_email: String(form.get("support_email") || "").slice(0, 120) || null,
   }).eq("id", true);
   revalidatePath("/", "layout");
+  await saved(error);
 }
