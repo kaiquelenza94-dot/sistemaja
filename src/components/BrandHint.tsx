@@ -20,7 +20,7 @@ export default function BrandHint({ home, name }: { home: string; name: string }
     <section aria-label="Sua marca" className="card mb-6 space-y-3" style={{ borderColor: "var(--brand-d)" }}>
       <div>
         <h2 className="text-lg font-bold text-slate-900">Quer deixar o sistema com a sua cara?</h2>
-        <p className="mt-1 text-sm text-slate-600">Você pode colocar o seu nome e a sua logo no lugar de {name}. A troca vale na hora para o painel, o site, o link da bio do Instagram e o atalho do celular.</p>
+        <p className="mt-1 text-sm text-slate-600">Hoje ele aparece como {name}. Você pode colocar o seu nome e a sua logo, e a troca vale na hora para o painel, o site, o link da bio do Instagram e o atalho do celular.</p>
         <p className="mt-1 text-xs text-slate-500">É opcional. Depois, fica em Menu, Configurações, Sua marca.</p>
       </div>
       <div className="flex flex-wrap gap-2">
