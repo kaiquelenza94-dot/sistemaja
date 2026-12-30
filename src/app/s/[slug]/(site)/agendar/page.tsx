@@ -42,7 +42,7 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
       <h1 className="mb-2 text-2xl font-bold">{old ? "Remarcar horário" : "Agendar horário"}</h1>
       {old && <p className="mb-6 text-sm text-slate-500">Escolha o novo dia e horário. O horário antigo é liberado automaticamente.</p>}
       {sp.fila && <div className="card mb-6 border-green-200 bg-green-50 text-green-800">✅ Você entrou na fila de espera. Avisamos no WhatsApp se abrir uma vaga.</div>}
-      {team && asGuest && <p className="card mb-6 py-3 text-sm text-slate-600">Você está conectado como equipe. Preencha o nome e o WhatsApp do cliente, como ele faria. Depois, o botão para cadastrar aparece na Agenda.</p>}
+      {team && asGuest && <p className="card mb-6 py-3 text-sm text-slate-600">Você está conectado como equipe. Preencha o nome e o WhatsApp do cliente, como ele faria. Ele entra sozinho no cadastro de clientes.</p>}
       <Booking
         systemId={s.id} base={base} today={todayBR()}
         services={services ?? []} pros={pros ?? []}

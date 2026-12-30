@@ -5,9 +5,8 @@ import { redirect } from "next/navigation";
 import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { clientByPhone, clientError, createManualClient, isManualClient } from "@/lib/clientes";
+import { clientByPhone, clientError, createManualClient, isManualClient, noteFor, registerGuest } from "@/lib/clientes";
 import { pickProfessional } from "@/lib/slots";
-import { waDigits } from "@/lib/whatsapp";
 
 export type FormState = { error?: string; ok?: string };
 
@@ -62,6 +61,7 @@ export async function bookFromAgenda(_: FormState, form: FormData): Promise<Form
   const force = form.get("force") === "on";
 
   let clientId = str(form, "client_id") || null;
+  let created = false, notes = str(form, "notes");
   const name = str(form, "name").slice(0, 80), phone = str(form, "phone").slice(0, 30);
   if (clientId) {
     const { data: m } = await supabase.from("system_members").select("user_id").eq("system_id", systemId).eq("user_id", clientId).maybeSingle();
@@ -81,22 +81,28 @@ export async function bookFromAgenda(_: FormState, form: FormData): Promise<Form
 
   // O cadastro vem depois de conferir o horário, para não criar cliente de um agendamento que não aconteceu
   if (!clientId && form.get("save_client") === "on") {
-    const r = await createManualClient(supabase, systemId, { name, phone });
-    if (r.error) return { error: r.error };
-    clientId = r.id!;
+    // WhatsApp que já é de um cliente: usa o cadastro que existe, sem repetir
+    const known = await clientByPhone(supabase, systemId, phone);
+    if (known) {
+      clientId = known.id;
+      notes = noteFor(known.name, name, notes);
+    } else {
+      const r = await createManualClient(supabase, systemId, { name, phone });
+      if (r.error) return { error: r.error };
+      clientId = r.id!;
+      created = true;
+    }
   }
   const { error } = await supabase.from("appointments").insert({
     system_id: systemId, service_id: str(form, "service_id"), professional_id: pro, client_id: clientId,
     walk_in_name: clientId ? null : name, walk_in_phone: clientId ? null : phone || null,
-    starts_at: start.toISOString(), ends_at: end.toISOString(), notes: str(form, "notes").slice(0, 300) || null,
+    starts_at: start.toISOString(), ends_at: end.toISOString(), notes: notes.slice(0, 300) || null,
   });
   if (error) return { error: "Não consegui marcar. Tente de novo." };
   refresh();
-  await saved(null, "Horário marcado com sucesso");
+  await saved(null, created ? "Horário marcado e cliente cadastrado" : "Horário marcado com sucesso");
   return { ok: "1" };
 }
-
-const plain = (n: string | null) => (n ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Um toque na agenda: quem marcou sem conta (ou veio no balcão) entra no cadastro de clientes. */
 export async function addGuestToClients(_: FormState, form: FormData): Promise<FormState> {
@@ -104,28 +110,8 @@ export async function addGuestToClients(_: FormState, form: FormData): Promise<F
   const { data: a } = await supabase.from("appointments").select("id, client_id, walk_in_name, walk_in_phone, notes").eq("id", str(form, "id")).eq("system_id", systemId).maybeSingle();
   if (!a) return { error: "Não achei esse agendamento." };
   if (a.client_id) return { ok: "1" };
-  const db = createAdminClient(), name = a.walk_in_name ?? "";
-  const known = await clientByPhone(supabase, systemId, a.walk_in_phone);
-  let id = known?.id;
-  if (!id) {
-    const r = await createManualClient(supabase, systemId, { name, phone: a.walk_in_phone ?? "" });
-    if (r.error) return { error: r.error };
-    id = r.id!;
-  }
-  // Mesmo telefone com outro nome (pai que marca para o filho): o horário vai para o cadastro e o nome fica anotado
-  const other = known && plain(known.name) !== plain(name);
-  const { error } = await db.from("appointments").update({
-    client_id: id, walk_in_name: null, walk_in_phone: null, ...(other ? { notes: [`Para: ${name}`, a.notes].filter(Boolean).join(" · ").slice(0, 300) } : {}),
-  }).eq("id", a.id).eq("system_id", systemId).is("client_id", null);
-  if (error) return { error: "Não consegui adicionar. Tente de novo." };
-
-  // Os outros horários da mesma pessoa (mesmo telefone e mesmo nome) vão junto
-  const digits = waDigits(a.walk_in_phone);
-  if (digits) {
-    const { data: rest } = await db.from("appointments").select("id, walk_in_name, walk_in_phone").eq("system_id", systemId).is("client_id", null).not("walk_in_phone", "is", null).order("starts_at", { ascending: false }).limit(1000);
-    const ids = (rest ?? []).filter((r) => waDigits(r.walk_in_phone) === digits && plain(r.walk_in_name) === plain(name)).map((r) => r.id);
-    if (ids.length) await db.from("appointments").update({ client_id: id, walk_in_name: null, walk_in_phone: null }).in("id", ids);
-  }
+  const err = await registerGuest(systemId, a);
+  if (err) return { error: err };
   refresh();
   revalidatePath("/s/[slug]/pro", "page");
   await saved(null, "Cliente cadastrado com sucesso");

@@ -63,3 +63,39 @@ export async function isManualClient(systemId: string, userId: string) {
   const { data } = await createAdminClient().auth.admin.getUserById(userId);
   return data.user?.app_metadata?.cadastrado_por === systemId;
 }
+
+const plain = (n: string | null) => (n ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/** Mesmo telefone com outro nome (pai que marca para o filho): o horário vai para o cadastro e o nome fica anotado. */
+export const noteFor = (registered: string, typed: string, notes: string | null) =>
+  plain(registered) === plain(typed) ? notes ?? "" : [`Para: ${typed}`, notes].filter(Boolean).join(" · ").slice(0, 300);
+
+export type GuestBooking = { id: string; walk_in_name: string | null; walk_in_phone: string | null; notes: string | null };
+
+/**
+ * Quem marcou sem conta (ou veio no balcão) entra no cadastro de clientes. WhatsApp já cadastrado não repete.
+ * Roda com a chave do servidor: quem chama já conferiu o sistema e o agendamento. Devolve a mensagem de erro ou nulo.
+ */
+export async function registerGuest(systemId: string, a: GuestBooking): Promise<string | null> {
+  const db = createAdminClient(), name = a.walk_in_name ?? "";
+  const known = await clientByPhone(db, systemId, a.walk_in_phone);
+  let id = known?.id;
+  if (!id) {
+    const r = await createManualClient(db, systemId, { name, phone: a.walk_in_phone ?? "" });
+    if (r.error) return r.error;
+    id = r.id!;
+  }
+  const { error } = await db.from("appointments").update({
+    client_id: id, walk_in_name: null, walk_in_phone: null, ...(known ? { notes: noteFor(known.name, name, a.notes) || null } : {}),
+  }).eq("id", a.id).eq("system_id", systemId).is("client_id", null);
+  if (error) return "Não consegui adicionar. Tente de novo.";
+
+  // Os outros horários da mesma pessoa (mesmo telefone e mesmo nome) vão junto
+  const digits = waDigits(a.walk_in_phone);
+  if (digits) {
+    const { data: rest } = await db.from("appointments").select("id, walk_in_name, walk_in_phone").eq("system_id", systemId).is("client_id", null).not("walk_in_phone", "is", null).order("starts_at", { ascending: false }).limit(1000);
+    const ids = (rest ?? []).filter((r) => waDigits(r.walk_in_phone) === digits && plain(r.walk_in_name) === plain(name)).map((r) => r.id);
+    if (ids.length) await db.from("appointments").update({ client_id: id, walk_in_name: null, walk_in_phone: null }).in("id", ids);
+  }
+  return null;
+}

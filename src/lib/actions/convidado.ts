@@ -1,15 +1,17 @@
 "use server";
 
 import { headers } from "next/headers";
+import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { freeSlots, pickProfessional } from "@/lib/slots";
-import { guestCanBook } from "@/lib/agenda-regras";
+import { canSaveClients, guestCanBook } from "@/lib/agenda-regras";
+import { clientByPhone, registerGuest } from "@/lib/clientes";
 
 export type GuestState = { error?: string; done?: { service: string; pro: string | null; starts_at: string; name: string } };
 
 const DAY = 86400000;
-const PER_PHONE = 2, PER_SYSTEM_HOUR = 20, PER_IP_HOUR = 10;
+const PER_PHONE = 2, PER_SYSTEM_HOUR = 40, PER_IP_HOUR = 10;
 const TAKEN = "Esse horário acabou de ser ocupado. Escolha outro.";
 
 /** Contagem por internet de origem, só na memória do servidor: segura o abuso mais simples, sem guardar dado de ninguém. */
@@ -61,12 +63,17 @@ export async function bookAsGuest(_: GuestState, form: FormData): Promise<GuestS
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim();
   const key = ip && `${systemId}|${ip}`;
   if (key && recent(key).length >= PER_IP_HOUR) return { error: "Foram muitos agendamentos seguidos. Tente mais tarde ou chame o estabelecimento no WhatsApp." };
-  const guests = () => db.from("appointments").select("id", { count: "exact", head: true }).eq("system_id", systemId).is("client_id", null).eq("status", "confirmed");
-  const [{ count: mine }, { count: lastHour }] = await Promise.all([
-    guests().eq("walk_in_phone", phone).gt("starts_at", new Date(now).toISOString()),
-    guests().gt("created_at", new Date(now - 3600000).toISOString()),
+  const booked = () => db.from("appointments").select("id", { count: "exact", head: true }).eq("system_id", systemId).eq("status", "confirmed");
+  const known = await clientByPhone(db, systemId, phone);
+  const upcoming = () => booked().gt("starts_at", new Date(now).toISOString());
+  const [{ count: loose }, { count: ofClient }, { count: lastHour }] = await Promise.all([
+    upcoming().is("client_id", null).eq("walk_in_phone", phone),
+    // Quem já é cliente pode ter vários horários marcados pela equipe: conta só o que entrou no último dia
+    known ? upcoming().eq("client_id", known.id).gt("created_at", new Date(now - DAY).toISOString()) : Promise.resolve({ count: 0 }),
+    booked().gt("created_at", new Date(now - 3600000).toISOString()),
   ]);
-  if ((mine ?? 0) >= PER_PHONE) return { error: `Esse WhatsApp já tem ${PER_PHONE} horários marcados. Para marcar mais, entre com uma conta ou chame o estabelecimento.` };
+  const mine = (loose ?? 0) + (ofClient ?? 0);
+  if (mine >= PER_PHONE) return { error: `Esse WhatsApp já tem ${PER_PHONE} horários marcados. Para marcar mais, entre com uma conta ou chame o estabelecimento.` };
   if ((lastHour ?? 0) >= PER_SYSTEM_HOUR) return { error: "A agenda recebeu muitos pedidos agora. Tente daqui a pouco ou entre com uma conta." };
 
   if (!(await freeSlots(systemId, serviceId, pro, date)).includes(startsAt)) return { error: TAKEN };
@@ -91,6 +98,12 @@ export async function bookAsGuest(_: GuestState, form: FormData): Promise<GuestS
     return { error: TAKEN };
   }
   if (key) count(key);
+  // Entra sozinho no cadastro de clientes, depois da resposta: o tempo dela não revela se o telefone já era cliente.
+  // Se falhar, o horário continua na agenda com o botão "Cadastrar".
+  if (canSaveClients(sys.niche_slug)) after(async () => {
+    const err = await registerGuest(systemId, { id: made.id, walk_in_name: `${first} ${last}`, walk_in_phone: phone, notes: null }).catch((e) => String(e));
+    if (err) console.error("Cadastro automático:", err);
+  });
   revalidatePath("/s/[slug]/admin", "layout");
   return { done: { service: svc.name, pro: pros?.find((p) => p.id === pro)?.name ?? null, starts_at: startsAt, name: first } };
 }
