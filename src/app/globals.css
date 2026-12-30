@@ -285,3 +285,13 @@ body {
 .agenda-dia:focus-within { outline: 2px solid var(--brand); outline-offset: 2px; }
 .agenda-hora { border-radius: 12px; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 17%, transparent); }
 @media (prefers-reduced-motion: reduce) { .agenda-cartao { transition: none; } }
+
+/* Aviso de salvo ou de erro, no topo */
+.aviso { position: fixed; inset: calc(env(safe-area-inset-top) + 14px) auto auto 50%; transform: translateX(-50%); z-index: 100; margin: 0; display: flex; align-items: center; gap: .6rem; width: max-content; max-width: calc(100vw - 32px); padding: .75rem 1.15rem; border-radius: 14px; border: 1px solid; font-size: .95rem; font-weight: 600; cursor: pointer; box-shadow: 0 14px 34px -10px rgb(0 0 0 / .55); animation: aviso .22s ease-out; }
+.aviso span { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 99px; color: #fff; font-size: 13px; }
+.aviso-ok { background: #dcfce7; border-color: #86efac; color: #166534; }
+.aviso-ok span { background: #16a34a; }
+.aviso-erro { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.aviso-erro span { background: #dc2626; }
+@keyframes aviso { from { opacity: 0; transform: translate(-50%, -12px); } }
+@media (prefers-reduced-motion: reduce) { .aviso { animation: none; } }

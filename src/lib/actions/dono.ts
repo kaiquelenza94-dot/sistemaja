@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -28,6 +29,7 @@ export async function setSubscriberPlan(form: FormData) {
   const id = String(form.get("id") ?? "");
   const plan = String(form.get("plan_id") ?? "");
   if (!plan) return;
-  await db.from("platform_subscriptions").update({ plan_id: plan, updated_at: new Date().toISOString() }).eq("id", id);
+  const { error } = await db.from("platform_subscriptions").update({ plan_id: plan, updated_at: new Date().toISOString() }).eq("id", id);
   revalidatePath("/admin");
+  await saved(error);
 }

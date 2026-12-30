@@ -13,5 +13,5 @@ export async function updateOwnSystem(supabase: SupabaseClient, systemId: string
   const { data: role } = await supabase.rpc("system_role", { sid: systemId });
   if (role !== "admin") throw new Error("Sem permissão");
   const { error } = await createAdminClient().from("systems").update(fields).eq("id", systemId);
-  if (error) throw new Error("Não consegui salvar. Tente de novo.");
+  return { error };
 }

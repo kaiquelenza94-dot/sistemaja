@@ -3,6 +3,7 @@
 import { updateOwnSystem } from "@/lib/tenant-admin";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { parseMoney } from "@/lib/format";
 
@@ -30,19 +31,21 @@ export async function saveAnamnesis(form: FormData) {
   const answers: Record<string, string> = {};
   for (const [k, v] of form.entries()) if (k.startsWith("q_")) answers[k.slice(2)] = String(v).slice(0, 1000);
   const signed = str(form, "signed_name");
-  await supabase.from("client_anamnesis").upsert({
+  const { error } = await supabase.from("client_anamnesis").upsert({
     system_id: systemId, client_id: str(form, "client_id"), answers,
     signed_name: signed || null, signed_at: signed ? new Date().toISOString() : null,
     updated_by: user.id, updated_at: new Date().toISOString(),
   }, { onConflict: "system_id,client_id" });
   refresh();
+  await saved(error);
 }
 
 export async function saveAnamnesisQuestions(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const qs = str(form, "questions").split("\n").map((q) => q.trim()).filter(Boolean).slice(0, 20);
-  await updateOwnSystem(supabase, systemId, { anamnesis_questions: qs });
+  const { error } = await updateOwnSystem(supabase, systemId, { anamnesis_questions: qs });
   refresh();
+  await saved(error);
 }
 
 /* ---------- Histórico de procedimentos ---------- */
@@ -55,9 +58,9 @@ export async function saveProcedure(form: FormData) {
     performed_on: str(form, "performed_on") || undefined,
   };
   const id = str(form, "id");
-  if (id) await supabase.from("procedure_notes").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("procedure_notes").insert(row);
+  const { error } = id ? await supabase.from("procedure_notes").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("procedure_notes").insert(row);
   refresh();
+  await saved(error);
 }
 
 export async function deleteProcedure(form: FormData) {
@@ -75,13 +78,15 @@ export async function registerPhotos(form: FormData) {
   const kind = str(form, "kind") === "depois" ? "depois" : "antes";
   const prefix = `${systemId}/${clientId}/`;
   const paths = form.getAll("path").map(String).filter((p) => p.startsWith(prefix) && !p.includes("..")).slice(0, 6);
+  let error: unknown = paths.length ? null : "Nenhuma foto chegou. Tente de novo.";
   if (paths.length) {
-    await supabase.from("client_photos").insert(paths.map((path) => ({
+    ({ error } = await supabase.from("client_photos").insert(paths.map((path) => ({
       system_id: systemId, client_id: clientId, kind, path, caption: opt(form, "caption"),
       taken_on: str(form, "taken_on") || undefined,
-    })));
+    }))));
   }
   refresh();
+  await saved(error, "Fotos salvas com sucesso");
 }
 
 export async function deletePhoto(form: FormData) {
@@ -102,8 +107,8 @@ export async function sellSessions(form: FormData) {
   const price = parseMoney(form.get("price"));
   const paid = form.get("paid") ? parseMoney(form.get("paid")) : price;
   const clientId = str(form, "client_id");
-  if (!clientId) return;
-  const { data } = await supabase.from("client_sessions").insert({
+  if (!clientId) return saved("Escolha o cliente.");
+  const { data, error } = await supabase.from("client_sessions").insert({
     system_id: systemId, client_id: clientId, service_id: opt(form, "service_id"), name: str(form, "name") || `${total} sessões`,
     total, price_cents: price, paid_cents: Math.min(paid, price || paid), expires_on: opt(form, "expires_on"),
   }).select("id, name").single();
@@ -114,6 +119,7 @@ export async function sellSessions(form: FormData) {
     });
   }
   refresh();
+  await saved(error, "Venda registrada com sucesso");
   back(form);
 }
 
@@ -151,9 +157,9 @@ export async function saveCampaign(form: FormData) {
     show_on_site: form.get("show_on_site") === "on", active: form.get("active") !== "off",
   };
   const id = str(form, "id");
-  if (id) await supabase.from("campaigns").update(row).eq("id", id).eq("system_id", systemId);
-  else await supabase.from("campaigns").insert(row);
+  const { error } = id ? await supabase.from("campaigns").update(row).eq("id", id).eq("system_id", systemId) : await supabase.from("campaigns").insert(row);
   refresh();
+  await saved(error);
   back(form);
 }
 
@@ -178,13 +184,14 @@ export async function setClientConfirmed(form: FormData) {
 export async function saveFiscal(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const iss = Number(String(form.get("iss_rate") ?? "").replace(",", "."));
-  await supabase.from("fiscal_settings").upsert({
+  const { error } = await supabase.from("fiscal_settings").upsert({
     system_id: systemId, legal_name: opt(form, "legal_name"), cnpj: opt(form, "cnpj")?.replace(/\D/g, "") ?? null,
     municipal_registration: opt(form, "municipal_registration"), tax_regime: opt(form, "tax_regime"),
     service_code: opt(form, "service_code"), iss_rate: Number.isFinite(iss) && iss > 0 ? iss : null,
     city: opt(form, "city"), provider: opt(form, "provider"), updated_at: new Date().toISOString(),
   });
   refresh();
+  await saved(error);
 }
 
 export async function createInvoice(form: FormData) {
@@ -198,14 +205,15 @@ export async function createInvoice(form: FormData) {
     amount = amount || c.amount_cents;
     description = description || c.description || "Serviços de beleza";
   }
-  if (!amount) return;
-  await supabase.from("invoices").insert({
+  if (!amount) return saved("Digite um valor maior que zero.");
+  const { error } = await supabase.from("invoices").insert({
     system_id: systemId, cash_entry_id: cashId, client_id: opt(form, "client_id"),
     customer_name: str(form, "customer_name") || "Consumidor final", customer_doc: opt(form, "customer_doc")?.replace(/\D/g, "") ?? null,
     customer_email: opt(form, "customer_email"), description: description || "Serviços de beleza", amount_cents: amount,
     status: form.get("queue") === "on" ? "na_fila" : "rascunho",
   });
   refresh();
+  await saved(error, "Nota criada com sucesso");
 }
 
 export async function setInvoiceStatus(form: FormData) {

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { freeSlots, pickProfessional } from "@/lib/slots";
 import { createMonthlySubscription, createOnePayment, AsaasError } from "@/lib/asaas";
@@ -110,12 +111,13 @@ export async function updateProfile(form: FormData) {
   const { supabase, user } = await getUser();
   if (!user) return;
   const birthday = String(form.get("birthday") ?? "");
-  await supabase.from("profiles").update({
+  const { error } = await supabase.from("profiles").update({
     full_name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null,
     phone: String(form.get("phone") ?? "").trim().slice(0, 30) || null,
     birthday: /^\d{4}-\d{2}-\d{2}$/.test(birthday) ? birthday : null,
   }).eq("id", user.id);
   revalidatePath("/s/[slug]", "layout");
+  await saved(error);
 }
 
 /** Cliente entra na fila de espera de um dia sem vagas. */

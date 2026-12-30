@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasReminders, LEADS } from "@/lib/lembretes";
@@ -21,10 +22,11 @@ const refresh = () => revalidatePath("/s/[slug]/admin", "layout");
 export async function saveReminders(form: FormData) {
   const systemId = String(form.get("system_id")), supabase = await owner(systemId);
   const minutes = Number(form.get("minutes_before")), message = String(form.get("message") ?? "").trim().slice(0, 600);
-  await supabase.from("reminder_settings").upsert({
+  const { error } = await supabase.from("reminder_settings").upsert({
     system_id: systemId, enabled: form.get("enabled") === "on", minutes_before: LEADS.some(([m]) => m === minutes) ? minutes : 60, message: message.length >= 10 ? message : null,
   }, { onConflict: "system_id" });
   refresh();
+  await saved(error ?? (message && message.length < 10 ? "A mensagem ficou curta demais, então voltou o texto padrão." : null));
 }
 
 export type LinkStatus = { state: "off" | "connecting" | "open"; qr?: string | null; code?: string | null; error?: string };
