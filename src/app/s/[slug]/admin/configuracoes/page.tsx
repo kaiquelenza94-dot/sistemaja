@@ -43,7 +43,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <a href={systemUrl(s.slug)} target="_blank" className="font-semibold brand-text underline">{systemUrl(s.slug)}</a>
       </div>
 
-      <form action={saveBranding} className="card grid gap-3 sm:grid-cols-2">
+      <form id="marca" action={saveBranding} className="card scroll-mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="system_id" value={s.id} />
         <div className="sm:col-span-2"><h2 className="font-bold">Sua marca e contato</h2><p className="mt-1 text-sm text-slate-500">O nome e a logo aparecem no site, no link da bio, na prévia do WhatsApp e no atalho do celular dos seus clientes.</p></div>
         <div><label className="label">Nome</label><input name="name" defaultValue={s.name} required className="input" /></div>

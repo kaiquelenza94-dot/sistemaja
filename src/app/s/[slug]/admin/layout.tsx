@@ -174,7 +174,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       {rem?.enabled && rem.state === "down" && (
         <a href={`${a}/lembretes`} className="card mb-6 block border-amber-500/40 text-sm text-amber-300">O WhatsApp dos lembretes desconectou. Até você conectar de novo, o aviso do próximo cliente aparece aqui com a mensagem pronta. Toque para conectar.</a>
       )}
-      {s.offer_id && role === "admin" && (!s.logo_url || s.logo_url.includes("/oferta-")) && <BrandHint home={a} />}
+      {s.offer_id && role === "admin" && (!s.logo_url || s.logo_url.includes("/oferta-")) && <BrandHint home={a} name={s.name} />}
       {food && <OrderAlert systemId={s.id} root={a} />}
       {reminders && <NextClient systemId={s.id} business={s.name} message={rem?.message ?? null} href={`${a}/agenda`} onAgenda={!pet} />}
       {children}

@@ -113,22 +113,16 @@ export async function setAppointmentStatus(form: FormData) {
   refresh();
 }
 
-export type ColorState = { error?: string; ok?: string };
-
 /** Cor dos botões, do menu e do fundo. Vazio no menu ou no fundo volta para a cor original. */
-export async function saveColors(_: ColorState, form: FormData): Promise<ColorState> {
+export async function saveColors(form: FormData) {
   const { supabase, systemId } = await admin(form);
   const primary = hexOrNull(str(form, "primary_color")), menu = hexOrNull(str(form, "menu_color")), bg = hexOrNull(str(form, "bg_color"));
-  if (!primary) return { error: "Escolha a cor dos botões." };
+  if (!primary) return saved("Escolha a cor dos botões.");
   const { data: old } = await supabase.from("systems").select("bg_color").eq("id", systemId).maybeSingle();
-  try {
-    await updateOwnSystem(supabase, systemId, { primary_color: primary, menu_color: menu, bg_color: bg });
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : "Não consegui salvar. Tente de novo." };
-  }
-  if (bg && bg !== old?.bg_color) await matchTheme(bg);
+  const { error } = await updateOwnSystem(supabase, systemId, { primary_color: primary, menu_color: menu, bg_color: bg });
+  if (!error && bg && bg !== old?.bg_color) await matchTheme(bg);
+  await saved(error, "Cores salvas com sucesso");
   revalidatePath("/s/[slug]", "layout");
-  return { ok: "Cores salvas." };
 }
 
 export async function saveBranding(form: FormData) {
