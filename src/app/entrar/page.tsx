@@ -1,3 +1,5 @@
+import { brandVars } from "@/lib/cores";
+import { isLight, themeClass } from "@/lib/tema";
 import BrandMark from "@/components/BrandMark";
 import { redirect } from "next/navigation";
 import AuthForm from "@/components/AuthForm";
@@ -10,7 +12,7 @@ export default async function EntrarPage({ searchParams }: PageProps<"/entrar">)
   if (user) redirect(next);
   const { count: nichos } = await supabase.from("niches").select("slug", { count: "exact", head: true }).eq("active", true);
   return (
-    <main className="flex flex-1 items-center justify-center p-4 sm:p-8" style={{ ["--brand" as string]: "#7c3aed" }}>
+    <main className={`${themeClass(await isLight())} flex flex-1 items-center justify-center p-4 sm:p-8`} style={brandVars("#7c3aed")}>
       <div className="vitrine-hero grid w-full max-w-5xl items-center gap-10 rounded-[2rem] p-6 sm:p-12 lg:grid-cols-2">
         <div className="hidden lg:block">
           <BrandMark className="text-2xl" />

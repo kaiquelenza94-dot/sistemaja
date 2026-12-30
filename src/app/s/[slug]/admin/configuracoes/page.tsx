@@ -12,6 +12,7 @@ import { PetConfig } from "@/components/petshop/Config";
 import { getSystem, systemUrl, tenantBase } from "@/lib/tenant";
 import { saveBranding } from "@/lib/actions/admin";
 import Logo from "@/components/Logo";
+import ColorsForm from "@/components/ColorsForm";
 import PaymentsForm from "./PaymentsForm";
 import { createClient } from "@/lib/supabase/server";
 import { saveAnamnesisQuestions } from "@/lib/actions/estetica";
@@ -42,15 +43,14 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         <a href={systemUrl(s.slug)} target="_blank" className="font-semibold brand-text underline">{systemUrl(s.slug)}</a>
       </div>
 
-      <form action={saveBranding} className="card grid gap-3 sm:grid-cols-2">
+      <form id="marca" action={saveBranding} className="card scroll-mt-4 grid gap-3 sm:grid-cols-2">
         <input type="hidden" name="system_id" value={s.id} />
-        <h2 className="font-bold sm:col-span-2">Marca e contato</h2>
+        <div className="sm:col-span-2"><h2 className="font-bold">Sua marca e contato</h2><p className="mt-1 text-sm text-slate-500">O nome e a logo aparecem no site, no link da bio, na prévia do WhatsApp e no atalho do celular dos seus clientes.</p></div>
         <div><label className="label">Nome</label><input name="name" defaultValue={s.name} required className="input" /></div>
         <div><label className="label">Frase de destaque</label><input name="tagline" defaultValue={s.tagline ?? ""} className="input" /></div>
         <div><label className="label">WhatsApp</label><input name="whatsapp" defaultValue={s.whatsapp ?? ""} placeholder="(11) 99999-9999" className="input" /></div>
         <div><label className="label">Endereço</label><input name="address" defaultValue={s.address ?? ""} className="input" /></div>
-        <div><label className="label">Cor principal</label><input type="color" name="primary_color" defaultValue={s.primary_color} className="h-11 w-20 rounded-lg border border-slate-300" /></div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 sm:col-span-2">
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
           <div className="min-w-0"><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="w-full text-sm" /></div>
         </div>
@@ -61,6 +61,8 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
         </>}
         <button className="btn sm:col-span-2">Salvar</button>
       </form>
+
+      <ColorsForm systemId={s.id} colors={s} name={s.name} />
 
       {pet && <PetConfig slug={s.slug} sp={await searchParams} />}
       {gymCfg && <TrainingRule systemId={s.id} back={`${await tenantBase(s.slug)}/admin/configuracoes`} open={gymCfg.open_training ?? true} />}

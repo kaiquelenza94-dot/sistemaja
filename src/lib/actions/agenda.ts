@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientByPhone, clientError, createManualClient, isManualClient } from "@/lib/clientes";
@@ -30,6 +31,7 @@ export async function registerClientManually(_: FormState, form: FormData): Prom
   const r = await createManualClient(supabase, systemId, clientFrom(form));
   if (r.error) return { error: r.error };
   refresh();
+  await saved(null, "Cliente cadastrado com sucesso");
   return { ok: r.id };
 }
 
@@ -45,6 +47,7 @@ export async function updateManualClient(_: FormState, form: FormData): Promise<
   }).eq("id", id);
   if (error) return { error: "Não consegui salvar. Tente de novo." };
   refresh();
+  await saved();
   return { ok: id };
 }
 
@@ -89,6 +92,7 @@ export async function bookFromAgenda(_: FormState, form: FormData): Promise<Form
   });
   if (error) return { error: "Não consegui marcar. Tente de novo." };
   refresh();
+  await saved(null, "Horário marcado com sucesso");
   return { ok: "1" };
 }
 
@@ -124,5 +128,6 @@ export async function addGuestToClients(_: FormState, form: FormData): Promise<F
   }
   refresh();
   revalidatePath("/s/[slug]/pro", "page");
+  await saved(null, "Cliente cadastrado com sucesso");
   return { ok: "1" };
 }

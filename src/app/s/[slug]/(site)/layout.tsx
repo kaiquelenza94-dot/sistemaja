@@ -14,6 +14,7 @@ import { isStudio } from "@/lib/estudio";
 import { isFood } from "@/lib/restaurante";
 import Logo from "@/components/Logo";
 import InstallApp from "@/components/InstallApp";
+import { isLight } from "@/lib/tema";
 import AdminShell from "@/components/AdminShell";
 
 /** Área dos clientes de quem assina: menu lateral completo, tema azul-marinho. */
@@ -157,7 +158,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
       ];
   return (
     <AdminShell
-      dark
+      light={await isLight(s.bg_color)}
       titles={{ ...(pet ? { [`${base}/acompanhar`]: "Acompanhar", [`${base}/hotel`]: "Hotel e creche", [`${base}/meus-pets`]: "Meus pets" } : {}), [`${base}/adicionar`]: "Adicionar", [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
       install={<InstallApp />}
       systemName={s.name}

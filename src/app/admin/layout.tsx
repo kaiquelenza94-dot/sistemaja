@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
+import { isLight } from "@/lib/tema";
 import AdminShell from "@/components/AdminShell";
 
 /** Área do dono da plataforma (você). */
@@ -21,7 +22,7 @@ export default async function OwnerLayout({ children }: LayoutProps<"/admin">) {
   ];
   return (
     <AdminShell
-      dark
+      light={await isLight()}
       systemName="SistemaJá"
       subtitle="Painel do dono"
       logo={null}

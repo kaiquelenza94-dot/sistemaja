@@ -1,3 +1,4 @@
+import { brandVars } from "@/lib/cores";
 import { nicheKey } from "@/lib/estetica";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
     supabase.from("systems").select("*, niches(name,icon)").eq("owner_id", user!.id).is("offer_id", null).order("created_at"),
     supabase.from("platform_subscriptions").select("*, platform_plans(name,max_systems)").eq("user_id", user!.id).maybeSingle(),
     supabase.rpc("my_system_limit"),
-    supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
+    supabase.from("profiles").select("full_name, is_platform_owner").eq("id", user!.id).maybeSingle(),
   ]);
   const count = systems?.length ?? 0;
   // Apps de treino e nutrição: quem assina é a pessoa que usa, então as assinaturas são vendas do próprio assinante
@@ -148,7 +149,10 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
         </div>
       )}
 
-      {!sub && (
+      {profile?.is_platform_owner && (
+        <div className="card text-sm">Plano <b>{sub?.platform_plans?.name ?? "completo"}</b> <span className="badge bg-green-100 text-green-700">Conta do dono</span><span className="ml-2 text-slate-500">sem cobrança e sem vencimento</span></div>
+      )}
+      {!sub && !profile?.is_platform_owner && (
         <div className="card flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-bold">Comece com 7 dias grátis</h2>
@@ -157,7 +161,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
           <form action={startTrial}><button className="btn">Começar teste grátis</button></form>
         </div>
       )}
-      {sub && (
+      {sub && !profile?.is_platform_owner && (
         <div className="card flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
             Plano <b>{sub.platform_plans?.name}</b>{" "}
@@ -180,7 +184,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {systems!.map((s) => (
-            <div key={s.id} className="card" style={{ ["--brand" as string]: s.primary_color }}>
+            <div key={s.id} className="marca-aqui card" style={brandVars(s.primary_color)}>
               <div className="flex items-center gap-3">
                 <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={48} />
                 <div className="min-w-0 flex-1">

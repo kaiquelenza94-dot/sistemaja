@@ -2,10 +2,11 @@
 import { useActionState, useState } from "react";
 import { saveProduct, type ProdState } from "@/lib/actions/venda";
 import { nicheFor, nicheForLead } from "@/lib/vendas";
-import ThemePicker from "@/components/ThemePicker";
+import ColorFields from "@/components/ColorFields";
+import { textOn } from "@/lib/cores";
 
 type Niche = { slug: string; name: string; suggested_price_cents: number | null };
-type P = { id: string; name: string; price_cents: number; trial_days: number; primary_color: string; tagline: string | null; logo_url: string | null };
+type P = { id: string; name: string; price_cents: number; trial_days: number; primary_color: string; menu_color?: string | null; bg_color?: string | null; tagline: string | null; logo_url: string | null };
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 /** Cria ou edita um sistema à venda: nome, preço ao cliente e dias de teste grátis. */
@@ -36,11 +37,13 @@ export default function ProductForm({ niches, product, suggested }: { niches?: N
           </select>
         </div>
       </div>
-      <div><label className="label">Tema de cor</label><input type="hidden" name="color" value={color} /><ThemePicker value={color} onChange={setColor} /></div>
+      <details className="rounded-2xl border border-slate-200 p-3" open={!product}><summary className="cursor-pointer text-sm font-semibold">Cores do sistema</summary>
+        <p className="mb-3 mt-1 text-xs text-slate-500">Cada cliente novo recebe o sistema nestas cores. Quem já comprou continua com as dele.</p>
+        <ColorFields colors={{ primary_color: color, menu_color: product?.menu_color, bg_color: product?.bg_color }} name={product?.name ?? "Seu sistema"} onPrimary={setColor} /></details>
       <div className="flex items-center gap-3">
         <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-slate-200" style={{ background: color }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {preview ? <img src={preview} alt="Logo" className="h-full w-full object-contain" /> : <span className="text-xs font-bold text-white">LOGO</span>}
+          {preview ? <img src={preview} alt="Logo" className="h-full w-full object-contain" /> : <span className="text-xs font-bold" style={{ color: textOn(color) }}>LOGO</span>}
         </div>
         <label className="btn-outline cursor-pointer">
           {preview ? "Trocar logo" : "Enviar logo"}

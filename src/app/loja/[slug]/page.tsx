@@ -1,3 +1,4 @@
+import { brandVars } from "@/lib/cores";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
   const { site, offers, apps } = d;
   const wa = waLink(site.whatsapp, `Olá! Vi o site da ${site.name} e quero saber mais sobre os sistemas.`);
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-16 p-4 sm:p-8" style={{ ["--brand" as string]: site.primary_color }}>
+    <main className="marca-aqui mx-auto w-full max-w-6xl flex-1 space-y-16 p-4 sm:p-8" style={brandVars(site.primary_color)}>
       <header className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3"><Logo url={site.logo_url} name={site.name} size={40} /><b className="font-display text-xl">{site.name}</b></div>
         <nav className="flex items-center gap-2">
@@ -44,7 +45,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
       <section className="vitrine-hero rounded-[2rem] px-6 py-14 sm:px-12">
         <p className="brand-text text-sm font-semibold uppercase tracking-widest">Sistemas de gestão com a sua cara</p>
         <h1 className="font-display text-gradient mt-3 max-w-3xl text-4xl font-bold leading-tight sm:text-6xl">{site.tagline || "O sistema certo para o seu negócio crescer."}</h1>
-        <p className="mt-5 max-w-2xl text-slate-300">Sistema completo com site próprio para os seus clientes, caixa, equipe e relatórios. Você assina, recebe o acesso na hora e começa a usar no mesmo dia.</p>
+        <p className="mt-5 max-w-2xl text-slate-300">Sistema completo com site próprio para os seus clientes, caixa, equipe e relatórios. Coloque o seu nome, a sua logo e as suas cores e use como se fosse seu. Você assina, recebe o acesso na hora e começa a usar no mesmo dia.</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#sistemas" className="btn">Ver os sistemas</a>
           {wa && <a href={wa} target="_blank" className="btn-outline">Tirar dúvidas</a>}
@@ -58,7 +59,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
             {offers.map((o) => {
               const n = o.niches as unknown as { name: string; icon: string } | null;
               return (
-                <div key={o.id} className="card flex flex-col gap-4" style={{ ["--brand" as string]: o.primary_color }}>
+                <div key={o.id} className="marca-aqui card flex flex-col gap-4" style={brandVars(o.primary_color)}>
                   <div className="flex items-center gap-3"><Logo url={o.logo_url} svg={o.logo_svg} name={o.name} size={44} />
                     <div><b className="text-lg">{o.name}</b><p className="text-sm text-slate-500">{n?.icon} {n?.name}</p></div></div>
                   {o.tagline && <p className="text-sm text-slate-300">{o.tagline}</p>}
@@ -76,7 +77,7 @@ export default async function Loja({ params }: PageProps<"/loja/[slug]">) {
               const n = o.niches as unknown as { name: string; icon: string } | null;
               const prices = (o.client_plans as unknown as { price_cents: number; active: boolean }[]).filter((c) => c.active).map((c) => c.price_cents);
               return (
-                <div key={o.id} className="card flex flex-col gap-4" style={{ ["--brand" as string]: o.primary_color }}>
+                <div key={o.id} className="marca-aqui card flex flex-col gap-4" style={brandVars(o.primary_color)}>
                   <div className="flex items-center gap-3"><Logo url={o.logo_url} svg={o.logo_svg} name={o.name} size={44} />
                     <div><b className="text-lg">{o.name}</b><p className="text-sm text-slate-500">{n?.icon} {n?.name}</p></div></div>
                   {o.tagline && <p className="text-sm text-slate-300">{o.tagline}</p>}

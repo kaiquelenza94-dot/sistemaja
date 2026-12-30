@@ -4,7 +4,7 @@ import type { Rec } from "@/lib/metrics";
 
 export type Product = {
   id: string; name: string; slug: string; niche_slug: string; price_cents: number; trial_days: number;
-  primary_color: string; active: boolean; tagline: string | null; created_at: string; logo_url: string | null; logo_svg: string | null;
+  primary_color: string; menu_color?: string | null; bg_color?: string | null; active: boolean; tagline: string | null; created_at: string; logo_url: string | null; logo_svg: string | null;
   niches: { name: string; icon: string; suggested_price_cents: number | null } | null;
 };
 export type ClientSystem = {

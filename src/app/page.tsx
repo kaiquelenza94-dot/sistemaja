@@ -69,7 +69,7 @@ export default async function Home() {
       </section>
 
       <section id="recursos" className="mx-auto max-w-6xl space-y-6 px-6 pb-20">
-        <Title kicker="Recursos" title="Tudo que um sistema profissional tem" sub="As mesmas funções dos sistemas líderes, com a sua marca." />
+        <Title kicker="Recursos" title="Tudo que um sistema profissional tem" sub="As mesmas funções dos sistemas líderes, com a sua marca. E quem compra de você pode colocar o nome e a logo dele." />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map(([i, t, d]) => (
             <div key={t} className="card vitrine-card p-6">

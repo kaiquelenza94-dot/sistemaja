@@ -35,3 +35,6 @@ export function parseMoney(v: FormDataEntryValue | null) {
   const n = Number(String(v ?? "0").replace(/\./g, "").replace(",", "."));
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
+
+/** O sistema novo vem com um profissional de exemplo ("Barbeiro 1"): no site, só aparece quem foi cadastrado de verdade. */
+export const isSample = (name: string) => /^[\p{L}(). ]+ 1$/u.test(name.trim());
