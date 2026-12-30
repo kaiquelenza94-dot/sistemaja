@@ -4,6 +4,7 @@ import MenuKind from "@/components/food/MenuKind";
 import { isFood } from "@/lib/restaurante";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { brandLogos } from "@/lib/logo";
+import { brandVars } from "@/lib/cores";
 import ThemePicker from "@/components/ThemePicker";
 import { createSystem, suggestBrand, checkSlug, type CreateState } from "@/lib/actions/painel";
 
@@ -70,7 +71,7 @@ export default function NovoSistemaWizard({ niches, initial, root, wildcard }: {
   const address = wildcard ? `${slug || "seu-negocio"}.${root}` : `${root}/s/${slug || "seu-negocio"}`;
 
   return (
-    <div className="mx-auto max-w-3xl" style={{ ["--brand" as string]: color }}>
+    <div className="marca-aqui mx-auto max-w-3xl" style={brandVars(color)}>
       <div className="mb-6 flex items-center gap-2 text-sm">
         {["Nicho", "Nome e logo", "Pronto"].map((t, i) => (
           <span key={t} className={`badge ${step >= i + 1 ? "brand-bg text-white" : "bg-slate-200 text-slate-600"}`}>{i + 1}. {t}</span>

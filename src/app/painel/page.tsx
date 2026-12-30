@@ -1,3 +1,4 @@
+import { brandVars } from "@/lib/cores";
 import { nicheKey } from "@/lib/estetica";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
@@ -180,7 +181,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {systems!.map((s) => (
-            <div key={s.id} className="card" style={{ ["--brand" as string]: s.primary_color }}>
+            <div key={s.id} className="marca-aqui card" style={brandVars(s.primary_color)}>
               <div className="flex items-center gap-3">
                 <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={48} />
                 <div className="min-w-0 flex-1">

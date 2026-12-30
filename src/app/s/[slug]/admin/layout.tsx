@@ -9,7 +9,7 @@ import { isPet } from "@/lib/petshop";
 import { petSettings } from "@/lib/petshop-dados";
 import { petMenu } from "@/lib/petshop-menu";
 import { redirect } from "next/navigation";
-import { cookies } from "next/headers";
+import { isLight } from "@/lib/tema";
 import { isClinic, jobLabel } from "@/lib/clinica";
 import { signOut } from "@/lib/actions/auth";
 import { clinicRole } from "@/lib/clinica-dados";
@@ -21,6 +21,7 @@ import { daysLeft } from "@/lib/metrics";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import InstallApp from "@/components/InstallApp";
+import BrandHint from "@/components/BrandHint";
 import AdminShell from "@/components/AdminShell";
 import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
@@ -151,8 +152,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
   const backHref = s.owner_id === user.id ? (!root || root.startsWith("localhost") ? "/painel" : `https://${root}/painel`) : undefined;
   return (
     <AdminShell
-      light={(await cookies()).get("tema")?.value === "claro"}
-      themeToggle
+      light={await isLight(s.bg_color)}
       install={<InstallApp />}
       titles={law ? { [`${a}/pecas`]: "Peça" } : agent ? { [`${a}/pessoas`]: "Ficha do cliente" } : pet ? { [`${a}/hotel`]: "Hotel e creche", [`${a}/leva-e-traz`]: "Leva e traz" } : undefined}
       bottomNav={pet ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/banho`, label: "Banho", icon: "drop" }] : law ? (law.can(CASES) ? [{ href: `${a}/prazos`, label: "Prazos", icon: "agenda" }, { href: `${a}/processos`, label: "Processos", icon: "layers" }] : law.job === "financeiro" ? [{ href: `${a}/honorarios`, label: "Honorários", icon: "card" }, { href: `${a}/financeiro`, label: "Financeiro", icon: "caixa" }] : [{ href: `${a}/audiencias`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]) : agent ? [agent.can(SALES) ? { href: `${a}/leads`, label: "Leads", icon: "gift" } : { href: `${a}/locacoes`, label: "Locações", icon: "repeat" }, { href: `${a}/imoveis`, label: "Imóveis", icon: "home" }] : who ? (who.can(["medico", "recepcao"]) ? [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }] : [{ href: `${a}/contas`, label: "Contas", icon: "card" }, { href: `${a}/pacientes`, label: "Pacientes", icon: "clientes" }]) : food ? [{ href: `${a}/pedidos`, label: "Pedidos", icon: "bag" }, { href: `${a}/mesas`, label: "Mesas", icon: "table" }] : gym ? [{ href: `${a}/alunos`, label: "Clientes", icon: "clientes" }, { href: `${a}/mensalidades`, label: "Receber", icon: "card" }] : studio ? [{ href: `${a}/aulas`, label: "Agenda", icon: "agenda" }, { href: `${a}/alunos`, label: "Alunos", icon: "clientes" }] : nutri ? [{ href: `${a}/nutricao`, label: "Acompanhar", icon: "heart" }, { href: `${a}/agenda`, label: "Agenda", icon: "agenda" }] : [{ href: `${a}/agenda`, label: "Agenda", icon: "agenda" }, { href: `${a}/clientes`, label: "Clientes", icon: "clientes" }]}
@@ -174,6 +174,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/s/
       {rem?.enabled && rem.state === "down" && (
         <a href={`${a}/lembretes`} className="card mb-6 block border-amber-500/40 text-sm text-amber-300">O WhatsApp dos lembretes desconectou. Até você conectar de novo, o aviso do próximo cliente aparece aqui com a mensagem pronta. Toque para conectar.</a>
       )}
+      {s.offer_id && role === "admin" && (!s.logo_url || s.logo_url.includes("/oferta-")) && <BrandHint home={a} />}
       {food && <OrderAlert systemId={s.id} root={a} />}
       {reminders && <NextClient systemId={s.id} business={s.name} message={rem?.message ?? null} href={`${a}/agenda`} onAgenda={!pet} />}
       {children}

@@ -64,11 +64,13 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
 }
 
 export default function AdminShell({
-  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, themeToggle, bottomNav, titles, install, children,
+  systemName, subtitle = "Painel de gestão", logo, items, tip, search, bell, userName, userSub, light, bottomNav, titles, install, children,
 }: {
   systemName: string; subtitle?: string; logo: React.ReactNode; items: ShellItem[]; tip?: Tip;
   search?: { action: string; placeholder: string }; bell?: { href: string; count: number };
-  userName: string; userSub?: React.ReactNode; dark?: boolean; light?: boolean; themeToggle?: boolean;
+  userName: string; userSub?: React.ReactNode; 
+  /** Sol (claro) ou lua (escuro): isLight() em src/lib/tema.ts. */
+  light: boolean;
   /** Atalhos fixos embaixo (ex.: Agenda e Clientes); o botão "Menu" é adicionado no fim, menos quando já são 5. "center" vira o botão redondo do meio. */
   bottomNav?: { href: string; label: string; icon: string; center?: boolean }[];
   /** Título das páginas que não estão no menu: começo do endereço e nome. */
@@ -147,12 +149,12 @@ export default function AdminShell({
   );
 
   return (
-    <div className={`${light ? "tema-claro" : "tema-escuro"} fixed inset-0 z-50 flex bg-slate-50`}>
-      <aside className="m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
+    <div className={`${light ? "tema-claro" : "tema-escuro"} fixed inset-0 z-50 flex`}>
+      <aside className="menu-area m-3 hidden w-64 shrink-0 flex-col rounded-3xl border border-slate-200 bg-white shadow-sm lg:flex">{side}</aside>
       {open && (
         <div className={`fixed inset-0 z-50 ${bottomNav ? "" : "lg:hidden"}`}>
           <div className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-72 flex-col bg-white shadow-xl">{side}</aside>
+          <aside className="menu-area absolute inset-y-0 left-0 flex w-72 flex-col bg-white shadow-xl">{side}</aside>
         </div>
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
@@ -170,11 +172,11 @@ export default function AdminShell({
             <h1 className="font-display text-xl font-bold text-slate-900 sm:hidden">{title}</h1>
           </div>
           <div className="flex items-center gap-2">
-          {themeToggle && <ThemeToggle light={!!light} />}
+          <ThemeToggle light={light} />
           {bell && (
             <Link href={bell.href} className="relative rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50" aria-label="Avisos">
               <Icon name="bell" />
-              {bell.count > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold text-white">{bell.count}</span>}
+              {bell.count > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{bell.count}</span>}
             </Link>
           )}
           </div>
@@ -184,7 +186,7 @@ export default function AdminShell({
             <h1 className="font-display mb-6 hidden text-3xl font-bold text-slate-900 sm:block">{title}</h1>{children}</div>
         </main>
         {bottomNav && (
-          <nav aria-label="Atalhos" className="pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+          <nav aria-label="Atalhos" className="menu-area pointer-events-none absolute inset-x-0 bottom-0 z-40 flex justify-center px-3 pb-[max(12px,env(safe-area-inset-bottom))]">
             <div className={`pointer-events-auto grid w-full max-w-md ${bottomNav.length === 5 ? "grid-cols-5" : "grid-cols-3"} gap-1 rounded-3xl border border-slate-200 bg-white p-1.5 shadow-2xl`}>
               {bottomNav.map((b) => {
                 const on = path.startsWith(b.href) && !bottomNav.some((o) => o.href.length > b.href.length && path.startsWith(o.href));

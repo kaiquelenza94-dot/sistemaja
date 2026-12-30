@@ -14,7 +14,7 @@ export default function HowTo({ name, look = "thumb" }: { name: string; look?: "
         : look === "hero" ? (
           <button type="button" onClick={() => setOpen(true)} aria-label={`Ver como fazer ${g.name}`} className="relative block aspect-square w-full overflow-hidden rounded-2xl border border-slate-200 text-left">
             <video src={`/exercicios/${g.id}.mp4`} poster={poster} autoPlay loop muted playsInline aria-hidden className="h-full w-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10 text-white"><b className="block text-lg">{g.name}</b><span className="text-sm opacity-80">Toque para ver como fazer</span></span>
+            <span className="na-foto absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4 pt-10 text-white"><b className="block text-lg">{g.name}</b><span className="text-sm opacity-80">Toque para ver como fazer</span></span>
           </button>
         ) : look === "card" ? (
           <button type="button" onClick={() => setOpen(true)} className="card flex flex-col overflow-hidden p-0 text-left transition hover:-translate-y-0.5">
@@ -54,7 +54,7 @@ function Sheet({ g, close }: { g: Guide; close: () => void }) {
   const on = "brand-soft rounded-xl";
   return (
     <dialog ref={box} onClose={close} onClick={(e) => { if (e.target === box.current) box.current?.close(); }} aria-label={`Como fazer: ${g.name}`}
-      className="tema-escuro m-auto max-h-[94dvh] w-[min(30rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl border border-white/10 bg-[#0b1122] p-0 text-left text-slate-100 backdrop:bg-black/75">
+      className="m-auto max-h-[94dvh] w-[min(30rem,calc(100vw-1.5rem))] overflow-y-auto rounded-3xl border border-white/10 bg-white p-0 text-left text-slate-100 backdrop:bg-black/75">
       <div className="relative">
         <video ref={video} src={`/exercicios/${g.id}.mp4`} poster={`/exercicios/${g.id}.jpg`} autoPlay loop muted playsInline className="aspect-square w-full" aria-label={`Boneco fazendo ${g.name}`} />
         <button type="button" onClick={() => box.current?.close()} aria-label="Fechar" className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-lg text-white">✕</button>

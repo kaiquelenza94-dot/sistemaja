@@ -4,12 +4,16 @@ import { useRouter } from "next/navigation";
 /** Sol e lua: troca entre claro e escuro e lembra a escolha (cookie "tema"). */
 export default function ThemeToggle({ light }: { light: boolean }) {
   const router = useRouter();
+  function change() {
+    document.cookie = `tema=${light ? "escuro" : "claro"}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  }
   return (
     <button
       type="button"
       aria-label={light ? "Usar tema escuro" : "Usar tema claro"}
       title={light ? "Tema escuro" : "Tema claro"}
-      onClick={() => { document.cookie = `tema=${light ? "escuro" : "claro"}; path=/; max-age=31536000; samesite=lax`; router.refresh(); }}
+      onClick={change}
       className="rounded-full border border-slate-200 bg-white p-2.5 text-slate-600 hover:bg-slate-50"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">

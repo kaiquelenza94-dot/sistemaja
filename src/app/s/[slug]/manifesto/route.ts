@@ -1,11 +1,11 @@
-import { getSystem, tenantBase } from "@/lib/tenant";
+import { getSystem, iconVersion, tenantBase } from "@/lib/tenant";
 
 /** Dados do atalho na tela inicial: nome, ícone e página que abre. */
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
-  const v = encodeURIComponent((s.logo_url ?? "").slice(-24) + s.primary_color);
+  const v = iconVersion(s);
   const icon = (size: number, purpose: string) => ({ src: `${base}/icone?tam=${size}&v=${v}`, sizes: `${size}x${size}`, type: "image/png", purpose });
   return Response.json({
     id: `${base}/app`, start_url: `${base}/app`, scope: base ? `${base}/` : "/",

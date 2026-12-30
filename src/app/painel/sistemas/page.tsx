@@ -1,3 +1,4 @@
+import { brandVars } from "@/lib/cores";
 import { loadSubscriber, saleUrl, isPaying, clientStatus } from "@/lib/assinante";
 import { toggleProduct } from "@/lib/actions/venda";
 import { brl } from "@/lib/format";
@@ -19,7 +20,7 @@ export default async function SistemasPage() {
         {products.map((p) => {
           const l = clients.filter((c) => c.offer_id === p.id && clientStatus(c) !== "canceled");
           return (
-            <div key={p.id} className="card space-y-4" style={{ ["--brand" as string]: p.primary_color }}>
+            <div key={p.id} className="marca-aqui card space-y-4" style={brandVars(p.primary_color)}>
               <div className="flex items-start justify-between gap-3">
                 <div><span className="badge brand-soft brand-text">{p.niches?.name}</span><h3 className="mt-2 text-xl font-bold">{p.name}</h3>
                   <p className="text-sm text-slate-500">{l.length} clientes · {brl(l.filter(isPaying).reduce((t, c) => t + (c.client_price_cents ?? 0), 0))}/mês</p></div>
@@ -31,13 +32,13 @@ export default async function SistemasPage() {
                 <CopyButton text={saleUrl(p.slug)} label="Copiar link" className="btn px-3 py-1.5 text-xs" />
                 <a href={`/v/${p.slug}`} target="_blank" className="btn-outline px-3 py-1.5 text-xs">Ver página</a>
               </div>
-              <details><summary className="cursor-pointer text-sm font-semibold brand-text">Editar preço e teste grátis</summary>
+              <details><summary className="cursor-pointer text-sm font-semibold brand-text">Editar preço, cores e teste grátis</summary>
                 <div className="mt-3"><ProductForm product={p} suggested={p.niches?.suggested_price_cents} /></div></details>
             </div>
           );
         })}
         {(apps ?? []).map((a) => (
-          <div key={a.id} className="card space-y-4" style={{ ["--brand" as string]: a.primary_color }}>
+          <div key={a.id} className="marca-aqui card space-y-4" style={brandVars(a.primary_color)}>
             <div><span className="badge brand-soft brand-text">{(a.niches as unknown as { name: string } | null)?.name}</span><h3 className="mt-2 text-xl font-bold">{a.name}</h3>
               <p className="text-sm text-slate-500">App para o cliente final. O link abaixo é a página de venda: quem se cadastra já entra usando.</p></div>
             <div className="flex items-center gap-2 rounded-xl border border-slate-200 p-2 pl-3 text-sm">

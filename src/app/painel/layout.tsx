@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getUser } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
+import { isLight } from "@/lib/tema";
 import AdminShell from "@/components/AdminShell";
 
 export default async function PainelLayout({ children }: LayoutProps<"/painel">) {
@@ -24,7 +25,7 @@ export default async function PainelLayout({ children }: LayoutProps<"/painel">)
   ];
   return (
     <AdminShell
-      dark
+      light={await isLight()}
       systemName="SistemaJá"
       subtitle="Área do assinante"
       logo={null}

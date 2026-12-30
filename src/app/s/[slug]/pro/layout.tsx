@@ -13,6 +13,7 @@ import { isFood, jobLabel } from "@/lib/restaurante";
 import OrderAlert from "@/components/food/OrderAlert";
 import Logo from "@/components/Logo";
 import InstallApp from "@/components/InstallApp";
+import { isLight } from "@/lib/tema";
 import AdminShell from "@/components/AdminShell";
 import { hasReminders } from "@/lib/lembretes";
 import NextClient from "@/components/lembretes/NextClient";
@@ -54,6 +55,7 @@ export default async function ProLayout({ children, params }: LayoutProps<"/s/[s
   const jobItems = food ? foodMenu(p, st?.job ?? "garcom") : [];
   return (
     <AdminShell
+      light={await isLight(s.bg_color)}
       systemName={s.name}
       subtitle={food ? `App: ${jobLabel(st?.job ?? "garcom")}` : studio ? "App do professor" : "App do profissional"}
       install={<InstallApp />}

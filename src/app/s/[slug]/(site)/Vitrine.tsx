@@ -2,7 +2,7 @@ import { waDigits } from "@/lib/whatsapp";
 import { isNutri } from "@/lib/nutricao";
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { brl, WEEKDAYS } from "@/lib/format";
+import { brl, isSample, WEEKDAYS } from "@/lib/format";
 
 const display = { className: "font-display" };
 
@@ -26,7 +26,7 @@ function openNow(hours: Hour[], now: Date) {
 }
 
 export function ServicesSection({ services, base, studio }: { services: Service[]; base: string; studio?: boolean }) {
-  if (studio && !services.length) return null;
+  if (!services.length) return null;
   return (
     <section id="servicos" className="space-y-5">
       {studio ? <SectionTitle kicker="Individual" title="Atendimento só para você" sub="Horários individuais com professor, marcados online." /> : <SectionTitle kicker="Serviços" title="Escolha o seu" sub="Preços claros, duração certa e agendamento em poucos toques." />}
@@ -76,7 +76,7 @@ export function PlansSection({ plans, base, studio, gym }: { plans: Plan[]; base
   );
 }
 
-export default function Vitrine({ s, base, services, plans, pros, hours, reviews, stats, now, studio, pet, products }: {
+export default function Vitrine({ s, base, services, plans, pros: everyone, hours, reviews, stats, now, studio, pet, products }: {
   s: Sys; base: string; services: Service[]; plans: Plan[]; pros: { id: string; name: string }[]; hours: Hour[]; reviews: Review[]; stats: Stats; now: Date;
   /** Nicho estúdio: grade de aulas e pedido de aula experimental no lugar do agendamento. */
   studio?: { schedule: React.ReactNode; trial: React.ReactNode };
@@ -84,6 +84,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
   pet?: React.ReactNode;
   products?: React.ReactNode;
 }) {
+  const pros = everyone.filter((p) => !isSample(p.name));
   const wa = waDigits(s.whatsapp);
   const rating = stats?.avg_rating && stats.rating_count >= 3 ? Number(stats.avg_rating) : null;
   const status = studio ? openNow(hours, now).replace(" · agende online 24h", "") : openNow(hours, now);
@@ -91,7 +92,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
   const fixed = isNutri(s.niche_slug) ? { href: `${base}/entrar?cadastro=1&next=${encodeURIComponent(`${base}/painel`)}`, label: "Começar o meu diário" } : cta;
   const minPrice = services.filter((x) => x.price_cents > 0).reduce((m, x) => Math.min(m, x.price_cents), Infinity);
   const minPlan = plans.length ? brl(Math.min(...plans.map((p) => p.price_cents))).replace(",00", "") : "—";
-  const nums: [string, string][] = studio ? [
+  const nums = ([...(studio ? [
     ["App", "treino e evolução no celular"], [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : "reserva de aulas online"],
     [`${Math.max(pros.length, 1)}`, pros.length === 1 ? "professor" : "professores"], [minPlan, "planos a partir de"],
   ] : [
@@ -99,7 +100,7 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
     [rating ? `${rating.toFixed(1)} ★` : "24h", rating ? `nota média (${stats!.rating_count})` : "agendamento online"],
     [`${Math.max(pros.length, 1)}`, pros.length === 1 ? "profissional" : "profissionais"],
     [Number.isFinite(minPrice) ? brl(minPrice).replace(",00", "") : "—", "a partir de"],
-  ];
+  ])] as [string, string][]).filter(([v]) => v !== "—" && v !== "0");
   const byDay = WEEKDAYS.map((d, i) => ({ d, h: hours.filter((x) => x.weekday === i).sort((a, b) => a.opens.localeCompare(b.opens)) }));
   const todayWd = new Date(now.toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDay();
 
@@ -129,9 +130,9 @@ export default function Vitrine({ s, base, services, plans, pros, hours, reviews
               : plans.length > 0 && <div className="vitrine-chip absolute -bottom-6 -right-10 rounded-2xl px-4 py-3 text-sm text-slate-200 shadow-xl">👑 {studio ? "Planos" : "Clube"} a partir de {minPlan}</div>}
           </div>
         </div>
-        <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-4">
+        <div className="mt-12 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-[var(--linha)] sm:grid-flow-col sm:auto-cols-fr sm:grid-cols-none">
           {nums.map(([v, l]) => (
-            <div key={l} className="bg-[#0b1122]/90 px-5 py-4">
+            <div key={l} className="vitrine-num px-5 py-4">
               <p className="text-2xl font-bold text-white">{v}</p>
               <p className="text-xs uppercase tracking-wider text-slate-400">{l}</p>
             </div>

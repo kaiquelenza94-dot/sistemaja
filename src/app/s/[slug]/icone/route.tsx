@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getSystem } from "@/lib/tenant";
+import { textOn } from "@/lib/cores";
 import { svgDataUrl } from "@/lib/logo";
 
 /** Ícone do atalho no celular, em PNG, feito com a logo do estabelecimento (ou as iniciais). */
@@ -13,7 +14,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const inner = Math.round(size * 0.64);
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: logo ? "#0b1020" : s.primary_color, color: "#fff", fontSize: size * 0.4, fontWeight: 700 }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: logo ? "#0b1020" : s.primary_color, color: textOn(s.primary_color), fontSize: size * 0.4, fontWeight: 700 }}>
         {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
         {logo ? <img src={logo} width={inner} height={inner} style={{ objectFit: "contain" }} /> : initials}
       </div>

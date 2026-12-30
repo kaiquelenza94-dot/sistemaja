@@ -6,6 +6,7 @@ const display = Playfair_Display({ subsets: ["latin"], weight: ["600", "700", "8
 
 export const metadata: Metadata = {
   title: "SistemaJá: crie seu sistema e venda por assinatura",
+  icons: { icon: "/icone-sistemaja.svg" },
   description: "Escolha um nicho, coloque seu nome e logo e tenha um sistema pronto para vender por mensalidade.",
 };
 

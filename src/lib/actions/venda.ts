@@ -10,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { parseMoney, slugify } from "@/lib/format";
 import { endClientBilling } from "@/lib/cobranca";
 import { systemUrl } from "@/lib/tenant";
+import { hexOrNull } from "@/lib/cores";
 import { isConsumerApp } from "@/lib/plataforma";
 
 const RESERVED = new Set(["www", "app", "api", "admin", "painel", "entrar", "mail", "suporte", "blog", "sistemaja", "v"]);
@@ -56,7 +57,7 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
   const name = String(form.get("name") || "").trim();
   const price = parseMoney(form.get("price"));
   const trial = Number(form.get("trial_days") || 0);
-  const color = String(form.get("color") || "");
+  const color = hexOrNull(form.get("primary_color"));
   if (name.length < 2) return { error: "Dê um nome ao sistema." };
   if (!Number.isFinite(price) || price < 0) return { error: "Preço inválido." };
   if (!TRIALS.includes(trial)) return { error: "Teste grátis inválido." };
@@ -76,7 +77,7 @@ export async function saveProduct(_: ProdState, form: FormData): Promise<ProdSta
     price_cents: price,
     trial_days: trial,
     tagline: String(form.get("tagline") || "").slice(0, 140) || null,
-    ...(/^#[0-9a-fA-F]{6}$/.test(color) ? { primary_color: color } : {}),
+    ...(color ? { primary_color: color, menu_color: hexOrNull(form.get("menu_color")), bg_color: hexOrNull(form.get("bg_color")) } : {}),
   };
   if (id) {
     const { error } = await supabase.from("offers").update(fields).eq("id", id).eq("owner_id", user.id);

@@ -8,6 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createSubaccount, newWebhookToken, AsaasError } from "@/lib/asaas";
 import { rootUrl } from "@/lib/tenant";
 import { subaccountForm } from "@/lib/cobranca";
+import { hexOrNull } from "@/lib/cores";
+import { matchTheme } from "@/lib/tema";
 import { updateOwnSystem } from "@/lib/tenant-admin";
 
 /** Garante que quem chama é admin do sistema (RLS também protege). */
@@ -108,16 +110,32 @@ export async function setAppointmentStatus(form: FormData) {
   refresh();
 }
 
+export type ColorState = { error?: string; ok?: string };
+
+/** Cor dos botões, do menu e do fundo. Vazio no menu ou no fundo volta para a cor original. */
+export async function saveColors(_: ColorState, form: FormData): Promise<ColorState> {
+  const { supabase, systemId } = await admin(form);
+  const primary = hexOrNull(str(form, "primary_color")), menu = hexOrNull(str(form, "menu_color")), bg = hexOrNull(str(form, "bg_color"));
+  if (!primary) return { error: "Escolha a cor dos botões." };
+  const { data: old } = await supabase.from("systems").select("bg_color").eq("id", systemId).maybeSingle();
+  try {
+    await updateOwnSystem(supabase, systemId, { primary_color: primary, menu_color: menu, bg_color: bg });
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Não consegui salvar. Tente de novo." };
+  }
+  if (bg && bg !== old?.bg_color) await matchTheme(bg);
+  revalidatePath("/s/[slug]", "layout");
+  return { ok: "Cores salvas." };
+}
+
 export async function saveBranding(form: FormData) {
   const { supabase, user, systemId } = await admin(form);
-  const color = str(form, "primary_color");
   const update: Record<string, unknown> = {
     name: str(form, "name").slice(0, 60), tagline: str(form, "tagline").slice(0, 140) || null,
     whatsapp: str(form, "whatsapp") || null, address: str(form, "address") || null,
     loyalty_every: Math.min(30, Math.max(3, Number(form.get("loyalty_every")) || 10)),
     loyalty_reward: str(form, "loyalty_reward").slice(0, 80) || "Um atendimento grátis",
   };
-  if (/^#[0-9a-fA-F]{6}$/.test(color)) update.primary_color = color;
   const file = form.get("logo") as File | null;
   if (file && file.size > 0 && file.size <= 2 * 1024 * 1024 && ["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     const path = `${user.id}/${systemId}-${Date.now()}.${file.type.split("/")[1]}`;
