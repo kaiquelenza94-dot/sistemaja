@@ -22,7 +22,7 @@ export async function proxy(request: NextRequest) {
 
   const requestHeaders = new Headers(request.headers);
   // Rotas compartilhadas que valem em qualquer endereço (login por link, nova senha)
-  const shared = url.pathname.startsWith("/auth/") || url.pathname === "/redefinir-senha";
+  const shared = url.pathname.startsWith("/auth/") || url.pathname === "/redefinir-senha" || url.pathname.startsWith("/senha/");
   if (tenant && !shared && !url.pathname.startsWith("/s/") && !url.pathname.startsWith("/api/")) {
     requestHeaders.set("x-tenant-host", tenant);
     url.pathname = `/s/${tenant}${url.pathname === "/" ? "" : url.pathname}`;

@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createPasswordLink, readPasswordLink } from "@/lib/senha-link";
 import { saved } from "@/lib/aviso";
 import { parseMoney, slugify } from "@/lib/format";
 import { endClientBilling } from "@/lib/cobranca";
@@ -178,6 +179,25 @@ export async function updatePassword(_: PwState, form: FormData): Promise<PwStat
   return { ok: "Senha alterada!" };
 }
 
+/** Cria a senha pelo link recebido (/senha/...) e já entra no painel. */
+export async function setPasswordByLink(_: PwState, form: FormData): Promise<PwState> {
+  const p1 = String(form.get("password") || "");
+  if (p1.length < 8) return { error: "A senha precisa ter pelo menos 8 caracteres." };
+  if (p1 !== String(form.get("confirm") || "")) return { error: "As duas senhas não são iguais." };
+  const admin = createAdminClient();
+  const user = await readPasswordLink(admin, String(form.get("token") || ""));
+  if (!user) return { error: "Este link venceu ou já foi usado. Peça um novo para quem te mandou." };
+  const { error } = await admin.auth.admin.updateUserById(user.id, {
+    password: p1, user_metadata: { must_change_password: false }, app_metadata: { senha_link: null },
+  });
+  if (error) return { error: "Não consegui salvar. Tente uma senha diferente." };
+  const { error: loginError } = await (await createClient()).auth.signInWithPassword({ email: user.email!, password: p1 });
+  if (loginError) redirect("/entrar");
+  const { data: m } = await admin.from("system_members").select("role, systems(slug)").eq("user_id", user.id).in("role", ["admin", "staff"]).order("role").limit(1).maybeSingle();
+  const slug = (m?.systems as unknown as { slug: string } | null)?.slug;
+  redirect(slug ? `/s/${slug}/${m!.role === "staff" ? "pro" : "admin"}` : "/painel");
+}
+
 /**
  * Assinante (ou dono da plataforma) gera um link de redefinição para um cliente
  * e manda pelo WhatsApp. Só funciona para clientes dos sistemas dele.
@@ -199,12 +219,9 @@ export async function generateResetLink(_: PwState, form: FormData): Promise<PwS
 
   const { data: u } = await admin.auth.admin.getUserById(targetUser);
   if (!u?.user?.email) return { error: "Cliente sem e-mail cadastrado." };
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: "recovery", email: u.user.email,
-    options: { redirectTo: `${await origin()}/auth/callback?next=/redefinir-senha` },
-  });
-  if (error || !data.properties?.action_link) return { error: "Não consegui gerar o link." };
-  return { link: data.properties.action_link, ok: u.user.email };
+  const link = await createPasswordLink(admin, targetUser);
+  if (!link) return { error: "Não consegui gerar o link." };
+  return { link, ok: u.user.email };
 }
 
 /* ============ Dono: planos e configurações ============ */
@@ -304,13 +321,6 @@ async function createUserWithLink(admin: ReturnType<typeof createAdminClient>, e
   return { id: created.user.id };
 }
 
-async function passwordLink(admin: ReturnType<typeof createAdminClient>, email: string) {
-  const { data } = await admin.auth.admin.generateLink({
-    type: "recovery", email, options: { redirectTo: `${await origin()}/auth/callback?next=/redefinir-senha` },
-  });
-  return data?.properties?.action_link ?? "";
-}
-
 /** Assinante cadastra um cliente na mão: gera o sistema e um link para o cliente criar a senha. */
 export async function registerClient(_: RegState, form: FormData): Promise<RegState> {
   const { supabase, user } = await requireUser();
@@ -335,7 +345,7 @@ export async function registerClient(_: RegState, form: FormData): Promise<RegSt
     return { error: error.message.includes("LIMITE_CLIENTES") ? "Você chegou no limite de clientes do seu plano. Compre mais clientes em Plano e limites." : "Não consegui criar o sistema do cliente." };
   }
   revalidatePath("/painel", "layout");
-  return { link: await passwordLink(admin, email), email };
+  return { link: await createPasswordLink(admin, u.id), email };
 }
 
 /** Dono cadastra um assinante na mão (plano + validade) e gera o link de senha. */
@@ -355,7 +365,7 @@ export async function registerSubscriber(_: RegState, form: FormData): Promise<R
   });
   if (error) { await admin.auth.admin.deleteUser(u.id); return { error: "Não consegui criar a assinatura." }; }
   revalidatePath("/admin", "layout");
-  return { link: await passwordLink(admin, email), email };
+  return { link: await createPasswordLink(admin, u.id), email };
 }
 
 /** Dono estende a assinatura de um assinante (teste ou período pago). */

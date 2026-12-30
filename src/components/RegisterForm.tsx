@@ -17,7 +17,7 @@ export default function RegisterForm({ action, children, submit }: { action: (s:
         {state.link ? (
           <div className="space-y-3">
             <h3 className="font-bold">Link gerado</h3>
-            <p className="text-sm text-slate-500">Mande para <b className="text-slate-900">{state.email}</b>. Ao abrir, a pessoa cria a senha e já entra. O e-mail é o usuário.</p>
+            <p className="text-sm text-slate-500">Mande para <b className="text-slate-900">{state.email}</b>. Ao abrir, a pessoa cria a senha e já entra. O e-mail é o usuário. O link vale por 7 dias.</p>
             <input readOnly value={state.link} className="input text-xs" />
             <CopyButton text={state.link} label="Copiar link" className="btn w-full" />
           </div>

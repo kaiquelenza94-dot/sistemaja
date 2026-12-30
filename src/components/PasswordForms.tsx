@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { requestPasswordReset, updatePassword, type PwState } from "@/lib/actions/venda";
+import { requestPasswordReset, setPasswordByLink, updatePassword, type PwState } from "@/lib/actions/venda";
 
 export function ForgotForm({ back, title }: { back: string; title: string }) {
   const [state, act, pending] = useActionState<PwState, FormData>(requestPasswordReset, {});
@@ -34,5 +34,21 @@ export function NewPasswordForm({ after }: { after: string }) {
         </form>
       )}
     </div>
+  );
+}
+
+/** Primeira senha (ou senha nova) pelo link que o cliente recebeu. */
+export function FirstPasswordForm({ token, email }: { token: string; email: string }) {
+  const [state, act, pending] = useActionState<PwState, FormData>(setPasswordByLink, {});
+  return (
+    <form action={act} className="card w-full max-w-sm space-y-3">
+      <h1 className="font-display text-2xl font-bold">Crie sua senha</h1>
+      <input type="hidden" name="token" value={token} />
+      <div><label className="label" htmlFor="usuario">Seu usuário</label><input id="usuario" type="email" autoComplete="username" readOnly value={email} className="input" /></div>
+      <div><label className="label" htmlFor="senha">Senha (8 letras ou números, ou mais)</label><input id="senha" name="password" type="password" autoComplete="new-password" minLength={8} required className="input" /></div>
+      <div><label className="label" htmlFor="senha2">Repita a senha</label><input id="senha2" name="confirm" type="password" autoComplete="new-password" minLength={8} required className="input" /></div>
+      {state.error && <p className="text-sm text-red-400">{state.error}</p>}
+      <button className="btn w-full" disabled={pending}>{pending ? "Entrando..." : "Salvar e entrar"}</button>
+    </form>
   );
 }

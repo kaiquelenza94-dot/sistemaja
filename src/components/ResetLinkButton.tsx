@@ -19,11 +19,11 @@ export default function ResetLinkButton({ userId, systemId, phone }: { userId: s
         <div className="card mt-2 w-80 space-y-2 text-left text-xs">
           {state.error ? <p className="text-red-400">{state.error}</p> : (
             <>
-              <p className="text-slate-500">Link para <b className="text-slate-900">{state.ok}</b>. Vale por pouco tempo e só uma vez.</p>
+              <p className="text-slate-500">Link para <b className="text-slate-900">{state.ok}</b>. Vale por 7 dias, até a pessoa criar a senha.</p>
               <input readOnly value={state.link} className="input text-xs" onFocus={(e) => e.currentTarget.select()} />
               <div className="flex flex-wrap gap-2">
                 <CopyButton text={state.link!} label="Copiar link" />
-                {zap && <a className="btn px-3 py-1.5 text-xs" target="_blank" href={`https://wa.me/55${zap.replace(/^55/, "")}?text=${encodeURIComponent(`Oi! Use este link para criar sua nova senha: ${state.link}`)}`}>Mandar no WhatsApp</a>}
+                {zap && <a className="btn px-3 py-1.5 text-xs" target="_blank" href={`https://wa.me/55${zap.replace(/^55/, "")}?text=${encodeURIComponent(`Oi! Use este link para criar sua senha e entrar: ${state.link}`)}`}>Mandar no WhatsApp</a>}
                 <button type="button" className="btn-outline px-3 py-1.5 text-xs" onClick={() => setOpen(false)}>Fechar</button>
               </div>
             </>
