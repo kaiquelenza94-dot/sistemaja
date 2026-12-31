@@ -9,12 +9,12 @@ export type Fornecedor = "openai" | "anthropic" | "google" | "xai" | "deepseek" 
 export type Tipo = "texto" | "imagem" | "video" | "voz" | "musica";
 
 type Base = { id: string; nome: string; familia: string };
-export type IaTexto = Base & { tipo: "texto"; fornecedor: Exclude<Fornecedor, "fal">; modelo: string; entrada: number; saida: number; ilimitada?: boolean };
+export type IaTexto = Base & { tipo: "texto"; fornecedor: Exclude<Fornecedor, "fal">; modelo: string; entrada: number; saida: number; ilimitada?: boolean; semVisao?: boolean };
 export type IaMidia = Base & { tipo: Exclude<Tipo, "texto">; fornecedor: "fal"; modelo: string; usd: number; pedido: (texto: string) => Record<string, unknown> };
 export type Ia = IaTexto | IaMidia;
 
-const texto = (familia: string, fornecedor: IaTexto["fornecedor"], modelo: string, nome: string, entrada: number, saida: number, ilimitada = false): IaTexto =>
-  ({ id: modelo, nome, familia, tipo: "texto", fornecedor, modelo, entrada, saida, ilimitada });
+const texto = (familia: string, fornecedor: IaTexto["fornecedor"], modelo: string, nome: string, entrada: number, saida: number, ilimitada = false, semVisao = false): IaTexto =>
+  ({ id: modelo, nome, familia, tipo: "texto", fornecedor, modelo, entrada, saida, ilimitada, semVisao });
 const midia = (tipo: IaMidia["tipo"], modelo: string, nome: string, usd: number, extra: Record<string, unknown> = {}, campo = "prompt"): IaMidia =>
   ({ id: modelo, nome, familia: { imagem: "Imagens", video: "Vídeos", voz: "Voz", musica: "Música" }[tipo], tipo, fornecedor: "fal", modelo, usd, pedido: (t) => ({ [campo]: t, ...extra }) });
 
@@ -45,7 +45,7 @@ export const CATALOGO: Ia[] = [
 
   // DeepSeek cobra o dobro no horário de pico: aqui vai sempre o preço de pico
   texto("DeepSeek", "deepseek", "deepseek-flash", "DeepSeek Flash", 0.3, 1.2, true),
-  texto("DeepSeek", "deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", 1.32, 3.96),
+  texto("DeepSeek", "deepseek", "deepseek-v4-pro", "DeepSeek V4 Pro", 1.32, 3.96, false, true),
 
   midia("imagem", "google/nano-banana-2.1", "Nano Banana 2.1", 0.05),
   midia("imagem", "fal-ai/nano-banana-2", "Nano Banana 2", 0.08),
@@ -107,13 +107,13 @@ export const usdMidia = (m: IaMidia, pedido: string) => (m.tipo === "voz" ? (m.u
 /** Só para quem revende: quanto cada pedido comum tira do saldo, em centavos. */
 export const precosDeUso = (margem: number) => Object.fromEntries(iasLigadas().map((m) => [m.id, (micros(m.tipo === "texto" ? usdTexto(m, 2000, 500) : m.usd) * (1 + margem / 100)) / 1e4]));
 
-export type IaPublica = { id: string; nome: string; familia: string; tipo: Tipo; ilimitada: boolean; creditos: number; preco?: number };
+export type IaPublica = { id: string; nome: string; familia: string; tipo: Tipo; ilimitada: boolean; creditos: number; preco?: number; ve: boolean };
 /** O que a tela pode saber. Créditos: texto = resposta comum (2.000 tokens lidos e 500 escritos); voz = mil letras.
  *  Com margem: o cliente paga o próprio uso, então nada é ilimitado e cada IA leva o preço em centavos. */
 export function iasPublicas(off: string[] = [], margem?: number): IaPublica[] {
   const precos = margem === undefined ? null : precosDeUso(margem);
   return iasLigadas().filter((m) => !off.includes(m.id)).map((m) => ({
-    id: m.id, nome: m.nome, familia: m.familia, tipo: m.tipo,
+    id: m.id, nome: m.nome, familia: m.familia, tipo: m.tipo, ve: m.tipo === "texto" && !m.semVisao,
     ilimitada: !precos && m.tipo === "texto" && !!m.ilimitada, ...(precos && { preco: precos[m.id] }),
     creditos: creditos(m.tipo === "texto" ? usdTexto(m, 2000, 500) : m.usd),
   }));

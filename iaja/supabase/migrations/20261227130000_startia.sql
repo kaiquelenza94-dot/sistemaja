@@ -225,9 +225,15 @@ create function startia.public_brand(p_slug text) returns jsonb language sql sta
   from startia.brands where slug = p_slug $$;
 
 /* ---------- mensalidade de quem revende ---------- */
+-- Até quando vale um pagamento: o fim do dia do próximo vencimento. Quem vence no fim do mês fica até o fim do mês seguinte,
+-- porque 31 de janeiro, 28 de fevereiro e 31 de março são a mesma data de cobrança.
+create function startia.covered_until(p_due date) returns timestamptz language sql stable set search_path = '' as $$
+  select (case when p_due + 1 = (date_trunc('month', p_due::timestamp) + interval '1 month')::date then (date_trunc('month', p_due::timestamp) + interval '2 months')::date
+    else (p_due + interval '1 month')::date + 1 end)::timestamp at time zone 'America/Sao_Paulo' $$;
+
 create function startia.sub_recalc(p_user uuid) returns void language sql security definer set search_path = '' as $$
   update startia.platform_subs s set paid_until = greatest(s.manual_until, (
-    select ((max(p.due_on) + interval '1 month')::date + 1)::timestamp at time zone 'America/Sao_Paulo' from startia.platform_payments p where p.user_id = p_user and p.state = 'paid'))
+    select startia.covered_until(max(p.due_on)) from startia.platform_payments p where p.user_id = p_user and p.state = 'paid'))
   where s.user_id = p_user $$;
 
 -- Só o servidor chama. Grava a assinatura criada no Asaas; false = já existia outra
@@ -464,7 +470,7 @@ end $$;
 create function startia.member_recalc(p_member uuid) returns void language plpgsql security definer set search_path = '' as $$
 begin
   update startia.members m set paid_until = greatest(m.manual_until, (
-    select ((max(x.due_on) + interval '1 month')::date + 1)::timestamp at time zone 'America/Sao_Paulo' from startia.member_payments x where x.member_id = m.id and x.state = 'paid')) where m.id = p_member;
+    select startia.covered_until(max(x.due_on)) from startia.member_payments x where x.member_id = m.id and x.state = 'paid')) where m.id = p_member;
   update startia.members set status = 'active' where id = p_member and status = 'pending' and paid_until > now();
   -- Créditos só entram se o mês dos anteriores acabou: cancelar e assinar de novo não enche outra vez
   update startia.members set credits = startia.monthly_credits(), credits_reset_at = now() + interval '30 days'
@@ -556,13 +562,21 @@ begin
   c := p_conversation;
   if c is null then insert into startia.conversations(member_id, title) values (m.id, left(p_content, 60)) returning id into c;
   else update startia.conversations set updated_at = now() where id = c; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('role', x.role, 'content', x.content) order by x.id), '[]') into h
+  select coalesce(jsonb_agg(jsonb_build_object('role', x.role, 'content', x.content, 'anexo', case when x.role = 'user' then x.media end) order by x.id), '[]') into h
     from (select * from startia.messages where conversation_id = c order by id desc limit p_history) x;
   insert into startia.usage(member_id, conversation_id, model, unlimited, reserved, payer, hold_micros, margin_pct) values (m.id, c, p_model, p_unlimited, case when p_unlimited then 0 else p_reserve end, paga, reserva, margem) returning id into g;
   insert into startia.messages(conversation_id, usage_id, role, content) values (c, g, 'user', p_content);
   if not p_unlimited then update startia.members set credits = credits - p_reserve where id = m.id returning credits into m.credits; end if;
   return jsonb_build_object('usage', g, 'conversation', c, 'credits', startia.member_units(m.id), 'history', h);
 end $$;
+
+-- Foto ou arquivo que a pessoa enviou junto com o pedido
+create function startia.ai_attach(p_usage uuid, p_media jsonb) returns void language sql security definer set search_path = '' as $$
+  update startia.messages set media = p_media where usage_id = p_usage and role = 'user' $$;
+
+create function startia.ai_files(p_user uuid, p_conversation uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from startia.messages x join startia.conversations c on c.id = x.conversation_id join startia.members m on m.id = c.member_id
+    where c.id = p_conversation and m.user_id = p_user and x.role = 'user' and x.media is not null) $$;
 
 create function startia.ai_job(p_usage uuid, p_job jsonb) returns void language sql security definer set search_path = '' as $$
   update startia.usage set job = p_job where id = p_usage and status = 'reserved' $$;
@@ -617,5 +631,5 @@ grant execute on function startia.my_home(), startia.start_sub(), startia.create
 grant execute on function startia.sub_link(uuid, text, text), startia.sub_payment(text, text, text, integer, date, date, text), startia.sub_end(text), startia.sub_info(uuid), startia.platform_price(),
   startia.ai_margin(), startia.topup_new(uuid, uuid, text, text, integer, text), startia.topup_payment(text, text, integer, date), startia.topups_open(uuid, uuid),
   startia.member_info(uuid, text), startia.member_link(uuid, text, text, integer), startia.member_payment(text, text, text, integer, date, date, text), startia.member_sub_end(text), startia.closed_subs(), startia.brand_account(uuid, text, text) to service_role;
-grant execute on function startia.public_brand(text), startia.ai_begin(uuid, text, uuid, text, text, integer, bigint, boolean, integer), startia.ai_job(uuid, jsonb), startia.ai_get_job(uuid, uuid),
+grant execute on function startia.public_brand(text), startia.ai_begin(uuid, text, uuid, text, text, integer, bigint, boolean, integer), startia.ai_attach(uuid, jsonb), startia.ai_files(uuid, uuid), startia.ai_job(uuid, jsonb), startia.ai_get_job(uuid, uuid),
   startia.ai_finish(uuid, integer, bigint, text, jsonb), startia.ai_fail(uuid) to service_role;

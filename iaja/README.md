@@ -61,7 +61,8 @@ dono (StartIA) > quem revende (paga R$ 129,90 por mês e tem a plataforma com no
 - Lembrete de vencimento por e-mail: os do Asaas ficam desligados para o cliente final, porque sairiam com o nome da nossa conta. Hoje o aviso aparece só no chat.
 - No Pix e na página da cobrança, quem recebe aparece com o nome da conta do Asaas da StartIA.
 - Chegar às 68 IAs: o catálogo tem 51.
-- Enviar foto ou arquivo para a IA; comprar créditos avulsos; endereço próprio por marca (hoje é `/m/nome`).
+- Anexos: Word e planilha do Excel ainda não entram, e foto ainda não serve de base para criar imagem.
+- Comprar créditos avulsos; endereço próprio por marca (hoje é `/m/nome`).
 - Copiar imagens e vídeos para o nosso armazenamento: hoje ficam no endereço do fal.ai, que pode apagar com o tempo.
 - E-mails de confirmação e de senha saem com o remetente do Supabase até configurar um SMTP.
 

@@ -1,7 +1,8 @@
 import { getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { acharIa, creditos, micros, usdMidia, usdTexto } from "@/lib/ia/catalogo";
-import { estimar, MAX_SAIDA, responder, type Fala } from "@/lib/ia/texto";
+import { estimar, MAX_SAIDA, responder, TOKENS_FOTO, type Fala } from "@/lib/ia/texto";
+import { baixarFoto, FOTOS, guardarAnexo, lerAnexo, LETRAS, type Anexo } from "@/lib/anexo";
 import { pedirMidia } from "@/lib/ia/midia";
 
 export const maxDuration = 300;
@@ -21,7 +22,7 @@ const erro = (msg: string, status: number) => Response.json({ erro: msg }, { sta
 export async function POST(req: Request) {
   const { user } = await getUser();
   if (!user) return erro("Entre na sua conta para continuar.", 401);
-  const b = (await req.json().catch(() => null)) as { marca?: unknown; conversa?: unknown; ia?: unknown; texto?: unknown } | null;
+  const b = (await req.json().catch(() => null)) as { marca?: unknown; conversa?: unknown; ia?: unknown; texto?: unknown; anexo?: unknown } | null;
   const texto = typeof b?.texto === "string" ? b.texto.trim() : "";
   if (!b || !texto || typeof b.marca !== "string" || (b.conversa != null && typeof b.conversa !== "string")) return erro("Escreva sua mensagem.", 400);
   const m = acharIa(b.ia);
@@ -30,10 +31,19 @@ export async function POST(req: Request) {
   if (texto.length < 3 && m.tipo !== "texto") return erro("Descreva melhor o que você quer.", 400);
   if (texto.length > limite) return erro(`Texto muito longo. O máximo aqui é ${limite.toLocaleString("pt-BR")} letras.`, 400);
 
-  // Reserva o pior caso: histórico de até 24.000 letras + a resposta mais longa possível
-  const usd = m.tipo === "texto" ? usdTexto(m, estimar(texto) + HISTORICO / 3 + 200, MAX_SAIDA) : usdMidia(m, texto);
-  const ilimitada = m.tipo === "texto" && !!m.ilimitada;
+  if (b.anexo && m.tipo !== "texto") return erro("Para anexar um arquivo, escolha uma IA de conversa.", 400);
+  const lido = b.anexo ? await lerAnexo(b.anexo) : null;
+  if (typeof lido === "string") return erro(lido, 400);
+  if (lido?.foto && m.tipo === "texto" && m.semVisao) return erro("Esta IA não vê fotos. Escolha outra para enviar a imagem.", 400);
+
   const db = createAdminClient();
+  // Conversa que já tem anexos: eles vão de novo a cada pergunta, para a IA lembrar
+  const { data: comAnexos } = b.conversa && m.tipo === "texto" ? await db.rpc("ai_files", { p_user: user.id, p_conversation: b.conversa }) : { data: false };
+  const anexos = comAnexos ? LETRAS / 3 + FOTOS * TOKENS_FOTO : lido ? (lido.foto ? TOKENS_FOTO : estimar(lido.texto!)) : 0;
+
+  // Reserva o pior caso: histórico de até 24.000 letras + anexos + a resposta mais longa possível
+  const usd = m.tipo === "texto" ? usdTexto(m, estimar(texto) + HISTORICO / 3 + 200 + anexos, MAX_SAIDA) : usdMidia(m, texto);
+  const ilimitada = m.tipo === "texto" && !!m.ilimitada;
   const { data: ini, error } = await db.rpc("ai_begin", {
     p_user: user.id, p_slug: b.marca, p_conversation: b.conversa ?? null, p_model: m.id, p_content: texto,
     p_reserve: ilimitada ? 0 : creditos(usd), p_cost_max: micros(usd), p_unlimited: ilimitada, p_history: 20,
@@ -64,7 +74,12 @@ export async function POST(req: Request) {
       manda(inicio);
       let resposta = "", uso = null;
       try {
-        const falas = juntar([...(ini.history as Fala[]), { role: "user", content: texto }]);
+        const anexo = lido && (await guardarAnexo(user.id, lido));
+        if (anexo) {
+          const { error: e } = await db.rpc("ai_attach", { p_usage: ini.usage, p_media: anexo });
+          if (e) throw new Error(e.message);
+        }
+        const falas = await montar(juntar([...(ini.history as Passada[]), { role: "user", content: texto, anexo }]), !m.semVisao);
         const it = responder(m, SISTEMA, falas);
         for (;;) {
           const p = await it.next();
@@ -97,16 +112,32 @@ const SISTEMA = "Você conversa com clientes de uma plataforma brasileira de int
 const linhas = (l: unknown[]) => new Response(l.map((x) => JSON.stringify(x) + "\n").join(""), { headers: CABECALHO });
 
 /** As IAs exigem que as falas se alternem e comecem pela pessoa. Um pedido que falhou fica sem resposta: vale só o seguinte. */
-function juntar(falas: Fala[]): Fala[] {
+function juntar(falas: Passada[]): Passada[] {
   let sobra = HISTORICO;
-  const usar: Fala[] = [];
+  const usar: Passada[] = [];
   for (const f of falas.slice(0, -1).reverse()) { if ((sobra -= f.content.length) < 0) break; usar.unshift(f); }
   usar.push(falas[falas.length - 1]);
-  const r: Fala[] = [];
+  const r: Passada[] = [];
   for (const f of usar) {
     const u = r[r.length - 1];
-    if (u?.role === f.role) u.content = f.role === "user" ? f.content : `${u.content}\n\n${f.content}`;
-    else if (u || f.role === "user") r.push({ role: f.role, content: f.content });
+    if (u?.role === f.role) { u.content = f.role === "user" ? f.content : `${u.content}\n\n${f.content}`; u.anexo = f.anexo ?? u.anexo; }
+    else if (u || f.role === "user") r.push({ role: f.role, content: f.content, anexo: f.anexo });
+  }
+  return r;
+}
+
+type Passada = { role: "user" | "assistant"; content: string; anexo?: Anexo | null };
+
+/** Põe os anexos dentro das falas, do mais novo para o mais velho, até o limite. */
+async function montar(falas: Passada[], ve: boolean): Promise<Fala[]> {
+  let letras = LETRAS, fotos = FOTOS;
+  const r: Fala[] = [];
+  for (const { role, content, anexo: a } of [...falas].reverse()) {
+    const f: Fala = { role, content };
+    if (a?.texto && a.texto.length <= letras) { letras -= a.texto.length; f.content = `${content}\n\nArquivo anexado pela pessoa, "${a.nome}":\n<arquivo>\n${a.texto}\n</arquivo>`; }
+    else if (a?.arquivo && ve && fotos > 0) { const foto = await baixarFoto(a.arquivo); if (foto) { fotos--; f.fotos = [foto]; } }
+    else if (a) f.content = `${content}\n\n[A pessoa anexou "${a.nome}", que não está disponível agora.]`;
+    r.unshift(f);
   }
   return r;
 }

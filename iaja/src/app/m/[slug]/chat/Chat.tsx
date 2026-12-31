@@ -7,11 +7,30 @@ import { Fam, Ic, Tom, type NomeIcone } from "@/components/Desenhos";
 import { Logo } from "@/components/Marca";
 import { brl, custo } from "@/lib/marca";
 
+type Anexado = { nome: string; formato: "imagem" | "texto"; dados: string; url?: string };
 type Conversa = { id: string; title: string };
 type Linha = Mensagem & { pedido?: string; fazendo?: boolean; falhou?: boolean };
 const num = (n: number) => n.toLocaleString("pt-BR");
 const IDEIAS: [string, NomeIcone, string][] = [["Escreva uma legenda para o Instagram", "lapis", "#f472b6"], ["Monte um roteiro de vídeo curto", "video", "#f87171"], ["Crie um plano de estudos", "livro", "#38bdf8"]];
-const PEDE = { texto: "Pergunte qualquer coisa", imagem: "Descreva a imagem", video: "Descreva o vídeo", voz: "Escreva o que a voz vai falar", musica: "Descreva a música" };
+const base64 = (url: string) => url.slice(url.indexOf(",") + 1);
+
+/** Foto do celular é grande: diminui antes de enviar, para gastar menos internet e menos créditos. */
+async function preparar(f: File): Promise<Anexado> {
+  const nome = f.name || "foto.jpg";
+  if (f.type.startsWith("image/") || /\.(heic|heif)$/i.test(nome)) {
+    const b = await createImageBitmap(f).catch(() => { throw new Error("Não consegui abrir essa foto. Tente outra ou tire um print."); });
+    const k = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(b.width * k)); c.height = Math.max(1, Math.round(b.height * k));
+    const x = c.getContext("2d")!;
+    x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.85);
+    return { nome, formato: "imagem", dados: base64(url), url };
+  }
+  if (f.size > 6 * 1024 * 1024) throw new Error("Arquivo muito grande. O máximo é 6 MB.");
+  const url = await new Promise<string>((ok, ruim) => { const l = new FileReader(); l.onload = () => ok(String(l.result)); l.onerror = () => ruim(new Error("Não consegui ler esse arquivo.")); l.readAsDataURL(f); });
+  return { nome, formato: "texto", dados: base64(url) };
+}
+const PEDE = { texto: "Escreva sua pergunta", imagem: "Descreva a imagem", video: "Descreva o vídeo", voz: "Escreva o que a voz vai falar", musica: "Descreva a música" };
 
 export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo }: { marca: { slug: string; name: string; logo: string }; ias: IaPublica[]; creditos: number; doMes: number; conversas: Conversa[]; meu: boolean; vence: string | null; modo: "included" | "client" }) {
   const [ia, setIa] = useState(() => ias.find((i) => i.ilimitada) ?? ias[0]);
@@ -20,6 +39,7 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo 
   const [atual, setAtual] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [texto, setTexto] = useState("");
+  const [anexo, setAnexo] = useState<Anexado | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
   const [escolhe, setEscolhe] = useState(false);
@@ -27,6 +47,7 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo 
   const [menu, setMenu] = useState(false);
   const [apagar, setApagar] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
+  const escolher = useRef<HTMLInputElement>(null);
   // Muda quando a pessoa troca de conversa: o que ainda estava chegando não entra na conversa errada
   const vez = useRef(0);
 
@@ -53,7 +74,7 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo 
 
   const abrir = async (id: string | null) => {
     const v = ++vez.current;
-    setAtual(id); setLinhas([]); setErro(""); setMenu(false); setOcupado(false);
+    setAtual(id); setLinhas([]); setErro(""); setMenu(false); setOcupado(false); setAnexo(null);
     if (!id) return;
     const c = await abrirConversa(id);
     if (v !== vez.current) return;
@@ -61,18 +82,27 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo 
     setLinhas([...c.messages, ...c.jobs.map((j): Linha => ({ role: "assistant", content: "", model: j.model, pedido: j.id }))]);
   };
 
+  const anexar = async (f?: File) => {
+    if (!f) return;
+    const v = vez.current;
+    setErro("");
+    try { const a = await preparar(f); if (v === vez.current) setAnexo(a); } catch (e) { if (v === vez.current) setErro(e instanceof Error ? e.message : "Não consegui ler esse arquivo."); }
+  };
+
   const enviar = async () => {
-    const t = texto.trim();
+    const a = anexo, t = texto.trim() || (a ? (a.formato === "imagem" ? "Veja esta foto." : "Veja este arquivo.") : "");
     if (!t || ocupado || !ia) return;
+    if (a && ia.tipo !== "texto") return setErro("Para enviar um anexo, escolha uma IA de conversa no alto da tela.");
+    if (a?.formato === "imagem" && !ia.ve) return setErro("Esta IA não vê fotos. Escolha outra no alto da tela.");
     const v = vez.current, titulo = t.slice(0, 60);
     const aqui = () => v === vez.current;
-    setOcupado(true); setErro(""); setTexto("");
-    setLinhas((l) => [...l, { role: "user", content: t }, { role: "assistant", content: "", model: ia.id, fazendo: true }]);
+    setOcupado(true); setErro(""); setTexto(""); setAnexo(null);
+    setLinhas((l) => [...l, { role: "user", content: t, media: a && { tipo: "anexo", nome: a.nome, formato: a.formato, urls: a.url ? [a.url] : [] } }, { role: "assistant", content: "", model: ia.id, fazendo: true }]);
     const troca = (f: (x: Linha) => Linha) => { if (aqui()) setLinhas((l) => l.map((x, i) => (i === l.length - 1 ? f(x) : x))); };
-    const desfaz = (m: string) => { if (aqui()) { setErro(m); setTexto(t); setLinhas((l) => l.slice(0, -2)); } };
+    const desfaz = (m: string) => { if (aqui()) { setErro(m); setTexto(texto); setAnexo(a); setLinhas((l) => l.slice(0, -2)); } };
     let comecou = false, acabou = false;
     try {
-      const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ marca: marca.slug, conversa: atual, ia: ia.id, texto: t }) });
+      const r = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ marca: marca.slug, conversa: atual, ia: ia.id, texto: t, ...(a && { anexo: { nome: a.nome, dados: a.dados } }) }) });
       if (!r.ok || !r.body) { desfaz((await r.json().catch(() => null))?.erro ?? "Não consegui enviar. Tente de novo."); return; }
       const leitor = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let resto = "";
@@ -120,15 +150,26 @@ export function Chat({ marca, ias, creditos, doMes, conversas, meu, vence, modo 
         {vence && !meu && <div className="row sp" style={{ padding: "10px 16px" }}><small>Sua assinatura vence em {vence}.</small><a href={`/m/${marca.slug}/assinatura`}>Pagar</a></div>}
         <div className="msgs" aria-live="polite" aria-busy={ocupado}>
           {!linhas.length && <div className="vazio"><h2>O que vamos criar hoje?</h2>{ias.length ? <div>{IDEIAS.map(([t, i, c]) => <button className="card" style={{ "--c": c } as React.CSSProperties} key={t} onClick={() => setTexto(t)}><Tom n={i} c={c} />{t}</button>)}</div> : <p className="mut" style={{ marginTop: 10 }}>As IAs ainda estão sendo ligadas. Volte em breve.</p>}</div>}
-          {linhas.map((l, i) => l.role === "user" ? <div className="eu" key={i}><p>{l.content}</p></div> : <div className="ia" key={i}><Fam f={ias.find((x) => x.id === l.model)?.familia ?? ""} /><div style={{ flex: 1 }}><small>{nomeDa(l.model)}</small><Resposta l={l} chegou={() => fim.current?.scrollIntoView({ block: "end" })} /></div></div>)}
+          {linhas.map((l, i) => l.role === "user" ? <div className="eu" key={i}>{l.media?.tipo === "anexo" && <Enviado m={l.media} />}<p>{l.content}</p></div> : <div className="ia" key={i}><Fam f={ias.find((x) => x.id === l.model)?.familia ?? ""} /><div style={{ flex: 1 }}><small>{nomeDa(l.model)}</small><Resposta l={l} chegou={() => fim.current?.scrollIntoView({ block: "end" })} /></div></div>)}
           <div ref={fim} />
         </div>
         <div className="pede">{erro && <p className="erro" role="alert" style={{ marginBottom: 8 }}>{erro}</p>}
-          <form onSubmit={(e) => { e.preventDefault(); enviar(); }}><textarea rows={1} aria-label="Sua mensagem" placeholder={ia ? PEDE[ia.tipo] : ""} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); enviar(); } }} /><button className="btn" disabled={ocupado || !ia || !texto.trim()}>Enviar</button></form>
+          {anexo && <div className="anexo">{anexo.url
+            // eslint-disable-next-line @next/next/no-img-element -- foto que ainda está só no aparelho
+            ? <img src={anexo.url} alt="" /> : <Ic n="folha" />}<span>{anexo.nome}</span><button type="button" aria-label="Tirar o anexo" onClick={() => setAnexo(null)}>×</button></div>}
+          <form onSubmit={(e) => { e.preventDefault(); enviar(); }}><input ref={escolher} type="file" hidden aria-label="Arquivo para anexar" accept="image/*,application/pdf,text/plain,text/csv,.pdf,.txt,.csv,.md" onChange={(e) => { anexar(e.target.files?.[0]); e.target.value = ""; }} />
+            <button type="button" className="clipe" aria-label="Anexar foto ou arquivo" title="Anexar foto ou arquivo" disabled={ocupado || !ia} onClick={() => escolher.current?.click()}><Ic n="clipe" /></button><textarea rows={1} aria-label="Sua mensagem" placeholder={ia ? PEDE[ia.tipo] : ""} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia("(pointer:fine)").matches) { e.preventDefault(); enviar(); } }} /><button className="btn" disabled={ocupado || !ia || !(texto.trim() || anexo)}>Enviar</button></form>
           <p style={{ textAlign: "center", marginTop: 8 }}><small>As IAs podem errar. Confira o que for importante.</small></p></div>
       </section>
     </div>
   );
+}
+
+function Enviado({ m }: { m: NonNullable<Mensagem["media"]> }) {
+  if (m.formato === "imagem" && m.urls[0]) return <a href={m.urls[0].startsWith("data:") ? undefined : m.urls[0]} target="_blank" rel="noreferrer">{
+    // eslint-disable-next-line @next/next/no-img-element -- foto da pessoa, em endereço que vence
+    <img src={m.urls[0]} alt={m.nome} />}</a>;
+  return <span className="anexo"><Ic n={m.formato === "imagem" ? "imagem" : "folha"} /><span>{m.nome}</span></span>;
 }
 
 function Resposta({ l, chegou }: { l: Linha; chegou: () => void }) {

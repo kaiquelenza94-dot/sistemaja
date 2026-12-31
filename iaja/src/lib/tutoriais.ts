@@ -1,4 +1,4 @@
-export type Tutorial = { icone: "casa" | "pincel" | "chip" | "gente" | "loja" | "balao" | "din" | "copia" | "imagem" | "video" | "voz" | "troca" | "camadas" | "sobe" | "lapis" | "coroa"; titulo: string; passos: string[]; dica?: string };
+export type Tutorial = { icone: "casa" | "pincel" | "chip" | "gente" | "loja" | "balao" | "din" | "copia" | "imagem" | "video" | "voz" | "troca" | "camadas" | "sobe" | "lapis" | "coroa" | "clipe"; titulo: string; passos: string[]; dica?: string };
 
 /** Para quem assina a StartIA e revende. */
 export const PARA_REVENDER: Tutorial[] = [
@@ -17,6 +17,7 @@ export const PARA_REVENDER: Tutorial[] = [
 export const PARA_CLIENTE: Tutorial[] = [
   { icone: "balao", titulo: "Fazer a primeira pergunta", passos: ["Abra o chat e escreva o que precisa na caixa de baixo.", "Toque em Enviar e espere a resposta aparecer.", "Continue escrevendo na mesma conversa: a IA lembra do que já foi dito nela."], dica: "Diga o que quer, para quem é e em que tamanho. Exemplo: escreva uma legenda curta para vender bolo de pote, com tom divertido." },
   { icone: "troca", titulo: "Trocar de IA", passos: ["Toque no nome da IA, no alto do chat.", "Procure pelo nome ou escolha na lista.", "Escreva normalmente. A conversa continua de onde estava."], dica: "Para o dia a dia, use as marcadas como Ilimitada. Deixe as outras para tarefas difíceis." },
+  { icone: "clipe", titulo: "Enviar uma foto ou um arquivo", passos: ["Toque no clipe, ao lado da caixa de escrever.", "Tire uma foto, escolha uma da galeria ou pegue um PDF.", "Escreva o que você quer saber sobre ele e toque em Enviar."], dica: "Funciona com foto, PDF e arquivo de texto de até 6 MB. De um arquivo muito longo, a IA lê só o começo." },
   { icone: "imagem", titulo: "Criar uma imagem", passos: ["Toque no nome da IA e escolha uma da parte Imagens.", "Descreva a cena: o que aparece, o estilo, as cores e o fundo.", "Toque em Enviar e espere. Depois toque em Abrir o arquivo para guardar."], dica: "Exemplo: foto de um hambúrguer artesanal em mesa de madeira, luz quente, fundo escuro." },
   { icone: "video", titulo: "Criar um vídeo curto", passos: ["Escolha uma IA da parte Vídeos.", "Descreva a cena e o movimento, como câmera se aproximando devagar.", "Toque em Enviar. Pode levar alguns minutos.", "Se quiser, saia da tela: o vídeo fica guardado na conversa."], dica: "Vídeo gasta bem mais créditos do que imagem. Confira o valor no alto do chat antes de enviar." },
   { icone: "voz", titulo: "Transformar texto em voz ou criar música", passos: ["Escolha uma IA da parte Voz ou Música.", "Para voz, escreva exatamente o texto que ela vai falar. Para música, descreva o estilo e o clima.", "Toque em Enviar e ouça na própria conversa."] },

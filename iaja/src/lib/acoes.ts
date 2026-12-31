@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apagarFotos, verFotos, type Anexo } from "@/lib/anexo";
 import { asaas, asaasLigado, AVISOS, buscaCobranca, cancelaNoAsaas, confereAssinatura, dia, encerra, ErroAsaas, gravaSaldo, SALDO, type Cobranca } from "@/lib/asaas";
 import { caminho, paraEndereco } from "@/lib/marca";
 import { enderecoDoSite } from "@/lib/site";
@@ -340,10 +341,19 @@ export async function ligarAvisos(): Promise<Estado> {
 }
 
 /* ---------- conversa ---------- */
-export type Mensagem = { role: "user" | "assistant"; content: string; model?: string | null; media?: { tipo: string; urls: string[] } | null };
+export type Mensagem = { role: "user" | "assistant"; content: string; model?: string | null; media?: { tipo: string; urls: string[]; nome?: string; formato?: "imagem" | "texto" } | null };
+type Guardada = { media?: { tipo: string } & Partial<Anexo> };
+const fotosDe = (m: Guardada[]) => m.flatMap((x) => (x.media?.tipo === "anexo" && x.media.arquivo ? [x.media.arquivo] : []));
 export async function abrirConversa(id: string): Promise<{ messages: Mensagem[]; jobs: { id: string; model: string }[] } | null> {
-  return (await (await createClient()).rpc("conversation_messages", { p_conversation: id })).data;
+  const { data } = await (await createClient()).rpc("conversation_messages", { p_conversation: id });
+  if (!data) return null;
+  const fotos = await verFotos(fotosDe(data.messages)).catch(() => new Map<string, string>());
+  // A tela recebe o endereço da foto e o nome do arquivo, sem o texto que foi lido dele
+  return { ...data, messages: data.messages.map((x: Guardada) => (x.media?.tipo === "anexo" ? { ...x, media: { tipo: "anexo", nome: x.media.nome, formato: x.media.formato, urls: [fotos.get(x.media.arquivo ?? "")].filter(Boolean) } } : x)) };
 }
 export async function apagarConversa(id: string) {
-  await (await createClient()).rpc("delete_conversation", { p_conversation: id });
+  const db = await createClient();
+  const { data } = await db.rpc("conversation_messages", { p_conversation: id });
+  const { error } = await db.rpc("delete_conversation", { p_conversation: id });
+  if (!error && data) await apagarFotos(fotosDe(data.messages)).catch(() => {});
 }

@@ -17,7 +17,7 @@ http.createServer((q, s) => {
       const a = { url: `${aqui}/arquivo.png` };
       return json(/video/.test(d.url) ? { video: a } : /tts|speech|music/.test(d.url) ? { audio: a } : { images: [a] });
     }
-    const ult = corpo.messages.at(-1).content, manda = (x) => s.write(x), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
+    const c = corpo.messages.at(-1).content, ult = typeof c === 'string' ? c : c.find((x) => x.type === 'text').text, manda = (x) => s.write(x), dorme = (ms) => new Promise((r) => setTimeout(r, ms));
     if (ult.includes('quebra')) return json({ error: { type: 'overloaded_error', message: 'fora do ar' } }, 400);
     s.writeHead(200, { 'content-type': 'text/event-stream' });
     const partes = ['Olá! ', `Aqui é ${corpo.model}. `, `Li ${corpo.messages.filter((x) => x.role !== 'system').length} falas.`];
