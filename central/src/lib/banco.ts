@@ -14,7 +14,7 @@ export async function pega<T>(consulta: PromiseLike<{ data: unknown; error: { me
   return data as T;
 }
 
-export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean; taxa: number; antecipar: boolean; taxa_antecipacao: number; suporte: string };
+export type Config = { nome: string; cor: string; logo: string; recebedor: string; tolerancia: number; lembrete: number; emails_asaas: boolean; taxa: number; antecipar: boolean; taxa_antecipacao: number; margem_antecipacao: number; suporte: string };
 export type Sistema = { id: string; slug: string; nome: string; cor: string; logo: string; avisos_url: string; avisos_segredo: string; volta_url: string; ativo: boolean };
 export type Plano = { id: string; sistema_id: string; codigo: string; nome: string; centavos: number; ativo: boolean; comissao: number | null; vagas: number; revendedor_id: string | null; cor: string; logo: string; volta_url: string };
 export type Vaga = { sistema_id: string; nome: string; quantos: number; usados: number };

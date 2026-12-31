@@ -149,12 +149,14 @@ export const salvarRegras = async (_: Estado, f: FormData) => comoDono(async () 
   after(rodaDepois);
   return { certo: "Salvo." };
 });
-/** Liga ou desliga no Asaas a antecipação automática do cartão. Vale para as vendas seguintes. */
+/** Liga ou desliga a antecipação do cartão e o ganho da central nela. Vale para as vendas seguintes. */
 export const salvarAntecipacao = async (_: Estado, f: FormData) => comoDono(async () => {
-  const antecipar = f.get("antecipar") === "on", taxa = centavos(f.get("taxa_antecipacao")) / 100;
+  const antecipar = f.get("antecipar") === "on", taxa = centavos(f.get("taxa_antecipacao")) / 100, margem = centavos(f.get("margem_antecipacao")) / 100;
   if (!(taxa >= 0 && taxa <= 20)) throw new Aviso("A taxa vai de 0 a 20% ao mês.");
-  await asaas("/anticipations/configurations", { metodo: "PUT", corpo: { creditCardAutomaticEnabled: antecipar } });
-  await pega(banco().from("config").update({ antecipar, taxa_antecipacao: taxa }).eq("id", true));
+  if (!(margem >= 0 && margem <= 5)) throw new Aviso("O seu ganho vai de 0 a 5%.");
+  // Com ganho, a divisão muda antes de antecipar: quem pede é a central, e a automática do Asaas fica desligada para não passar na frente
+  await asaas("/anticipations/configurations", { metodo: "PUT", corpo: { creditCardAutomaticEnabled: antecipar && !margem } });
+  await pega(banco().from("config").update({ antecipar, taxa_antecipacao: taxa, margem_antecipacao: margem }).eq("id", true));
   return { certo: antecipar ? "Antecipação ligada. Vale para as próximas vendas que o Asaas aprovar." : "Antecipação desligada. O que já foi antecipado não muda." };
 });
 /** WhatsApp ou e-mail que os revendedores chamam. */

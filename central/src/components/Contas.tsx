@@ -7,7 +7,7 @@ const pagamentos = (n: number) => `${n} ${n === 1 ? "pagamento" : "pagamentos"}`
 export function Contas({ r, tipo = "" }: { r: Relatorio; tipo?: string }) {
   const contas = ([["minhas", "Suas vendas", ""], ["parceiro", "Vendas de parceiros", "Parte dos parceiros"], ["revenda", "Vendas de revendedores", "Parte dos revendedores"]] as const).filter(([k]) => !tipo || tipo === k);
   return <div className="duas">{contas.map(([k, nome, parte]) => { const v = r[k]; return <section className="papel" key={k}><div className="fila entre"><h2>{nome}</h2><small>{pagamentos(v.vendas)}</small></div>
-    <dl className="conta"><div><dt>Vendido</dt><dd>{brl(v.vendido)}</dd></div><div><dt>Tarifas e antecipação</dt><dd>- {brl(v.tarifa)}</dd></div>{parte && <div><dt>{parte}</dt><dd>- {brl(v.parte)}</dd></div>}<div className="total"><dt>Fica com você</dt><dd>{brl(v.fica)}</dd></div></dl></section>; })}</div>;
+    <dl className="conta"><div><dt>Vendido</dt><dd>{brl(v.vendido)}</dd></div><div><dt>Tarifas e antecipação</dt><dd>- {brl(v.tarifa)}</dd></div>{parte && <div><dt>{parte}</dt><dd>- {brl(v.parte)}</dd></div>}<div className="total"><dt>Fica com você</dt><dd>{brl(v.fica)}</dd></div></dl>{k === "revenda" && r.margem > 0 && <p><small>Já com {brl(r.margem)} do seu ganho na antecipação.</small></p>}</section>; })}</div>;
 }
 
 export function PorRevendedor({ l }: { l: Relatorio["revendedores"] }) {

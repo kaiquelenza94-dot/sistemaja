@@ -26,6 +26,8 @@ create table central.config (
   -- Antecipação automática do cartão, ligada no Asaas. A taxa ao mês só estima o líquido até o Asaas informar o valor certo
   antecipar boolean not null default false,
   taxa_antecipacao numeric(5, 2) not null default 1.25 check (taxa_antecipacao between 0 and 20),
+  -- O que a central ganha por antecipar a venda de um revendedor, em % da parte dele. Com isso, quem pede a antecipação é a central
+  margem_antecipacao numeric(4, 2) not null default 1 check (margem_antecipacao between 0 and 5),
   -- WhatsApp (só números) ou e-mail do botão de suporte dos revendedores. Vazio = sem botão
   suporte text not null default ''
 );
@@ -320,6 +322,8 @@ create function central.relatorio(p_de date, p_ate date, p_tipo text default nul
   somas as (select t.tipo, jsonb_build_object('vendas', count(pg.id), 'vendido', coalesce(sum(pg.centavos), 0), 'tarifa', coalesce(sum(pg.tarifa), 0), 'parte', coalesce(sum(pg.comissao), 0), 'fica', coalesce(sum(pg.fica), 0)) as v
       from (values ('minhas'), ('parceiro'), ('revenda')) t(tipo) left join pg on pg.tipo = t.tipo group by t.tipo)
   select (select jsonb_object_agg(tipo, v) from somas) || jsonb_build_object(
+    -- Já está em "fica": a diferença entre a parte combinada do revendedor e a que ele recebeu por antecipar
+    'margem', (select coalesce(sum(greatest(round(pg.liquido * a.comissao_valor / 100) - pg.comissao, 0)), 0) from pg join central.assinaturas a on a.id = pg.assinatura_id where pg.tipo = 'revenda' and pg.antecipacao in ('espera', 'feita') and a.comissao_tipo = 'percentual'),
     'dias', (select jsonb_agg(coalesce(x.total, 0) order by d) from generate_series(p_de, p_ate, interval '1 day') d left join (select pago_em, sum(centavos) as total from pg group by pago_em) x on x.pago_em = d::date),
     'dias_parte', (select jsonb_agg(coalesce(x.total, 0) order by d) from generate_series(p_de, p_ate, interval '1 day') d left join (select pago_em, sum(comissao) as total from pg group by pago_em) x on x.pago_em = d::date),
     'meses', (select coalesce(jsonb_agg(x order by x.mes), '[]') from (select to_char(pago_em, 'YYYY-MM') as mes, count(*) as vendas, sum(centavos) as vendido, sum(comissao) as parte, sum(fica) as fica from pg group by 1) x),

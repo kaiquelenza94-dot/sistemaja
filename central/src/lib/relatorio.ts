@@ -5,7 +5,7 @@ import { ehUuid, hojeSP } from "@/lib/formato";
 type Soma = { vendas: number; vendido: number; tarifa: number; parte: number; fica: number };
 type Linha = { vendas: number; vendido: number; fica: number };
 export type Relatorio = {
-  minhas: Soma; parceiro: Soma; revenda: Soma; dias: number[]; dias_parte: number[]; meses: (Linha & { mes: string; parte: number })[]; sistemas: (Linha & { id: string; nome: string })[];
+  margem: number; minhas: Soma; parceiro: Soma; revenda: Soma; dias: number[]; dias_parte: number[]; meses: (Linha & { mes: string; parte: number })[]; sistemas: (Linha & { id: string; nome: string })[];
   produtos: (Linha & { id: string; nome: string; sistema: string; revendedor: string | null; parte: number })[]; revendedores: (Linha & { id: string; nome: string; parte: number })[];
   formas: { forma: string; vendas: number; vendido: number; tarifa: number }[]; reembolsos: number; contestacoes: number; geradas: { todas: number; pagas: number }; novos: number; cancelados: number; em_dia: number; atrasadas: number; mensal: number; a_receber: number; atrasado: number;
 };

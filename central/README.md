@@ -36,6 +36,8 @@ Para a página funcionar, a sua conta Asaas precisa ser CNPJ. O Asaas começa co
 
 **Cartão antecipado**: em Ajustes, liga a antecipação automática da sua conta Asaas. A venda aprovada cai em até 2 dias úteis. O desconto sai do valor líquido antes da divisão, então o revendedor também recebe antecipado e paga a parte dele. Até o Asaas responder, o líquido é uma estimativa pela taxa informada em Ajustes; a que não for antecipada volta ao valor e ao prazo normais. O Asaas só libera a antecipação depois de um tempo de conta (45 dias para CNPJ e 90 para CPF, contados da primeira transferência) e dentro de um limite. Se o cliente contestar uma venda antecipada, o valor é cobrado de volta.
 
+**Ganho na antecipação**: em Ajustes, uma porcentagem (1% de início) sobre a parte do revendedor nas vendas antecipadas dos sistemas dele. Ex.: parte de 90% vira 89,1%. A comissão de parceiro não muda. O Asaas só aceita mudar a divisão com o cartão confirmado e antes de antecipar; por isso, com ganho, a automática do Asaas fica desligada e a central ajusta a divisão e pede a antecipação de cada venda. Se o Asaas negar, a parte do revendedor volta inteira. Informe essa porcentagem nas condições combinadas com o revendedor.
+
 **Suporte**: em Ajustes, o WhatsApp ou e-mail que o botão Suporte do painel do revendedor abre.
 
 ## Ligar (primeiro no teste, sandbox)
@@ -67,6 +69,7 @@ O exemplo do endereço que recebe os avisos está no fim do arquivo. Quem compra
 - Se, depois de pagar a primeira no cartão, as próximas mensalidades são cobradas sozinhas no mesmo cartão. Enquanto não confirmar, contar com o cliente pagando todo mês pelo link do lembrete.
 - Como o nome aparece no banco de quem paga.
 - Saque: se a conta do revendedor exige autorizar cada transferência por código (o saque fica "Em andamento"), se há tarifa por Pix enviado, e se `/myAccount/commercialInfo/` traz o CPF ou CNPJ sem máscara.
+- Ganho na antecipação: se `PUT /payments/{id}` aceita mudar só a divisão do cartão confirmado, se `POST /anticipations` aceita a mensalidade no cartão sem documento e quanto tempo depois de confirmada.
 - Antecipação: se `GET /anticipations?payment=` filtra pela cobrança, se o `netValue` dela já vem sem a tarifa do cartão, e se cobrança com divisão entra na antecipação automática.
 - Validade das chaves de API: a documentação fala em desligar por falta de uso e expirar. Chave vencida para o saque até ser trocada.
 

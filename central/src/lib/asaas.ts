@@ -24,7 +24,7 @@ export const asaasDeTeste = () => !API.startsWith("https://api.asaas.com");
 export type Cobranca = {
   id: string; status: string; value: number; netValue?: number | null; billingType?: string; dueDate: string; deleted?: boolean; anticipated?: boolean; subscription?: string | null;
   clientPaymentDate?: string | null; paymentDate?: string | null; confirmedDate?: string | null; creditDate?: string | null; estimatedCreditDate?: string | null; invoiceUrl?: string | null;
-  split?: { fixedValue?: number | null; percentualValue?: number | null; status?: string }[] | null;
+  split?: { walletId?: string; fixedValue?: number | null; percentualValue?: number | null; status?: string }[] | null;
 };
 const PAGA = ["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "DUNNING_RECEIVED", "REFUND_REQUESTED", "REFUND_IN_PROGRESS", "AWAITING_CHARGEBACK_REVERSAL"];
 const PERDIDA = ["REFUNDED", "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE"];
@@ -46,24 +46,63 @@ function libera(c: Cobranca) {
   return d.toISOString().slice(0, 10);
 }
 type Antecipacao = { payment?: string | null; status: string; netValue?: number | null; anticipationDate?: string | null };
-/** O Asaas antecipa o cartão sozinho, se aprovar. Enquanto não responde, o líquido é uma estimativa; se não antecipar, vale o prazo normal. */
+type Divisao = { valor: number; carteira: string };
+/** A parte combinada com o revendedor, quando a venda é de um sistema dele. Nos planos do dono a comissão do parceiro não muda. */
+async function combinada(c: Cobranca): Promise<Divisao | null> {
+  const a = await pega<{ comissao_tipo: string | null; comissao_valor: number | null; planos: { revendedor_id: string | null }; revendedores: { carteira: string } | null } | null>(
+    banco().from("assinaturas").select("comissao_tipo, comissao_valor, planos!inner(revendedor_id), revendedores(carteira)").eq("asaas_assinatura", c.subscription ?? "").maybeSingle());
+  return a?.planos.revendedor_id && a.revendedores && a.comissao_tipo === "percentual" && c.split?.length === 1 ? { valor: Number(a.comissao_valor), carteira: a.revendedores.carteira } : null;
+}
+/** O Asaas só deixa mudar a divisão do cartão confirmado e ainda não antecipado. */
+async function divide(c: Cobranca, d: Divisao, valor: number) {
+  if (Math.abs(Number(c.split![0].percentualValue) - valor) < 0.001) return;
+  const split = [{ walletId: d.carteira, percentualValue: valor }];
+  await asaas(`/payments/${encodeURIComponent(c.id)}`, { metodo: "PUT", corpo: { billingType: "CREDIT_CARD", value: c.value, dueDate: c.dueDate, split } });
+  c.split = split;
+}
+const lista = (id: string) => asaas<{ data: Antecipacao[] }>(`/anticipations?payment=${encodeURIComponent(id)}&limit=20`).then((r) => r.data.filter((a) => a.payment === id));
+/** Tira a margem da parte do revendedor e pede a antecipação. Se a divisão não mudar, antecipa sem a margem: o dinheiro dele não espera por ela. */
+async function pedeAntecipacao(c: Cobranca, margem: number) {
+  const d = await combinada(c);
+  if (d) await divide(c, d, Math.round(d.valor * (100 - margem)) / 100).catch((e) => console.error("margem da antecipação", c.id, e instanceof Error ? e.message : e));
+  const corpo = new FormData(); corpo.set("payment", c.id);
+  // Dois avisos juntos: o segundo pedido é recusado, mas a lista já mostra o primeiro
+  const recusado = await asaas("/anticipations", { corpo }).then(() => false, (e) => { console.error("pedido de antecipação", c.id, e instanceof Error ? e.message : e); return e instanceof ErroAsaas && e.status >= 400 && e.status < 500; });
+  return { recusado, l: await lista(c.id) };
+}
+/** Não antecipou: a parte do revendedor volta inteira. Se não der, o dono é avisado na lista de clientes. */
+async function devolveMargem(c: Cobranca) {
+  const d = await combinada(c);
+  if (!d || Math.abs(Number(c.split![0].percentualValue) - d.valor) < 0.001) return;
+  await divide(c, d, d.valor).catch(async (e) => {
+    console.error("devolver a margem", c.id, e instanceof Error ? e.message : e);
+    await pega(banco().from("assinaturas").update({ alerta: "Uma venda no cartão não foi antecipada, e a parte do revendedor ficou com o desconto da antecipação. Acerte a diferença com ele." }).eq("asaas_assinatura", c.subscription ?? ""));
+  });
+}
+/** Com margem, a central pede a antecipação de cada venda. Sem margem, o Asaas antecipa o cartão sozinho, se aprovar. Enquanto não responde, o líquido é uma estimativa; se não antecipar, vale o prazo normal. */
 async function antecipada(c: Cobranca, liquido: number) {
   if (c.billingType !== "CREDIT_CARD" || !PAGA.includes(c.status)) return null;
-  const { antecipar, taxa_antecipacao } = await config(), antes = await pega<{ antecipacao: string } | null>(banco().from("pagamentos").select("antecipacao").eq("id", c.id).maybeSingle());
+  const { antecipar, taxa_antecipacao, margem_antecipacao } = await config(), antes = await pega<{ antecipacao: string } | null>(banco().from("pagamentos").select("antecipacao").eq("id", c.id).maybeSingle());
   if (!c.anticipated && antes?.antecipacao !== "feita" && !(antecipar && c.status === "CONFIRMED")) return null;
   // Falhar aqui não pode segurar a liberação do acesso: fica a estimativa e a tarefa agendada confere de novo
-  const l = await asaas<{ data: Antecipacao[] }>(`/anticipations?payment=${encodeURIComponent(c.id)}&limit=20`).then((r) => r.data.filter((a) => a.payment === c.id), (e) => { console.error("antecipação", e instanceof Error ? e.message : e); return null; });
+  const pago = c.confirmedDate ?? c.clientPaymentDate ?? c.paymentDate ?? hojeSP(), noPrazo = c.status === "CONFIRMED" && uteis(pago, 3) >= hojeSP(), erro = (e: unknown) => { console.error("antecipação", e instanceof Error ? e.message : e); return null; };
+  let l = await lista(c.id).catch(erro), recusado = antes?.antecipacao === "nao";
+  if (l && !l.length && noPrazo && !recusado && antecipar && Number(margem_antecipacao) > 0) {
+    const r = await pedeAntecipacao(c, Number(margem_antecipacao)).catch(erro);
+    if (r) { l = r.l; recusado = r.recusado && !l.length; }
+  }
   const feita = l?.find((a) => ["CREDITED", "DEBITED", "OVERDUE"].includes(a.status)), indo = l?.find((a) => ["PENDING", "SCHEDULED"].includes(a.status));
   if (feita) return { p_antecipacao: "feita", liquido: feita.netValue ? cent(feita.netValue) : liquido, p_creditado: true, p_libera: feita.anticipationDate ?? null };
-  const pago = c.confirmedDate ?? c.clientPaymentDate ?? c.paymentDate ?? hojeSP();
-  if (indo || (!l?.length && c.status === "CONFIRMED" && uteis(pago, 3) >= hojeSP())) {
+  if (indo || (!l?.length && noPrazo && !(recusado && Number(margem_antecipacao) > 0))) {
     return { p_antecipacao: "espera", liquido: indo?.netValue ? cent(indo.netValue) : Math.round(liquido * (1 - (Number(taxa_antecipacao) / 100) * (32 / 30))), p_creditado: false, p_libera: uteis(pago, 2) };
   }
+  if (l) await devolveMargem(c);
   return { p_antecipacao: "nao", liquido };
 }
-/** Vendas que esperavam a antecipação além do prazo: confere no Asaas o que aconteceu. */
+/** Vendas à espera: além do prazo, confere no Asaas o que aconteceu. Quando é a central que pede, confere antes também, para um pedido que falhou sair de novo. */
 export async function confereAntecipacoes() {
-  const l = await pega<{ id: string }[]>(banco().from("pagamentos").select("id").eq("antecipacao", "espera").eq("estado", "paga").lt("libera_em", hojeSP()).lt("atualizado_em", new Date(Date.now() - 3600_000).toISOString()).limit(5));
+  const q = banco().from("pagamentos").select("id").eq("antecipacao", "espera").eq("estado", "paga");
+  const l = await pega<{ id: string }[]>((Number((await config()).margem_antecipacao) > 0 ? q : q.lt("libera_em", hojeSP())).lt("atualizado_em", new Date(Date.now() - 3600_000).toISOString()).order("atualizado_em").limit(5));
   for (const { id } of l) await gravaCobranca(await asaas<Cobranca>(`/payments/${encodeURIComponent(id)}`));
 }
 /** Grava a cobrança no banco, que refaz o prazo e põe na fila o aviso de liberar ou bloquear. */
