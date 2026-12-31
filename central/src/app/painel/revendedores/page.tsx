@@ -10,7 +10,7 @@ function Campos({ r, taxa }: { r?: Revendedor; taxa: number }) {
   return <>{r && <input type="hidden" name="id" value={r.id} />}
     <label className="campo">Nome<input type="text" name="nome" defaultValue={r?.nome} required maxLength={80} /></label>
     <label className="campo">E-mail<input type="email" name="email" defaultValue={r?.email} /></label>
-    <label className="campo">Código da carteira no Asaas (walletId)<input type="text" name="carteira" defaultValue={r?.carteira} required /><small>O revendedor precisa ter conta no Asaas. Ele encontra o código em Integrações.</small></label>
+    <label className="campo">Código da carteira no Asaas (walletId)<input type="text" name="carteira" defaultValue={r?.carteira} required /><small>Está na conta Asaas da pessoa, em Integrações. Quem se cadastra pela página já vem com ele.</small></label>
     <label className="campo">Sua taxa quando ele vende os sistemas dele, em %<input type="text" inputMode="decimal" name="taxa" defaultValue={br(r?.taxa ?? taxa)} required /><small>O resto, já sem a tarifa do Asaas, vai para ele.</small></label>
     <div className="dupla"><label className="campo">Comissão dele quando vende os seus planos<select name="tipo" defaultValue={r?.tipo ?? "percentual"}><option value="percentual">Porcentagem</option><option value="fixo">Valor fixo em reais</option></select></label>
       <label className="campo">Quanto<input type="text" inputMode="decimal" name="valor" defaultValue={r ? br(r.tipo === "fixo" ? r.valor / 100 : r.valor) : ""} placeholder="30" required /><small>Com 0, vale a comissão que estiver no produto.</small></label></div>
@@ -40,6 +40,6 @@ export default async function Revendedores() {
       {r.user_id ? <Certeza acao={tirarAcesso} id={r.id} botao="Tirar o acesso ao painel" aviso="Ele deixa de entrar. As vendas e a parte dele continuam. Para voltar, crie um convite novo." />
         : <Formulario acao={convidarRevendedor} botao="Criar convite para o painel" sec><input type="hidden" name="id" value={r.id} /></Formulario>}
       <details><summary>Editar o cadastro</summary><Formulario acao={salvarRevendedor} botao="Salvar" sec><Campos r={r} taxa={c.taxa} /></Formulario></details></div></details>)}</section>}
-    <section className="papel pilha"><h2>Cadastrar alguém</h2><p className="mut">Quem entra pela página de parceiros já aparece aqui sozinho. Use este cadastro para combinar uma condição especial.</p><Formulario acao={salvarRevendedor} botao="Cadastrar"><Campos taxa={c.taxa} /></Formulario></section>
+    <section className="papel pilha"><h2>Cadastrar quem já tem conta no Asaas</h2><p className="mut">Para todos os outros, mande a página de parceiros, que está em Produtos. A pessoa se cadastra só na PagLiber e aparece aqui sozinha. Depois você pode mudar a comissão dela.</p><Formulario acao={salvarRevendedor} botao="Cadastrar"><Campos taxa={c.taxa} /></Formulario></section>
   </div></>;
 }
