@@ -10,7 +10,7 @@ type Coluna = [string, (v: Venda) => string];
 const inicio: Coluna[] = [["Pago em", (v) => celula(diaBr(v.pago_em ?? v.vence))], ["Cliente", (v) => celula(v.assinaturas.nome)], ["E-mail", (v) => celula(v.assinaturas.email)], ["Sistema", (v) => celula(v.assinaturas.sistemas.nome)], ["Produto", (v) => celula(v.assinaturas.planos.nome)]];
 const forma: Coluna = ["Forma", (v) => celula(nomeDaForma(v.forma, ["espera", "feita"].includes(v.antecipacao)))], valor: Coluna = ["Valor", (v) => reais(v.centavos)], tarifa: Coluna = ["Tarifas e antecipação", (v) => reais(v.centavos - v.liquido)];
 const COLUNAS: Record<"dono" | "revendedor", Coluna[]> = {
-  dono: [...inicio, ["Tipo de venda", (v) => celula(v.assinaturas.revendedores ? "Venda de revendedor" : "Venda sua")], ["Revendedor", (v) => celula(v.assinaturas.revendedores?.nome ?? "")], forma, valor, tarifa, ["Parte do revendedor", (v) => reais(v.comissao)], ["Fica com você", (v) => reais(v.liquido - v.comissao)]],
+  dono: [...inicio, ["Tipo de venda", (v) => celula(!v.assinaturas.revendedores ? "Venda sua" : v.assinaturas.planos.revendedor_id ? "Venda de revendedor" : "Venda de parceiro")], ["Quem vendeu", (v) => celula(v.assinaturas.revendedores?.nome ?? "")], forma, valor, tarifa, ["Parte de quem vendeu", (v) => reais(v.comissao)], ["Fica com você", (v) => reais(v.liquido - v.comissao)]],
   revendedor: [...inicio, forma, ["Valor líquido", (v) => reais(v.comissao)]],
 };
 

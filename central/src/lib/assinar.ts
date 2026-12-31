@@ -28,6 +28,8 @@ export async function assinar(sistema: Sistema, plano: Plano, p: Pedido): Promis
     const q = db.from("revendedores").select("*").eq("ativo", true);
     rev = await pega<Revendedor | null>((dele ? q.eq("id", plano.revendedor_id!) : q.eq("codigo", p.revendedor!)).maybeSingle());
     if (rev && dele && p.revendedor && p.revendedor !== rev.codigo) throw new Recusa("Este sistema é de outro revendedor.", 409);
+    // A comissão combinada com ele vale antes da do plano
+    if (rev && !dele && !Number(rev.valor) && plano.comissao) rev = { ...rev, tipo: "percentual", valor: Number(plano.comissao) };
     if (rev && !dele && !Number(rev.valor)) throw new Recusa("Este revendedor não vende este plano.", 409);
     if (!rev) throw new Recusa("Este link de revenda não está mais ativo.", 404);
     if (!dele && rev.tipo === "fixo" && rev.valor > plano.centavos * 0.8) throw new Recusa("A comissão deste revendedor é maior do que este plano permite.", 409);

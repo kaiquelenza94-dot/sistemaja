@@ -25,7 +25,7 @@ const chaveNova = () => `cp_${randomBytes(32).toString("base64url")}`;
 
 export async function entrar(_: Estado, f: FormData): Promise<Estado> {
   const { error } = await (await login()).auth.signInWithPassword({ email: t(f, "email"), password: String(f.get("senha") ?? "") });
-  if (error) return { erro: error.code === "invalid_credentials" ? "E-mail ou senha incorretos." : "Não consegui entrar agora. Tente de novo." };
+  if (error) return { erro: error.code === "email_not_confirmed" ? "Confirme o seu e-mail pelo link que mandamos." : error.code === "invalid_credentials" ? "E-mail ou senha incorretos." : "Não consegui entrar agora. Tente de novo." };
   redirect("/painel");
 }
 export async function sair() { await (await login()).auth.signOut(); redirect("/entrar"); }
@@ -56,16 +56,24 @@ export const ligarSistema = async (_: Estado, f: FormData) => comoDono(async () 
   return { certo: ativo ? "Vendas abertas." : "Vendas pausadas. Quem já assina continua." };
 });
 
+/** Comissão vazia = o produto não aparece para quem quer revender. */
+function revenda(f: FormData) {
+  const c = t(f, "comissao"), comissao = c ? centavos(c) / 100 : null, vagas = Number(t(f, "vagas") || 0);
+  if (comissao !== null && !(comissao >= 1 && comissao <= 90)) throw new Aviso("A comissão do parceiro vai de 1 a 90%.");
+  if (!Number.isInteger(vagas) || vagas < 0 || vagas > 1000) throw new Aviso("Use de 0 a 1000 sistemas.");
+  return { comissao, vagas };
+}
 export const criarPlano = async (_: Estado, f: FormData) => comoDono(async () => {
-  const nome = t(f, "nome").slice(0, 60), valor = preco(f);
-  if (!nome) throw new Aviso("Escreva o nome do plano.");
-  await pega(banco().from("planos").insert({ sistema_id: id(f), nome, codigo: codigo(nome), centavos: valor }));
-  return { certo: "Plano criado." };
+  const nome = t(f, "nome").slice(0, 60), centavos = preco(f);
+  if (!nome) throw new Aviso("Escreva o nome do produto.");
+  await pega(banco().from("planos").insert({ sistema_id: id(f, "sistema"), nome, codigo: codigo(nome), centavos, ...revenda(f) }));
+  return { certo: "Produto cadastrado. O link de venda já está na lista." };
 });
 export const salvarPlano = async (_: Estado, f: FormData) => comoDono(async () => {
-  const valor = preco(f);
-  await pega(banco().from("planos").update({ centavos: valor, ativo: f.get("ativo") === "on" }).eq("id", id(f)));
-  return { certo: "Salvo. O preço novo vale para quem assinar a partir de agora." };
+  const nome = t(f, "nome").slice(0, 60), centavos = preco(f);
+  if (!nome) throw new Aviso("Escreva o nome do produto.");
+  await pega(banco().from("planos").update({ nome, centavos, ativo: f.get("ativo") === "on", ...revenda(f) }).eq("id", id(f)).is("revendedor_id", null));
+  return { certo: "Salvo. Preço e comissão novos valem para quem assinar a partir de agora." };
 });
 
 export const salvarRevendedor = async (_: Estado, f: FormData) => comoDono(async () => {

@@ -8,9 +8,10 @@ import { financeiro, type Conta } from "@/lib/saque";
 const ESTADOS: Record<string, [string, string]> = { DONE: ["Pago", "ok"], PENDING: ["Em andamento", "alerta"], BANK_PROCESSING: ["No banco", "alerta"], CANCELLED: ["Cancelado", ""], FAILED: ["Não saiu", "ruim"] };
 
 /** O que já dá para sacar, o que ainda vai liberar e os saques feitos. */
-export async function Financeiro({ de, acao, desligado }: { de: Conta; acao: (antes: Estado, f: FormData) => Promise<Estado>; desligado: string }) {
+export async function Financeiro({ de, acao, desligado, aviso }: { aviso?: React.ReactNode; de: Conta; acao: (antes: Estado, f: FormData) => Promise<Estado>; desligado: string }) {
   const [{ pendente, conta, falha }, { antecipar }] = await Promise.all([financeiro(de), config()]), hoje = hojeSP(), tudo = (conta?.disponivel ?? 0) + pendente.total;
   return <><h1>Financeiro</h1>
+    {aviso}
     <section className="carteira" aria-label="Saldos">
       <div className="saldos"><p><span>Livre para sacar</span><b className="n">{conta ? brl(conta.disponivel) : "-"}</b>{!conta && <small>{falha ? "não consegui consultar agora" : desligado}</small>}</p><p><span>A caminho</span><b className="n">{brl(pendente.total)}</b></p></div>
       {conta && tudo > 0 && <div className="trilha" aria-hidden="true"><i style={{ width: `${(100 * conta.disponivel) / tudo}%` }} /></div>}

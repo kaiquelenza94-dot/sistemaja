@@ -9,6 +9,7 @@ O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação
 | Painel do revendedor: vendas, clientes, links e conta dele | `/revendedor` |
 | Tela de pagamento (Pix, boleto e cartão) | `/pagar/<assinatura>` |
 | Link de venda, com ou sem revendedor | `/assinar/<sistema>/<plano>?r=<revendedor>` |
+| Página aberta de parceiros e de quem quer revender | `/parceiro/<sistema>` |
 | Ligação com os sistemas | `/api/v1` e `integracao/central.ts` |
 
 ## Como funciona
@@ -24,6 +25,10 @@ O dinheiro fica no Asaas: a central só cria as cobranças e guarda a situação
 Nos dois casos a cobrança é criada na sua conta Asaas: estorno e contestação do cliente final chegam a você.
 
 **Marca**: Pix e boleto aparecem na sua página, sem nada do Asaas. Restam dois lugares fora do nosso controle: o aplicativo do banco de quem paga mostra o nome cadastrado na conta Asaas (e pode mostrar o Asaas como instituição), e o cartão é digitado na página do Asaas com a sua logo, para o número do cartão nunca passar pelo nosso servidor.
+
+**Produtos, parceiros e página aberta**: em Produtos ficam nome, preço, link de venda e a comissão de cada produto seu. Parceiro é quem vende os seus planos e ganha essa porcentagem de cada mensalidade; revendedor é quem vende os próprios sistemas. Com comissão, o produto entra em `/parceiro/<sistema>`, onde qualquer pessoa cria a conta sem convite: confirma o e-mail, informa os dados e a central abre a conta de recebimento dela no Asaas (subconta), já com divisão e saque ligados. Um plano com "sistemas próprios" libera o cadastro desses produtos enquanto estiver pago; o vínculo é o e-mail, que precisa ser o mesmo na compra e no painel. CPF e endereço vão só para o Asaas. A comissão combinada no cadastro do revendedor, se houver, vale antes da do produto.
+
+Para a página funcionar, a sua conta Asaas precisa ser CNPJ. O Asaas começa com um período de avaliação: até 10 subcontas, R$ 2.000 em cobranças cada, por até 60 dias. Os documentos são pedidos em Financeiro, no painel da pessoa: arquivo simples vai pela PagLiber; documento com foto e selfie abrem uma página do Asaas, que não dá para trocar. Sem o contrato de BaaS (com o gerente da conta), o Asaas também manda ao parceiro um e-mail de ativação com o nome dele. Com BaaS esses e-mails somem, mas o Asaas exige mostrar a marca e o texto de responsabilidade dele nas suas telas. No Supabase, deixe a confirmação de e-mail ligada, inclua `https://ENDERECO/api/confirma` nos Redirect URLs e configure um SMTP próprio, porque o de teste manda poucos e-mails por hora.
 
 **Painel do revendedor**: em Revendedores, "Criar convite para o painel" dá um link que vale 30 dias e serve uma vez. A pessoa cria a senha, cadastra os produtos dela (nome, logo, cor e preço) e vê só as próprias vendas e clientes, sempre em valor líquido, sem falar de taxas. Quantos produtos ela pode ter em cada plataforma é o limite do plano: você define em Revendedores ou o sistema manda pela API (`limite`). Produto fora de venda que ainda tem cliente usando ocupa a vaga. Quem compra vê só a marca do revendedor. A API também devolve esse link (`painel`) ao cadastrar um revendedor.
 

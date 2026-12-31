@@ -4,6 +4,7 @@ import { banco, pega } from "@/lib/banco";
 import { centavos, paraCodigo } from "@/lib/formato";
 import { endereco, id, marca, preco, t, tenta, type Estado } from "@/lib/formulario";
 import { contaDoRevendedor, sacar } from "@/lib/saque";
+import { mandaDocumento } from "@/lib/ativar";
 import { exigeRevendedor } from "@/lib/sessao";
 
 /** O revendedor cadastra ou muda um produto dele. De quem é vem do login; o banco confere o limite do plano. */
@@ -22,4 +23,10 @@ export async function salvarMeuProduto(_: Estado, f: FormData): Promise<Estado> 
 export async function pedirSaque(_: Estado, f: FormData): Promise<Estado> {
   const eu = await exigeRevendedor();
   return tenta("/revendedor", async () => { await sacar(contaDoRevendedor(eu), id(f, "pedido"), centavos(f.get("valor"))); return { certo: "Saque pedido. Ele aparece na lista abaixo." }; });
+}
+
+/** Documento da ativação. A conta de destino vem do login. */
+export async function enviarDocumento(_: Estado, f: FormData): Promise<Estado> {
+  const eu = await exigeRevendedor();
+  return tenta("/revendedor", async () => { await mandaDocumento(eu, t(f, "documento"), f.get("arquivo")); return { certo: "Recebido." }; });
 }

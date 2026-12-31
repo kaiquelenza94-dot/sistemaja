@@ -5,14 +5,14 @@ import { Indicadores } from "@/components/Indicadores";
 import { banco, pega } from "@/lib/banco";
 import { brl } from "@/lib/formato";
 import { periodo, periodos } from "@/lib/meses";
-import { filtroDe, relatorio, vendasDe } from "@/lib/relatorio";
+import { filtroDe, relatorio, soma, vendasDe } from "@/lib/relatorio";
 import { exigeRevendedor } from "@/lib/sessao";
 
 /** As vendas de um revendedor, do lado dele: só o valor líquido, o que ele recebe. */
 export default async function MinhasVendas({ searchParams }: PageProps<"/revendedor">) {
   const eu = await exigeRevendedor(), q = await searchParams, p = periodo(q.periodo), db = banco();
   const f = filtroDe({ produto: q.produto, revendedor: eu.id, de: p.de, ate: p.ate });
-  const [r, vendas, usados] = await Promise.all([relatorio(f), vendasDe(f), pega<{ id: string; nome: string; revendedor_id: string | null }[]>(db.from("planos").select("id, nome, revendedor_id").or(`revendedor_id.eq.${eu.id}${Number(eu.valor) > 0 ? ",revendedor_id.is.null" : ""}`).order("nome"))]), v = r.revenda;
+  const [r, vendas, usados] = await Promise.all([relatorio(f), vendasDe(f), pega<{ id: string; nome: string; revendedor_id: string | null }[]>(db.from("planos").select("id, nome, revendedor_id").or(`revendedor_id.eq.${eu.id}${Number(eu.valor) > 0 ? ",revendedor_id.is.null" : ",and(revendedor_id.is.null,comissao.not.is.null)"}`).order("nome"))]), v = { parte: soma(r, "parte"), vendas: soma(r, "vendas") };
   return <><h1>Minhas vendas</h1>
     <form className="filtro"><select name="periodo" aria-label="Período" defaultValue={p.codigo}>{periodos().map(([c, n]) => <option key={c} value={c}>{n}</option>)}</select>
       <select name="produto" aria-label="Produto" defaultValue={f.produto}><option value="">Todos os produtos</option>{usados.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select><button className="btn sec">Filtrar</button></form>

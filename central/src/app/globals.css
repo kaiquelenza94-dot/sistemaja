@@ -35,6 +35,7 @@ code,.cod{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anyw
 .nums>div:first-child{background:var(--marca);border-color:var(--marca);color:#fff}.nums>div:first-child .mut,.nums>div:first-child small{color:#ffffffc7}
 .dias{display:flex;align-items:end;gap:3px;height:150px;margin-top:20px;border-bottom:1px solid var(--linha)}.dias span{position:relative;flex:1;height:100%;display:flex;align-items:end;justify-content:center}.dias i{display:block;width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--marca)}.dias span:hover i,.dias span:focus-visible i{background:var(--verde)}
 .dias span:hover::after,.dias span:focus-visible::after{content:attr(data-v);position:absolute;z-index:2;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);padding:5px 10px;border-radius:8px;background:var(--tinta);color:#fff;font-size:14px;white-space:nowrap}.dias .ini::after{left:0!important;transform:none!important}.dias .fim::after{left:auto!important;right:0;transform:none!important}
+.selo-largo{padding:14px 16px;border-radius:14px;background:#fdf0d2;color:var(--alerta)}
 .carteira{display:grid;gap:18px;padding:26px 28px;border-radius:24px;background:var(--marca);color:#fff}.saldos{display:flex;justify-content:space-between;align-items:end;gap:16px 28px;flex-wrap:wrap}.saldos p{margin:0}.saldos span,.carteira small{color:#ffffffc7}.saldos b{display:block;font-size:22px;letter-spacing:-.02em;line-height:1.25}.saldos p:first-child b{font-size:42px;letter-spacing:-.035em}.saldos small{display:block}
 .trilha{height:10px;border-radius:99px;background:repeating-linear-gradient(115deg,#ffffff52 0 5px,#ffffff1f 5px 10px)}.trilha i{display:block;height:100%;border-radius:99px;background:var(--verde)}
 .carteira form{display:grid;gap:12px;padding-top:18px;border-top:1px solid #ffffff2e}.carteira input{background:#fff;color:var(--tinta)}.carteira .btn{background:var(--verde);color:#0c1510}.carteira .erro,.carteira .certo{padding:10px 14px;border-radius:10px;background:#fff}
@@ -68,6 +69,10 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .espera{display:flex;gap:10px;align-items:center;font-size:15px;color:var(--suave)}.espera::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--marca);animation:pisca 1.6s infinite}@keyframes pisca{50%{opacity:.25}}
 .feito{width:60px;height:60px;border-radius:50%;background:#dcf5e4;color:var(--ok);display:grid;place-items:center}
 .porta{min-height:100dvh;display:grid;place-items:center;padding:20px}.porta .papel{width:min(100%,400px)}
+
+.vitrine{display:grid;gap:16px;align-content:start}.vitrine .topo-loja{margin-bottom:6px}.vitrine .btn{justify-self:start}.balcao.vitrine>*{width:min(100%,620px)}
+.ofertas{list-style:none;margin:0;padding:0}.ofertas li{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--linha)}.ofertas li:last-child{border:0;padding-bottom:0}.ofertas small{display:block}.ofertas .n{text-align:right}
+.passos{margin:0;padding-left:22px;display:grid;gap:8px}
 
 @media(max-width:860px){
  .casca{grid-template:auto 1fr/minmax(0,1fr)}

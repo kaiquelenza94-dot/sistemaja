@@ -1,11 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CampoMarca } from "@/components/CampoMarca";
 import { Certeza, Formulario } from "@/components/Formulario";
-import { criarPlano, ligarSistema, salvarLigacao, salvarPlano, salvarSistema, trocarChave } from "@/lib/acoes";
+import { ligarSistema, salvarLigacao, salvarSistema, trocarChave } from "@/lib/acoes";
 import { banco, pega, type Plano, type Sistema } from "@/lib/banco";
 import { brl, ehUuid } from "@/lib/formato";
 import { exigeDono } from "@/lib/sessao";
-import { enderecoDoSite } from "@/lib/site";
 
 export default async function UmSistema({ params }: PageProps<"/painel/sistemas/[id]">) {
   await exigeDono();
@@ -14,12 +14,7 @@ export default async function UmSistema({ params }: PageProps<"/painel/sistemas/
   const planos = s.planos.filter((p) => !p.revendedor_id).sort((a, b) => a.centavos - b.centavos), eu = <input type="hidden" name="id" value={s.id} />;
   return <><h1>{s.nome}</h1><div className="duas">
     <div className="pilha">
-      <section className="papel pilha"><h2>Seus planos mensais</h2>
-        {planos.map((p) => <details key={p.id}><summary>{p.nome}, {brl(p.centavos)} por mês{!p.ativo && " (fora de venda)"}</summary><div className="pilha">
-          <p><small>Link de venda</small><br /><a className="cod" href={`/assinar/${s.slug}/${p.codigo}`}>{enderecoDoSite()}/assinar/{s.slug}/{p.codigo}</a></p><p><small>Código do plano no sistema: <code>{p.codigo}</code></small></p>
-          <Formulario acao={salvarPlano} botao="Salvar plano" sec><input type="hidden" name="id" value={p.id} /><label className="campo">Preço por mês<input type="text" inputMode="decimal" name="preco" defaultValue={(p.centavos / 100).toFixed(2).replace(".", ",")} required /></label><label className="fila"><input type="checkbox" name="ativo" defaultChecked={p.ativo} /> À venda</label></Formulario></div></details>)}
-        <details open={!planos.length}><summary>Novo plano</summary><Formulario acao={criarPlano} botao="Criar plano">{eu}<div className="dupla"><label className="campo">Nome do plano<input type="text" name="nome" required maxLength={60} /></label><label className="campo">Preço por mês<input type="text" inputMode="decimal" name="preco" placeholder="129,90" required /></label></div></Formulario></details>
-      </section>
+      <section className="papel pilha"><h2>Produtos deste sistema</h2>{planos.length ? <div>{planos.map((p) => <p key={p.id}><b>{p.nome}</b>, {brl(p.centavos)} por mês{!p.ativo && " (fora de venda)"}</p>)}</div> : <p className="mut">Nenhum produto ainda.</p>}<div><Link className="btn sec" href="/painel/produtos">{planos.length ? "Abrir Produtos" : "Cadastrar produto"}</Link></div></section>
       <section className="papel pilha"><h2>Marca na tela de pagamento</h2><Formulario acao={salvarSistema} botao="Salvar marca">{eu}<CampoMarca nome={s.nome} cor={s.cor} logo={s.logo} /><label className="fila"><input type="checkbox" name="propria" defaultChecked={!!(s.cor || s.logo)} /> Usar esta marca, e não a da central</label></Formulario></section>
     </div>
     <div className="pilha">
