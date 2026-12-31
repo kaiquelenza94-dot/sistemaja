@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
-export type ShellItem = { href: string; label: string; icon: string; group: string; exact?: boolean };
+/** `full` recarrega a página: usado para ir a outro painel, que tem atalho de celular próprio. */
+export type ShellItem = { href: string; label: string; icon: string; group: string; exact?: boolean; full?: boolean };
 type Tip = { title: string; text: string; href: string; label: string; icon?: string; external?: boolean };
 
 const ICONS: Record<string, string> = {
@@ -91,17 +92,17 @@ export default function AdminShell({
           <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{g}</p>
           <ul className="space-y-1">
             {items.filter((i) => i.group === g).map((i) => {
-              const on = isActive(i);
+              const on = isActive(i), Tag = i.full ? "a" : Link;
               return (
                 <li key={i.href}>
-                  <Link
+                  <Tag
                     href={i.href || "/"}
                     onClick={() => setOpen(false)}
                     className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${on ? "brand-grad text-white shadow-md" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"}`}
                   >
                     <Icon name={i.icon} className="h-[18px] w-[18px]" />
                     {i.label}
-                  </Link>
+                  </Tag>
                 </li>
               );
             })}

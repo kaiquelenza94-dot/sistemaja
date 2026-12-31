@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "@/components/AdminShell";
 
-type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+type PromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }>; manifesto?: string };
 declare global { interface Window { __instalar?: PromptEvent } }
 
 type Device = "instalado" | "iphone" | "android" | "computador";
@@ -17,25 +17,35 @@ const nothing = () => () => {};
 const STEPS: Record<Exclude<Device, "instalado">, string[]> = {
   iphone: ["Abra esta página no Safari.", "Toque no botão Compartilhar (quadrado com a seta para cima).", "Escolha \"Adicionar à Tela de Início\" e toque em Adicionar."],
   android: ["Abra esta página no Chrome.", "Toque nos três pontinhos, no canto de cima.", "Escolha \"Adicionar à tela inicial\" ou \"Instalar app\"."],
-  computador: ["Abra este sistema no navegador do celular.", "Entre com o mesmo e-mail e senha.", "Toque em \"Colocar na tela do celular\"."],
+  computador: ["Abra este endereço no navegador do celular.", "Entre com o mesmo e-mail e senha.", "Toque em \"Colocar na tela do celular\"."],
 };
 
-/** Botão que coloca o atalho do sistema na tela inicial. `card` = aviso grande que a pessoa pode fechar. */
-export default function InstallApp({ card }: { card?: boolean }) {
+/** A oferta só vale para a página em que o navegador a fez: em outro painel ela instalaria o atalho errado. */
+const manifest = () => document.querySelector<HTMLLinkElement>('link[rel="manifest"]')?.href ?? "";
+
+/**
+ * Botão que coloca o atalho do sistema na tela inicial. `card` = aviso grande que a pessoa pode fechar.
+ * `address` = painel da plataforma ("/painel" ou "/admin"): cada um lembra sozinho se o aviso foi fechado.
+ */
+export default function InstallApp({ card, address }: { card?: boolean; address?: string }) {
+  const closedKey = `atalho-fechado${address ?? ""}`;
   const dev = useSyncExternalStore<Device | null>(nothing, device, () => null);
-  const closedBefore = useSyncExternalStore(nothing, () => { try { return localStorage.getItem("atalho-fechado") === "1"; } catch { return false; } }, () => true);
+  const closedBefore = useSyncExternalStore(nothing, () => { try { return localStorage.getItem(closedKey) === "1"; } catch { return false; } }, () => true);
   const [offer, setOffer] = useState<PromptEvent | null>(null);
   const [help, setHelp] = useState(false);
   const [closed, setClosed] = useState(false);
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    const ready = () => setOffer(window.__instalar ?? null);
+    const ready = () => setOffer(window.__instalar?.manifesto === manifest() ? window.__instalar! : null);
+    // Quem chega aqui vindo do login não recarrega a página, e o script do KeepInstall não roda
+    const offered = (e: Event) => { e.preventDefault(); window.__instalar = Object.assign(e as PromptEvent, { manifesto: manifest() }); ready(); };
     const installed = () => { window.__instalar = undefined; setDone(true); };
     ready();
     window.addEventListener("instalar-pronto", ready);
+    window.addEventListener("beforeinstallprompt", offered);
     window.addEventListener("appinstalled", installed);
-    return () => { window.removeEventListener("instalar-pronto", ready); window.removeEventListener("appinstalled", installed); };
+    return () => { window.removeEventListener("instalar-pronto", ready); window.removeEventListener("beforeinstallprompt", offered); window.removeEventListener("appinstalled", installed); };
   }, []);
 
   if (!dev || dev === "instalado" || done) return null;
@@ -51,7 +61,7 @@ export default function InstallApp({ card }: { card?: boolean }) {
   }
   function close() {
     setClosed(true);
-    try { localStorage.setItem("atalho-fechado", "1"); } catch { /* navegação privada */ }
+    try { localStorage.setItem(closedKey, "1"); } catch { /* navegação privada */ }
   }
 
   const steps = help && (

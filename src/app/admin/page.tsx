@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import Link from "next/link";
 import { brl } from "@/lib/format";
 import { loadOwner } from "@/lib/dono";
@@ -27,6 +28,7 @@ export default async function OwnerAdmin({ searchParams }: PageProps<"/admin">) 
 
   return (
     <div className="space-y-6">
+      <InstallApp card address="/admin" />
       <div className="hero-grad rounded-3xl border border-slate-200 p-7">
         <h2 className="text-3xl font-bold">Sua plataforma hoje</h2>
         <p className="mt-2 max-w-xl text-slate-400">{active.length} assinantes pagando e {products.length} sistemas à venda. Seus assinantes atendem {totalClients} clientes, que pagam {brl(gmv)} por mês a eles. Sua receita recorrente é {brl(mrr)} por mês.</p>

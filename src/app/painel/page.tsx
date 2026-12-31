@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import { nicheKey } from "@/lib/estetica";
 import Link from "next/link";
 import { getUser } from "@/lib/supabase/server";
@@ -71,6 +72,7 @@ export default async function PainelPage({ searchParams }: PageProps<"/painel">)
   const first = (profile?.full_name || user!.email || "").split(" ")[0].split("@")[0];
   return (
     <div className="space-y-6">
+      <InstallApp card address="/painel" />
       <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7">
         <h2 className="text-3xl font-bold tracking-tight text-slate-900">Olá, {first}!</h2>
         <p className="mt-2 max-w-xl text-slate-600">
