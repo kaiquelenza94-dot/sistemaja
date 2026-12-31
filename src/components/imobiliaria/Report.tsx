@@ -1,0 +1,34 @@
+import { loadProperties, realtyAccess } from "@/lib/imobiliaria-dados";
+import { howLong, loadNumbers, vgv } from "@/lib/imobiliaria-numeros";
+import { kindLabel, leadSource, price } from "@/lib/imobiliaria";
+import { dayOf } from "@/lib/clinica-dados";
+import { allRows } from "@/lib/estudio-dados";
+import { addDays, brShort, diffDays } from "@/lib/estudio";
+import { period } from "@/lib/period";
+import { brl } from "@/lib/format";
+import { AreaChart, Donut } from "@/components/charts";
+import { Kpis } from "@/components/clinica/bits";
+import Period from "@/components/imobiliaria/Period";
+
+/** Relatórios comerciais: funil, origem dos leads, vendas, locações, carteira e dinheiro. */
+export default async function Report({ slug, sp }: { slug: string; sp: Record<string, string | string[] | undefined> }) {
+  const { s, supabase, all } = await realtyAccess(slug, ["gerente", "financeiro"]), p = period(sp);
+  // O financeiro não lê leads nem visitas: para ele esses blocos ficam de fora.
+  const [n, props, cash] = await Promise.all([loadNumbers(supabase, s.id, p), loadProperties(supabase, s.id), allRows<{ kind: string; amount_cents: number }>((x, y) => supabase.from("cash_entries").select("kind, amount_cents").eq("system_id", s.id).gte("occurred_on", p.de).lte("occurred_on", p.ate).order("id").range(x, y))]);
+  const sum = (k: string) => cash.filter((e) => e.kind === k).reduce((t, e) => t + e.amount_cents, 0), days = Math.min(diffDays(p.ate, p.de) + 1, 366), step = Math.max(1, Math.ceil(days / 31)), pts = Array.from({ length: Math.ceil(days / step) }, (_, i) => addDays(p.de, i * step)), per = pts.map(() => 0);
+  for (const l of n.leads) { const i = Math.floor(diffDays(dayOf(l.created_at), p.de) / step); if (i >= 0 && i < per.length) per[i]++; }
+  const count = <T,>(l: T[], f: (x: T) => string) => { const m = new Map<string, number>(); for (const x of l) m.set(f(x), (m.get(f(x)) ?? 0) + 1); return [...m].sort((x, y) => y[1] - x[1]); };
+  const src = count(n.leads, (l) => leadSource(l.source)), pie = src.length > 5 ? [...src.slice(0, 4), ["Outros", src.slice(4).reduce((t, x) => t + x[1], 0)] as [string, number]] : src, lost = count(n.leads.filter((l) => l.stage === "perdido"), (l) => l.lost_reason ?? "Sem motivo");
+  const order = ["novo", "contato", "visita", "proposta", "contrato", "ganho"], reach = (k: string) => n.leads.filter((l) => order.indexOf(l.stage) >= order.indexOf(k)).length, steps: [string, number][] = [["Leads recebidos", n.leads.length], ["Foram atendidos", n.leads.filter((l) => l.first_contact_at).length], ["Chegaram à visita", reach("visita")], ["Fizeram proposta", reach("proposta")], ["Fecharam", reach("ganho")]];
+  const live = props.filter((x) => x.status === "disponivel"), stock = count(live, (x) => kindLabel(x.kind)), sold = n.sales.map((x) => ({ x, p: props.find((y) => y.id === x.property_id) })).filter((y) => y.p), time = sold.length ? Math.round(sold.reduce((t, y) => t + Math.max(0, diffDays(y.x.signed_on!, dayOf(y.p!.created_at))), 0) / sold.length) : null, disc = sold.filter((y) => y.p!.sale_cents).map((y) => 1 - y.x.amount_cents / y.p!.sale_cents!), old = [...live].sort((x, y) => x.created_at.localeCompare(y.created_at)).slice(0, 8), seen = [...live].sort((x, y) => y.views - x.views).slice(0, 8);
+  const table = (title: string, head: string, rows: [string, string][], empty: string) => <div className="card overflow-x-auto p-0"><h3 className="p-4 font-bold">{title}</h3><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-slate-500"><tr><th className="p-3">Nome</th><th className="p-3 text-right">{head}</th></tr></thead><tbody>{!rows.length && <tr><td colSpan={2} className="p-5 text-center text-slate-500">{empty}</td></tr>}{rows.map(([k, v], i) => <tr key={k + i} className="border-t border-slate-100"><td className="p-3 font-medium">{k}</td><td className="p-3 text-right">{v}</td></tr>)}</tbody></table></div>;
+  return (
+    <div className="space-y-6"><Period {...p} />
+      <Kpis items={[["Vendido", n.sales.length ? price(vgv(n.sales)) : "R$ 0", `${n.sales.length} ${n.sales.length === 1 ? "venda" : "vendas"}, preço médio ${n.sales.length ? price(Math.round(vgv(n.sales) / n.sales.length)) : "sem dados"}`], ["Locações novas", String(n.rents.length), n.rents.length ? `${brl(vgv(n.rents))} por mês` : "nenhuma no período"], ["Comissão da imobiliária", brl(n.signed.reduce((t, x) => t + x.fee_cents, 0)), "dos contratos assinados"], ["Saldo do caixa", brl(sum("in") - sum("out")), `${brl(sum("in"))} entrou, ${brl(sum("out"))} saiu`]]} />
+      <Kpis items={[...(all ? [["Leads", String(n.leads.length), `primeira resposta em ${howLong(n.minutes(n.leads))}`], ["Visitas realizadas", String(n.visits.filter((v) => v.status === "realizada").length), `${n.visits.filter((v) => v.status === "faltou").length} não vieram`]] as [string, string, string][] : []), ["Tempo para vender", time === null ? "Sem dados" : `${time} dias`, "do cadastro à assinatura"], ["Desconto na venda", disc.length ? `${((disc.reduce((t, v) => t + v, 0) / disc.length) * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%` : "Sem dados", "média sobre o preço pedido"]]} />
+      {all && <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]"><div className="card"><h3 className="font-bold">Leads no período</h3><div className="mt-3"><AreaChart values={per.length ? per : [0, 0]} labels={[0, 0.5, 1].map((f) => brShort(pts[Math.round((pts.length - 1) * f)]))} /></div></div><div className="card"><h3 className="mb-4 font-bold">Origem dos leads</h3>{pie.length ? <Donut parts={pie.map(([label, value]) => ({ label, value }))} center={String(n.leads.length)} sub="leads" /> : <p className="py-10 text-center text-sm text-slate-400">Sem leads no período.</p>}</div></div>}
+      <div className="grid gap-6 lg:grid-cols-2">{all && <div className="card space-y-3"><h3 className="font-bold">Do lead ao negócio</h3>{steps.map(([l, v]) => <div key={l} className="text-sm"><div className="flex justify-between"><span>{l}</span><b>{v}{n.leads.length ? ` · ${Math.round((v / n.leads.length) * 100)}%` : ""}</b></div><div className="mt-1 h-3 overflow-hidden rounded-full bg-slate-100"><div className="brand-grad h-full rounded-full" style={{ width: `${n.leads.length ? (v / n.leads.length) * 100 : 0}%` }} /></div></div>)}</div>}
+        {all && table("Por que perdemos", "Leads", lost.map(([k, v]) => [k, String(v)]), "Nenhum lead perdido no período.")}{table("Carteira disponível por tipo", "Imóveis", stock.map(([k, v]) => [k, String(v)]), "Nenhum imóvel disponível.")}{table("Mais vistos no site", "Acessos", seen.map((x) => [`${x.code} ${x.title}`, String(x.views)]), "Sem acessos ainda.")}{table("Há mais tempo na carteira", "Dias", old.map((x) => [`${x.code} ${x.title}`, String(diffDays(p.today, dayOf(x.created_at)))]), "Nenhum imóvel disponível.")}</div>
+    </div>
+  );
+}

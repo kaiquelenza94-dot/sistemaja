@@ -1,5 +1,7 @@
 import { loadMember, SUB_LABEL, SUB_TONE } from "@/lib/portal";
 import { brl } from "@/lib/format";
+import { isPet } from "@/lib/petshop";
+import { MyPackages } from "@/components/petshop/Site";
 import Link from "next/link";
 import ClientPlanForm from "../minha-conta/ClientPlanForm";
 
@@ -12,6 +14,7 @@ export default async function MeuPlano({ params, searchParams }: PageProps<"/s/[
   const current = m.subs.filter((x) => x.status !== "canceled");
   return (
     <div className="space-y-6">
+      {isPet(m.s.niche_slug) && <MyPackages slug={slug} />}
       {chosen && (
         <div className="card">
           <h2 className="font-bold text-slate-900">Assinar: {chosen.name} · {brl(chosen.price_cents)}/mês</h2>

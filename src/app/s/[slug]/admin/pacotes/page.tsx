@@ -1,3 +1,8 @@
+import { lawGate } from "@/lib/advocacia-dados";
+import { realtyGate } from "@/lib/imobiliaria-dados";
+import { clinicGate } from "@/lib/clinica-dados";
+import { isPet } from "@/lib/petshop";
+import PetPackages from "@/components/petshop/Packages";
 import { getSystem } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { savePackage, deletePackage } from "@/lib/actions/admin";
@@ -6,19 +11,23 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
-export default async function Pacotes({ params }: PageProps<"/s/[slug]/admin/pacotes">) {
+export default async function Pacotes({ params, searchParams }: PageProps<"/s/[slug]/admin/pacotes">) {
   const s = await getSystem((await params).slug);
+  if (isPet(s.niche_slug)) return <PetPackages slug={s.slug} sp={await searchParams} />;
+  await clinicGate(s);
+  await realtyGate(s);
+  await lawGate(s);
   const supabase = await createClient();
   const [{ data: services }, { data: packs }, { data: members }] = await Promise.all([
     supabase.from("services").select("id,name,price_cents").eq("system_id", s.id).eq("active", true).order("name"),
-    supabase.from("client_plans").select("*, profiles(full_name)").eq("system_id", s.id).eq("kind", "pacote").order("created_at", { ascending: false }),
+    supabase.from("client_plans").select("*, profiles(full_name)").eq("system_id", s.id).eq("kind", "pacote").order("sort").order("name"),
     supabase.from("system_members").select("user_id, profiles(full_name)").eq("system_id", s.id).eq("role", "client"),
   ]);
   const form = (p?: { id: string; name: string; price_cents: number; included_visits: number | null; discount_pct: number | null; service_ids: string[]; client_id: string | null; active: boolean }) => (
     <form action={savePackage} className="grid gap-3 sm:grid-cols-2">
       <input type="hidden" name="system_id" value={s.id} />
       {p && <input type="hidden" name="id" value={p.id} />}
-      <div><label className="label">Nome do pacote</label><input name="name" defaultValue={p?.name} required placeholder="Ex.: Pacote 4 cortes" className="input" /></div>
+      <div><label className="label">Nome do pacote</label><input name="name" defaultValue={p?.name} required placeholder="Ex.: Pacote 4 atendimentos" className="input" /></div>
       <div>
         <label className="label">Para quem?</label>
         <select name="client_id" defaultValue={p?.client_id ?? ""} className="input">

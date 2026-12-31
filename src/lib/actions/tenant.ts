@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { saved } from "@/lib/aviso";
 import { getUser } from "@/lib/supabase/server";
 import { freeSlots, pickProfessional } from "@/lib/slots";
 import { createMonthlySubscription, createOnePayment, AsaasError } from "@/lib/asaas";
@@ -21,6 +22,17 @@ export async function book(_: BookState, form: FormData): Promise<BookState> {
   const serviceId = String(form.get("service_id"));
   const startsAt = String(form.get("starts_at"));
   let pro = String(form.get("professional_id") || "") || null;
+  const rescheduleId = String(form.get("reschedule_id") || "");
+  if (rescheduleId) {
+    if (!pro) {
+      const { data: old } = await supabase.from("appointments").select("ends_at, starts_at").eq("id", rescheduleId).single();
+      const dur = old ? (new Date(old.ends_at).getTime() - new Date(old.starts_at).getTime()) / 60000 : 30;
+      pro = await pickProfessional(systemId, startsAt, dur);
+    }
+    const { error } = await supabase.rpc("reschedule_appointment", { aid: rescheduleId, p_professional: pro, p_starts: startsAt, p_force: false });
+    if (error) return { error: error.message };
+    redirect(`${base}/meus-agendamentos?remarcado=1`);
+  }
   if (!pro) {
     const { data: svc } = await supabase.from("services").select("duration_min").eq("id", serviceId).single();
     pro = await pickProfessional(systemId, startsAt, svc?.duration_min ?? 30);
@@ -99,10 +111,29 @@ export async function updateProfile(form: FormData) {
   const { supabase, user } = await getUser();
   if (!user) return;
   const birthday = String(form.get("birthday") ?? "");
-  await supabase.from("profiles").update({
+  const { error } = await supabase.from("profiles").update({
     full_name: String(form.get("full_name") ?? "").trim().slice(0, 80) || null,
     phone: String(form.get("phone") ?? "").trim().slice(0, 30) || null,
     birthday: /^\d{4}-\d{2}-\d{2}$/.test(birthday) ? birthday : null,
   }).eq("id", user.id);
+  revalidatePath("/s/[slug]", "layout");
+  await saved(error);
+}
+
+/** Cliente entra na fila de espera de um dia sem vagas. */
+export async function joinWaitlist(form: FormData) {
+  const { supabase, user } = await getUser();
+  const base = String(form.get("base") || "");
+  if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}/agendar`)}`);
+  await supabase.rpc("join_waitlist", {
+    p_system: String(form.get("system_id")), p_service: String(form.get("service_id") || "") || null,
+    p_professional: String(form.get("professional_id") || "") || null, p_date: String(form.get("date")), p_period: String(form.get("period") || "qualquer"),
+  });
+  redirect(`${base}/agendar?fila=1`);
+}
+
+export async function leaveWaitlist(form: FormData) {
+  const { supabase } = await getUser();
+  await supabase.from("waitlist").update({ status: "canceled" }).eq("id", String(form.get("id")));
   revalidatePath("/s/[slug]", "layout");
 }

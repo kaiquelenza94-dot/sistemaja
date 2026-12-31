@@ -69,7 +69,7 @@ export function Donut({ parts, center, sub }: { parts: { label: string; value: n
           return el;
         })}
         <g className="rotate-90" style={{ transformOrigin: "70px 70px" }}>
-          <text x="70" y="68" textAnchor="middle" className="fill-white text-[22px] font-bold">{center}</text>
+          <text x="70" y="68" textAnchor="middle" className="fill-white font-bold" fontSize={center.length > 9 ? 13 : center.length > 6 ? 17 : 22}>{center}</text>
           <text x="70" y="86" textAnchor="middle" className="fill-slate-400 text-[10px]">{sub}</text>
         </g>
       </svg>

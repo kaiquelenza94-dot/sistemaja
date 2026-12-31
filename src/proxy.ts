@@ -21,15 +21,19 @@ export async function proxy(request: NextRequest) {
   const url = request.nextUrl.clone();
 
   const requestHeaders = new Headers(request.headers);
-  let response: NextResponse;
-  if (tenant && !url.pathname.startsWith("/s/") && !url.pathname.startsWith("/api/")) {
+  // Rotas compartilhadas que valem em qualquer endereço (login por link, nova senha)
+  const shared = url.pathname.startsWith("/auth/") || url.pathname === "/redefinir-senha" || url.pathname.startsWith("/senha/");
+  if (tenant && !shared && !url.pathname.startsWith("/s/") && !url.pathname.startsWith("/api/")) {
     requestHeaders.set("x-tenant-host", tenant);
     url.pathname = `/s/${tenant}${url.pathname === "/" ? "" : url.pathname}`;
-    response = NextResponse.rewrite(url, { request: { headers: requestHeaders } });
   } else {
     requestHeaders.delete("x-tenant-host");
-    response = NextResponse.next({ request: { headers: requestHeaders } });
   }
+  const rewrite = requestHeaders.has("x-tenant-host");
+  const build = () => (rewrite
+    ? NextResponse.rewrite(url, { request: { headers: requestHeaders } })
+    : NextResponse.next({ request: { headers: requestHeaders } }));
+  let response = build();
 
   // Renova a sessão do Supabase
   const supabase = createServerClient(
@@ -41,15 +45,33 @@ export async function proxy(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(toSet) {
+          // A página deste mesmo pedido já precisa enxergar a sessão nova
+          toSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          requestHeaders.set("cookie", request.cookies.toString());
+          response = build();
           toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
         },
       },
     },
   );
   await supabase.auth.getUser();
+
+  // Painel de gestão com pagamento vencido: vai para a tela de assinatura, que libera sozinha ao pagar
+  const panel = url.pathname.match(/^\/s\/([^/]+)\/(?:admin|pro)(?:\/|$)/);
+  if (panel) {
+    const { data: block } = await supabase.rpc("panel_block", { p_slug: decodeURIComponent(panel[1]) });
+    if (block) {
+      const to = request.nextUrl.clone();
+      to.pathname = `${tenant ? "" : `/s/${panel[1]}`}/assinatura`;
+      to.search = "";
+      const away = NextResponse.redirect(to, 303);
+      response.cookies.getAll().forEach((c) => away.cookies.set(c));
+      return away;
+    }
+  }
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4|mp3|webm|vtt)$).*)"],
 };

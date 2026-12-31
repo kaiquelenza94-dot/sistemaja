@@ -1,0 +1,25 @@
+import Link from "next/link";
+import { lawAccess, lawSettings } from "@/lib/advocacia-dados";
+import { aiReady } from "@/lib/advocacia-ia";
+import { datajudReady } from "@/lib/advocacia-cnj";
+import { saveRules } from "@/lib/actions/advocacia";
+import { docMask } from "@/lib/imobiliaria";
+import Flash from "@/components/estudio/Flash";
+import { Field, Hidden } from "@/components/clinica/bits";
+import { Check, Money, Uf } from "@/components/imobiliaria/bits";
+import { Pct, Text, type Sp } from "@/components/advocacia/bits";
+
+/** Regras do escritório: dados do contrato, prazos, honorários, Pix, sigilo e IA. */
+export default async function Config({ slug, sp }: { slug: string; sp: Sp }) {
+  const { s, a, supabase } = await lawAccess(slug, []), st = await lawSettings(supabase, s.id), back = `${a}/configuracoes`;
+  return (
+    <><Flash sp={sp} /><form action={saveRules} className="card grid gap-3 sm:grid-cols-3"><Hidden v={{ system_id: s.id, back }} /><h2 className="font-bold sm:col-span-3">Dados e regras do escritório</h2>
+      <Text name="legal_name" label="Nome no contrato" max={160} value={st.legal_name} placeholder="Sociedade ou nome do advogado" /><Text name="legal_doc" label="CNPJ ou CPF" max={20} value={docMask(st.legal_doc)} /><Text name="oab_firm" label="Registro da sociedade na OAB" max={40} value={st.oab_firm} /><Text name="address" label="Endereço" value={st.address} /><Text name="city" label="Cidade" max={80} value={st.city} /><Field label="UF"><Uf value={st.uf} /></Field>
+      <Field label="Margem interna do prazo (dias úteis)"><input type="number" name="margin_days" min={0} max={15} defaultValue={st.margin_days} className="input" /></Field><Pct name="late_fee_pct" label="Multa por atraso (%)" value={st.late_fee_pct} /><Pct name="interest_month_pct" label="Juros por mês (%)" value={st.interest_month_pct} /><Pct name="success_pct" label="Êxito padrão (%)" value={st.success_pct} /><Money name="hour" label="Valor padrão da hora" value={st.hour_cents} />
+      <div className="sm:col-span-3"><Check name="share_cases" label="Advogados veem os processos uns dos outros" on={st.share_cases} /></div><p className="text-xs text-slate-500 sm:col-span-3">Desligado, cada advogado abre só os processos em que é responsável ou da equipe. Segredo de justiça fica sempre restrito à equipe do processo.</p><div className="sm:col-span-3"><button className="btn">Salvar regras</button></div></form>
+      <form action={saveRules} className="card grid gap-3 sm:grid-cols-3"><Hidden v={{ system_id: s.id, part: "pix", back }} /><h2 className="font-bold sm:col-span-3">Pix para receber honorários</h2><Text name="pix_key" label="Chave Pix" max={80} value={st.pix_key} /><Text name="pix_name" label="Nome de quem recebe" max={40} value={st.pix_name} /><Text name="pix_city" label="Cidade" max={40} value={st.pix_city} /><p className="text-xs text-slate-500 sm:col-span-2">O código copia e cola já sai com o valor certo nas cobranças e na área do cliente. A baixa é na mão.</p><div className="sm:text-right"><button className="btn">Salvar Pix</button></div></form>
+      <form action={saveRules} className="card space-y-3"><Hidden v={{ system_id: s.id, part: "ia", back }} /><h2 className="font-bold">Inteligência artificial</h2><Check name="ai_on" label="Ligar o apoio de IA para advogados e estagiários" on={st.ai_on} /><Check name="ai_names" label="Mandar nomes e documentos reais no pedido" on={st.ai_names} /><p className="text-xs text-slate-500">Sem a segunda opção, o sistema troca nomes, CPF, telefone, e-mail e número do processo por marcas antes de mandar, e desfaz na resposta. Uma informação escrita de outro jeito no meio do texto ainda pode passar. Combine o uso com o cliente no contrato. {aiReady() ? "" : "Falta a chave da IA na plataforma: por enquanto só o resumo e o texto ao cliente funcionam, montados sem IA."}</p><button className="btn">Salvar</button></form>
+      <div className="card space-y-2 text-sm"><h2 className="font-bold">Ligações com outros serviços</h2>{([["Publicações do diário nacional", "Busca por OAB, sem chave. A busca diária sozinha precisa do agendador da plataforma."], ["Andamentos no CNJ", datajudReady() ? "Ligado." : "Falta a chave pública do CNJ na plataforma."], ["Boleto, cartão e baixa automática", s.payments_enabled ? "Ligado com a conta do Asaas." : "Falta ligar a conta do Asaas, no quadro de pagamentos desta tela."], ["Assinatura digital", "Cole o link do seu serviço em cada contrato."]] as [string, string][]).map(([l, d]) => <p key={l} className="border-t border-slate-100 pt-2"><b>{l}:</b> <span className="text-slate-500">{d}</span></p>)}</div>
+      <div className="card flex flex-wrap gap-2"><h2 className="w-full font-bold">Outros ajustes</h2>{[["/equipe", "Advogados e acessos"], ["/prazos", "Dias sem expediente"], ["/modelos?t=modelos", "Modelos de petição e contrato"], ["/mensagens?t=textos", "Mensagens automáticas"], ["/site", "Meu site"], ["/acessos", "Registro de acesso"]].map(([h, l]) => <Link key={h} href={`${a}${h}`} className="btn-outline">{l}</Link>)}</div></>
+  );
+}

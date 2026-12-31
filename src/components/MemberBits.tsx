@@ -8,14 +8,17 @@ export function Stars({ value }: { value: number }) {
   return <span className="text-amber-400" aria-label={`${value} de 5`}>{"★".repeat(value)}<span className="text-slate-600">{"★".repeat(5 - value)}</span></span>;
 }
 
-export function UpcomingRow({ a }: { a: MemberAppt }) {
+export function UpcomingRow({ a, base }: { a: MemberAppt; base: string }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="font-semibold text-slate-900">{a.services?.name}</p>
         <p className="text-sm text-slate-500">{dateTime(a.starts_at)}{a.professionals ? ` · ${a.professionals.name}` : ""}</p>
       </div>
-      <form action={cancelMyAppointment}><input type="hidden" name="id" value={a.id} /><ConfirmButton message="Cancelar este horário?">Cancelar</ConfirmButton></form>
+      <div className="flex items-center gap-2">
+        <Link href={`${base}/agendar?remarcar=${a.id}`} className="btn-outline px-3 py-1.5 text-xs">Remarcar</Link>
+        <form action={cancelMyAppointment}><input type="hidden" name="id" value={a.id} /><ConfirmButton message="Cancelar este horário?">Cancelar</ConfirmButton></form>
+      </div>
     </div>
   );
 }

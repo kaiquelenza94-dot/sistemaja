@@ -1,0 +1,36 @@
+import { CASES, activeOf, lawAccess, loadCases, loadTeam } from "@/lib/advocacia-dados";
+import { hours, lawJobLabel } from "@/lib/advocacia";
+import { saveTime } from "@/lib/actions/advocacia";
+import { dayOf } from "@/lib/clinica-dados";
+import { allRows } from "@/lib/estudio-dados";
+import { addDays, br, brShort, diffDays } from "@/lib/estudio";
+import { period } from "@/lib/period";
+import { AreaChart } from "@/components/charts";
+import Flash from "@/components/estudio/Flash";
+import { Empty, Field, Hidden, Kpis } from "@/components/clinica/bits";
+import { Check } from "@/components/imobiliaria/bits";
+import Period from "@/components/imobiliaria/Period";
+import { Act, Choice, Day, Text, casesList } from "@/components/advocacia/bits";
+
+type T = { id: string; professional_id: string; case_id: string | null; on_date: string; minutes: number; what: string; billable: boolean; bill_id: string | null };
+/** Horas trabalhadas, metas, tarefas concluídas e prazos cumpridos de cada pessoa. */
+export default async function Produtividade({ params, searchParams }: PageProps<"/s/[slug]/admin/produtividade">) {
+  const c = await lawAccess((await params).slug, CASES), { s, a, supabase } = c, sp = await searchParams, p = period(sp), back = `${a}/produtividade?de=${p.de}&ate=${p.ate}`, all = c.can(["socio"]);
+  const [times, tasks, dead, people, cases] = await Promise.all([
+    allRows<T>((x, y) => supabase.from("law_times").select("id, professional_id, case_id, on_date, minutes, what, billable, bill_id").eq("system_id", s.id).gte("on_date", p.de).lte("on_date", p.ate).order("on_date", { ascending: false }).order("id").range(x, y)),
+    allRows<{ professional_id: string | null; due_on: string | null; done_at: string }>((x, y) => supabase.from("law_tasks").select("professional_id, due_on, done_at").eq("system_id", s.id).eq("status", "feito").gte("done_at", p.startIso).lt("done_at", p.endIso).order("id").range(x, y)),
+    allRows<{ professional_id: string | null; status: string; due_on: string; done_at: string | null }>((x, y) => supabase.from("law_deadlines").select("professional_id, status, due_on, done_at").eq("system_id", s.id).in("status", ["cumprido", "perdido"]).gte("due_on", p.de).lte("due_on", p.ate).order("id").range(x, y)), loadTeam(supabase, s.id), loadCases(supabase, s.id, true),
+  ]);
+  const total = times.reduce((t, x) => t + x.minutes, 0), bill = times.filter((x) => x.billable).reduce((t, x) => t + x.minutes, 0), months = Math.max(1, (diffDays(p.ate, p.de) + 1) / 30.4), days = Math.min(diffDays(p.ate, p.de) + 1, 366), step = Math.max(1, Math.ceil(days / 31)), pts = Array.from({ length: Math.max(2, Math.ceil(days / step)) }, (_, i) => addDays(p.de, i * step)), per = pts.map(() => 0), code = new Map(cases.map((k) => [k.id, k.code])), name = new Map(people.map((x) => [x.id, x.name]));
+  for (const x of times) { const i = Math.floor(diffDays(x.on_date, p.de) / step); if (i >= 0 && i < per.length) per[i] += x.minutes / 60; }
+  const team = activeOf(people).filter((x) => all || x.id === c.me?.id).map((x) => { const m = times.filter((t) => t.professional_id === x.id), t = tasks.filter((y) => y.professional_id === x.id), d = dead.filter((y) => y.professional_id === x.id), min = m.reduce((n, y) => n + y.minutes, 0); return { x, min, goal: x.goal_minutes * months, bill: m.filter((y) => y.billable).reduce((n, y) => n + y.minutes, 0), t: t.length, onTime: t.filter((y) => !y.due_on || dayOf(y.done_at) <= y.due_on).length, ok: d.filter((y) => y.status === "cumprido").length, d: d.length }; }).sort((x, y) => y.min - x.min);
+  return (
+    <div className="space-y-5"><Flash sp={sp} /><Period {...p} />
+      <Kpis items={[["Horas lançadas", hours(total), all ? "de toda a equipe" : "suas"], ["Para cobrar", hours(bill), total ? `${Math.round((bill / total) * 100)}% do total` : "nenhuma hora"], ["Tarefas concluídas", String(all ? tasks.length : tasks.filter((t) => t.professional_id === c.me?.id).length), "no período"], ["Prazos cumpridos", dead.length ? `${Math.round((dead.filter((d) => d.status === "cumprido").length / dead.length) * 100)}%` : "Sem dados", `${dead.length} venceram`]]} />
+      {c.me ? <form action={saveTime} className="card grid gap-3 sm:grid-cols-6"><Hidden v={{ system_id: s.id, back }} /><h3 className="font-bold sm:col-span-6">Lançar horas</h3><Text name="what" label="O que você fez" required max={300} className="sm:col-span-2" /><Choice name="case_id" label="Processo" list={casesList(cases)} empty="Sem processo" className="sm:col-span-2" /><Day name="on_date" label="Dia" value={p.today} /><div className="grid grid-cols-2 gap-2"><Field label="Horas"><input type="number" name="h" min={0} max={24} defaultValue={1} className="input" /></Field><Field label="Min."><input type="number" name="m" min={0} max={59} defaultValue={0} className="input" /></Field></div><div className="sm:col-span-5"><Check name="billable" label="Hora para cobrar do cliente" on /></div><button className="btn">Lançar</button></form> : <p className="card text-sm text-slate-500">Para lançar horas, ligue a sua conta a uma pessoa em Advogados e equipe.</p>}
+      <div className="card"><h3 className="font-bold">Horas por dia</h3><div className="mt-3"><AreaChart values={per} labels={[0, 0.5, 1].map((f) => brShort(pts[Math.round((pts.length - 1) * f)]))} /></div></div>
+      <div className="card overflow-x-auto p-0"><h3 className="p-4 font-bold">Por pessoa</h3><table className="w-full min-w-[640px] text-sm"><thead className="bg-slate-50 text-left text-slate-500"><tr>{["Pessoa", "Horas e meta", "Para cobrar", "Tarefas", "No dia certo", "Prazos cumpridos"].map((h) => <th key={h} className="p-3">{h}</th>)}</tr></thead><tbody>{team.map((r) => <tr key={r.x.id} className="border-t border-slate-100"><td className="p-3"><b>{r.x.name}</b><span className="block text-xs text-slate-500">{lawJobLabel(r.x.job)}</span></td><td className="p-3">{hours(r.min)}{r.goal > 0 && <><span className="text-slate-500"> de {hours(Math.round(r.goal))}</span><div className="mt-1 h-2 w-32 overflow-hidden rounded-full bg-slate-100"><div className="brand-grad h-full" style={{ width: `${Math.min(100, (r.min / r.goal) * 100)}%` }} /></div></>}</td><td className="p-3">{hours(r.bill)}</td><td className="p-3">{r.t}</td><td className="p-3">{r.t ? `${Math.round((r.onTime / r.t) * 100)}%` : "Sem dados"}</td><td className="p-3">{r.d ? `${r.ok} de ${r.d}` : "Sem dados"}</td></tr>)}</tbody></table></div>
+      <div className="card p-0"><h3 className="p-4 font-bold sm:px-5">Últimos lançamentos</h3>{!times.length && <Empty>Nenhuma hora lançada no período.</Empty>}{times.slice(0, 60).map((x) => <div key={x.id} className="flex flex-wrap items-center gap-3 border-t border-slate-100 p-3 text-sm sm:px-5"><b className="w-16">{hours(x.minutes)}</b><span className="min-w-52 flex-1">{x.what}<span className="block text-xs text-slate-500">{[br(x.on_date), name.get(x.professional_id), x.case_id && code.get(x.case_id)].filter(Boolean).join(" · ")}</span></span>{x.billable && <span className="badge bg-blue-100 text-blue-700">{x.bill_id ? "Cobrada" : "A cobrar"}</span>}{!x.bill_id && <Act action={saveTime} v={{ system_id: s.id, id: x.id, do: "apagar", back }} sure="Apagar esse lançamento?">Apagar</Act>}</div>)}</div>
+    </div>
+  );
+}

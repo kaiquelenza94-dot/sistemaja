@@ -1,17 +1,62 @@
+import LawDashboard from "@/components/advocacia/Dashboard";
+import { isLaw } from "@/lib/advocacia";
+import { ALL as LAW_ALL, lawAccess } from "@/lib/advocacia-dados";
+import { isRealty } from "@/lib/imobiliaria";
+import { ALL, realtyAccess } from "@/lib/imobiliaria-dados";
+import RealtyDashboard from "@/components/imobiliaria/Dashboard";
+import { isNutri } from "@/lib/nutricao";
+import { TeamStrip } from "@/components/nutricao/Team";
+import { isPet } from "@/lib/petshop";
+import PetDashboard from "@/components/petshop/Dashboard";
 import Link from "next/link";
+import { isClinic } from "@/lib/clinica";
+import { clinicAccess } from "@/lib/clinica-dados";
+import ClinicDashboard from "@/components/clinica/Dashboard";
+import InstallApp from "@/components/InstallApp";
 import { getSystem, tenantBase, systemUrl } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { brl, time, todayBR, daysAgoIso, TZ } from "@/lib/format";
+import { isGym } from "@/lib/musculacao";
+import GymDashboard from "@/components/musculacao/GymDashboard";
+import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
+import FoodDashboard from "@/components/food/FoodDashboard";
+import StudioDashboard from "@/components/estudio/StudioDashboard";
 import { AreaChart, Donut, Sparkline } from "@/components/charts";
 
-type Appt = { id: string; starts_at: string; status: string; services: { name: string; price_cents: number } | null; profiles: { full_name: string | null } | null };
+type Appt = { id: string; starts_at: string; status: string; services: { name: string; price_cents: number } | null; profiles: { full_name: string | null } | null; walk_in_name?: string | null };
 
-export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">) {
+export default async function Dashboard({ params, searchParams }: PageProps<"/s/[slug]/admin">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isLaw(s.niche_slug)) {
+    const c = await lawAccess(slug, LAW_ALL);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <LawDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
+  if (isRealty(s.niche_slug)) {
+    const c = await realtyAccess(slug, ALL);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <RealtyDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
+  if (isClinic(s.niche_slug)) {
+    const c = await clinicAccess(slug, ["medico", "recepcao", "financeiro"]);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <ClinicDashboard c={c} first={(p?.full_name || c.me?.name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
+  if (isPet(s.niche_slug)) return <PetDashboard slug={slug} />;
   const base = await tenantBase(slug);
   const { user } = await getUser();
   const supabase = await createClient();
+  const food = isFood(s.niche_slug);
+  if (isStudio(s.niche_slug) || food) {
+    // Layout e página rodam em paralelo: quem não é o dono é redirecionado pelo layout.
+    const { data: role } = await supabase.rpc("system_role", { sid: s.id });
+    if (!user || role !== "admin") return null;
+    const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+    const first = (me?.full_name || user.email?.split("@")[0] || "").split(" ")[0];
+    return food ? <FoodDashboard supabase={supabase} system={s} base={base} first={first} /> : isGym(s.niche_slug) ? <GymDashboard supabase={supabase} system={s} base={base} first={first} /> : <StudioDashboard supabase={supabase} system={s} base={base} first={first} />;
+  }
   const today = todayBR();
   const since = new Date(daysAgoIso(29));
   const sinceIso = new Date(`${since.toLocaleDateString("en-CA", { timeZone: TZ })}T00:00:00-03:00`).toISOString();
@@ -21,7 +66,7 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
     supabase.from("profiles").select("full_name").eq("id", user!.id).maybeSingle(),
     supabase.from("appointments").select("id, starts_at, status, services(name,price_cents)").eq("system_id", s.id).gte("starts_at", sinceIso).order("starts_at"),
     supabase.from("system_members").select("user_id", { count: "exact", head: true }).eq("system_id", s.id).eq("role", "client"),
-    supabase.from("appointments").select("id, starts_at, status, services(name,price_cents), profiles(full_name)").eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", new Date().toISOString()).order("starts_at").limit(4),
+    supabase.from("appointments").select("id, starts_at, status, walk_in_name, services(name,price_cents), profiles(full_name)").eq("system_id", s.id).eq("status", "confirmed").gte("starts_at", new Date().toISOString()).order("starts_at").limit(4),
   ]);
   const appts = (rows ?? []) as unknown as Appt[];
   const valid = appts.filter((a) => a.status !== "canceled");
@@ -58,10 +103,12 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
 
   return (
     <div className="space-y-6">
+      <InstallApp card />
+      {isNutri(s.niche_slug) && <TeamStrip supabase={supabase} systemId={s.id} business={s.name} slug={s.slug} root={`${base}/admin`} />}
       <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
         <div className="hero-grad relative overflow-hidden rounded-3xl border border-slate-200 p-7 shadow-sm">
           <div className="relative z-10 max-w-md">
-            <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! 👋</h2>
+            <h2 className="text-4xl font-bold tracking-tight text-slate-900">Olá, {first}! <span className="emo">👋</span></h2>
             <p className="mt-2 text-slate-600">
               {todayCount > 0 ? `Você tem ${todayCount} agendamento${todayCount > 1 ? "s" : ""} hoje. Bom trabalho!` : "Nenhum agendamento hoje ainda. Divulgue seu link e encha a agenda!"}
             </p>
@@ -139,9 +186,9 @@ export default async function Dashboard({ params }: PageProps<"/s/[slug]/admin">
             <ul className="divide-y divide-slate-100">
               {(upcoming as unknown as Appt[]).map((a) => (
                 <li key={a.id} className="flex items-center gap-3 py-3">
-                  <span className="brand-soft flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold brand-text">{(a.profiles?.full_name || "C")[0]}</span>
+                  <span className="brand-soft flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold brand-text">{(a.profiles?.full_name || a.walk_in_name || "C")[0]}</span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-slate-900">{a.profiles?.full_name || "Cliente"} · {a.services?.name}</p>
+                    <p className="truncate text-sm font-semibold text-slate-900">{a.profiles?.full_name || a.walk_in_name || "Cliente"} · {a.services?.name}</p>
                     <p className="text-xs text-slate-400">{new Date(a.starts_at).toLocaleDateString("pt-BR", { timeZone: TZ, day: "2-digit", month: "2-digit" })} às {time(a.starts_at)}</p>
                   </div>
                   <span className="text-sm font-semibold text-emerald-600">{brl(a.services?.price_cents ?? 0)}</span>

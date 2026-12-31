@@ -1,0 +1,41 @@
+# Servidor que envia os lembretes pelo WhatsApp de cada negócio (Evolution API). Passo a passo em docs/lembretes-whatsapp.md
+services:
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    # Só o próprio servidor enxerga a porta: quem abre para a internet, com HTTPS, é o proxy que já roda nele
+    ports: ["127.0.0.1:${EVOLUTION_PORT:-8085}:8080"]
+    environment:
+      SERVER_URL: ${EVOLUTION_API_URL}
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD}@evolution-db:5432/evolution
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://evolution-redis:6379/0
+      # Privacidade: o servidor só envia. Conversas, contatos e histórico não são guardados
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      TELEMETRY_ENABLED: "false"
+    volumes: ["evolution_instances:/evolution/instances"]
+    depends_on:
+      evolution-db: { condition: service_healthy }
+      evolution-redis: { condition: service_started }
+  evolution-db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: evolution, POSTGRES_PASSWORD: "${EVOLUTION_DB_PASSWORD}", POSTGRES_DB: evolution }
+    volumes: ["evolution_db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U evolution"], interval: 5s, retries: 20 }
+  evolution-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: ["evolution_redis:/data"]
+volumes:
+  evolution_instances:
+  evolution_db:
+  evolution_redis:

@@ -1,7 +1,12 @@
+import { isLaw } from "@/lib/advocacia";
+import { isRealty } from "@/lib/imobiliaria";
 import "server-only";
 import { redirect } from "next/navigation";
+import { isClinic } from "@/lib/clinica";
 import { getSystem, tenantBase } from "@/lib/tenant";
 import { getUser } from "@/lib/supabase/server";
+import { isStudio } from "@/lib/estudio";
+import { isFood } from "@/lib/restaurante";
 import { todayBR } from "@/lib/format";
 
 export type MemberAppt = {
@@ -17,6 +22,11 @@ export type MemberSub = {
 export async function loadMember(slug: string, path: string) {
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
+  // No estúdio, planos e pagamentos ficam em Mensalidades
+  if (isStudio(s.niche_slug) && /^\/(meu-plano|pagamentos|fidelidade)/.test(path)) redirect(`${base}/mensalidades`);
+  if (isFood(s.niche_slug) && /^\/(meu-plano|pagamentos|meus-agendamentos)/.test(path)) redirect(`${base}/meus-pedidos`);
+  if ((isRealty(s.niche_slug) || isLaw(s.niche_slug)) && /^\/(meu-plano|pagamentos|meus-agendamentos|fidelidade)/.test(path)) redirect(`${base}/minha-area`);
+  if (isClinic(s.niche_slug) && /^\/(meu-plano|pagamentos|meus-agendamentos|fidelidade)/.test(path)) redirect(`${base}/consultas`);
   const { supabase, user } = await getUser();
   if (!user) redirect(`${base}/entrar?next=${encodeURIComponent(`${base}${path}`)}`);
   await supabase.rpc("join_system", { p_system: s.id });

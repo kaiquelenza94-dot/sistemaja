@@ -1,8 +1,13 @@
 import { loadMember } from "@/lib/portal";
 import { LoyaltyCard } from "@/components/MemberBits";
+import FoodLoyalty from "@/components/food/FoodLoyalty";
+import { isFood } from "@/lib/restaurante";
+import { getSystem } from "@/lib/tenant";
 
 export default async function Fidelidade({ params }: PageProps<"/s/[slug]/fidelidade">) {
-  const m = await loadMember((await params).slug, "/fidelidade");
+  const { slug } = await params;
+  if (isFood((await getSystem(slug)).niche_slug)) return <FoodLoyalty slug={slug} />;
+  const m = await loadMember(slug, "/fidelidade");
   return (
     <div className="space-y-6">
       <LoyaltyCard {...m.loyalty} />

@@ -1,3 +1,5 @@
+import { nicheKey } from "@/lib/estetica";
+
 /** Gera uma logo simples em SVG (monograma) sem depender de serviços externos. */
 export function monogramSvg(name: string, color: string, style = 0) {
   const words = name.trim().split(/\s+/).filter((w) => !/^(da|de|do|das|dos|e)$/i.test(w));
@@ -38,36 +40,66 @@ const GLYPHS: Record<string, Glyph[]> = {
     { body: '<circle cx="14" cy="36" r="5.5"/><circle cx="34" cy="36" r="5.5"/><path d="M17.5 32L35 7M30.5 32L13 7"/>' },
     { body: '<rect x="16" y="5" width="16" height="38" rx="8"/><path d="M16 15l16-6M16 25l16-6M16 35l16-6"/>' },
   ],
+  // Um desenho por opção: salão, estética e unhas dividem o mesmo sistema.
   salao: [
     { body: '<path d="M24 5c1.6 11 4.4 14 15 15.5-10.6 1.5-13.4 4.5-15 15.5-1.6-11-4.4-14-15-15.5C19.600 19 22.400 16 24 5z"/><path d="M38 33l1.200 3.800L43 38l-3.800 1.200L38 43l-1.200-3.800L33 38l3.800-1.200z"/>', fill: true },
-    { body: '<circle cx="24" cy="19" r="13"/><path d="M24 32v11M18 43h12"/><path d="M17 15a8 8 0 0 1 6-5"/>' },
-  ],
-  estetica: [
     { body: '<path d="M24 42C11 36 8 22 12 9c9 2 15 9 12 33z"/><path d="M24 42c13-6 16-20 12-33-9 2-15 9-12 33z"/>' },
+    { body: '<rect x="14" y="22" width="20" height="21" rx="5"/><rect x="19.500" y="6" width="9" height="16" rx="2.500"/><path d="M14 30h20"/>' },
+    { body: '<circle cx="24" cy="19" r="13"/><path d="M24 32v11M18 43h12"/><path d="M17 15a8 8 0 0 1 6-5"/>' },
     { body: '<path d="M24 5C16 17 11 24 11 31a13 13 0 0 0 26 0c0-7-5-14-13-26z"/><path d="M18 32a6 6 0 0 0 6 6"/>' },
+    { body: '<path d="M10 17l6-9h16l6 9-14 24z"/><path d="M10 17h28M18 17l6 24 6-24M16 8l8 9 8-9"/>' },
   ],
   petshop: [
     { body: '<ellipse cx="24" cy="32" rx="10" ry="8"/><circle cx="9.500" cy="22" r="4.200"/><circle cx="18.500" cy="12" r="4.200"/><circle cx="29.500" cy="12" r="4.200"/><circle cx="38.500" cy="22" r="4.200"/>', fill: true },
     { body: '<path d="M24 41S7 31 7 19a8.500 8.500 0 0 1 17-2 8.500 8.500 0 0 1 17 2c0 12-17 22-17 22z"/>' },
   ],
-  manicure: [
-    { body: '<rect x="14" y="22" width="20" height="21" rx="5"/><rect x="19.500" y="6" width="9" height="16" rx="2.500"/><path d="M14 30h20"/>' },
-    { body: '<path d="M10 17l6-9h16l6 9-14 24z"/><path d="M10 17h28M18 17l6 24 6-24M16 8l8 9 8-9"/>' },
-  ],
   personal: [
     { body: '<path d="M6 18v12M12 13v22M36 13v22M42 18v12M12 24h24"/>' },
     { body: '<path d="M27 4L10 27h13l-2 17 17-24H25z"/>', fill: true },
+  ],
+  musculacao: [
+    { body: '<path d="M4 24h40M10 14v20M16 10v28M32 10v28M38 14v20"/>' },
+    { body: '<path d="M16 20a8 8 0 1 1 16 0"/><path d="M14 20h20l5 9a14 14 0 1 1-30 0z"/>' },
+    { body: '<path d="M7 38l11-12 8 7 15-20M31 13h10v10"/>' },
+  ],
+  restaurante: [
+    { body: '<path d="M14 5v12a5 5 0 0 0 10 0V5M19 5v38M35 43V27M35 27c-5 0-6-5-6-10 0-7 3-12 6-12z"/>' },
+    { body: '<path d="M6 13c11-7 25-7 36 0L24 43z"/><path d="M9.500 18.500c9-5 20-5 29 0"/><circle cx="20" cy="24" r="2.400"/><circle cx="28.500" cy="25" r="2.400"/><circle cx="24" cy="33" r="2.400"/>' },
+  ],
+  clinica: [
+    { body: '<path d="M18 6h12v12h12v12H30v12H18V30H6V18h12z"/>' },
+    { body: '<path d="M24 41S6 31 6 18.500A9.500 9.500 0 0 1 24 14a9.500 9.500 0 0 1 18 4.500C42 31 24 41 24 41z"/><path d="M6.500 23H17l3.500-6 6 12 3.500-6h11.500"/>' },
+    { body: '<path d="M11 6H8v11a10 10 0 0 0 20 0V6h-3M18 27v5a9 9 0 0 0 18 0v-6"/><circle cx="36" cy="21.500" r="4.500"/>' },
+  ],
+  nutricao: [
+    { body: '<path d="M24 42c-10 0-16-8-16-17 0-8 6-12 11-10 2 .8 3.500 1.500 5 1.500s3-.7 5-1.500c5-2 11 2 11 10 0 9-6 17-16 17z"/><path d="M24 16c0-5 3-9 8-10M24 16c-1-3-3-5-6-6"/>' },
+    { body: '<path d="M6 25h36a18 18 0 0 1-36 0zM17 43h14"/><path d="M15 25c0-7 5-12 12-14 2 6 0 11-4 14M29 25c1-4 4-7 9-8 1 3 0 6-2 8"/>' },
+    { body: '<path d="M9 39C7 21 18 8 40 8c1 21-11 33-27 31z"/><path d="M8 43c4-11 11-19 21-25"/>' },
+  ],
+  advocacia: [
+    { body: '<path d="M24 7v33M15 41h18M9 14h30M9 14L3 28h12zM39 14l-6 14h12z"/><path d="M3 28a6 6 0 0 0 12 0M33 28a6 6 0 0 0 12 0"/>' },
+    { body: '<path d="M5 18L24 7l19 11zM8 41h32M11 36h26M13 22v11M20.500 22v11M27.500 22v11M35 22v11"/>' },
+    { body: '<path d="M24 6l16 6v11c0 10-7 16-16 19C15 39 8 33 8 23V12z"/><path d="M24 15v17M19 32h10M17 19h14"/>' },
+  ],
+  imobiliaria: [
+    { body: '<path d="M5 24L24 7l19 17M10 20v21h28V20M20 41V29h8v12"/>' },
+    { body: '<circle cx="15" cy="24" r="9"/><circle cx="15" cy="24" r="2.500"/><path d="M24 24h19v8M35 24v6"/>' },
+    { body: '<path d="M7 42V16l14-8v34M21 20h20v22M4 42h40M12 20v0M12 27v0M12 34v0M28 27h6M28 34h6"/>' },
   ],
 };
 
 /** Paletas [cor principal escura, cor de destaque clara], escolhidas à mão por nicho. */
 const PALETTES: Record<string, [string, string][]> = {
   barbearia: [["#161b26", "#c9a24b"], ["#1e3a5f", "#e8c27a"], ["#3a1f14", "#d9a066"]],
-  salao: [["#7a1646", "#f6c6d8"], ["#4c1d95", "#f0b6fb"], ["#8a2a4c", "#ffd9e6"]],
-  estetica: [["#0f5a54", "#a7f0d6"], ["#3a5a14", "#dcf7a1"], ["#8a4f4f", "#f8d9d0"]],
+  salao: [["#7a1646", "#f6c6d8"], ["#0f5a54", "#a7f0d6"], ["#a31458", "#fde0ee"], ["#4c1d95", "#f0b6fb"], ["#8a4f4f", "#f8d9d0"], ["#8a2a4c", "#ffd9e6"]],
   petshop: [["#b8400c", "#ffd9b3"], ["#075985", "#bfe7fb"], ["#166534", "#c4f3d2"]],
-  manicure: [["#a31458", "#fde0ee"], ["#5b21b6", "#ece4ff"], ["#8a3412", "#ffe7cf"]],
   personal: [["#14532d", "#bdf5cf"], ["#151922", "#ff8a2b"], ["#1e40af", "#c4dcff"]],
+  musculacao: [["#c2410c", "#ffd7b5"], ["#151922", "#ff7a2b"], ["#1f2937", "#facc15"]],
+  restaurante: [["#b91c1c", "#ffd9a8"], ["#1f1a17", "#f2a33a"], ["#14532d", "#f7e0a3"]],
+  clinica: [["#0e7490", "#c5f1fa"], ["#12386b", "#bcd9ff"], ["#0f5a4a", "#b5f0da"]],
+  nutricao: [["#15803d", "#d9f99d"], ["#7c2d12", "#fed7aa"], ["#134e4a", "#fde68a"]],
+  advocacia: [["#1b2a4a", "#d8b46a"], ["#3a1620", "#e7c3a0"], ["#12372f", "#dcc48a"]],
+  imobiliaria: [["#1d4ed8", "#cfe0ff"], ["#14342b", "#e3c27a"], ["#3b2417", "#f0c39a"]],
 };
 
 function shade(hex: string, amt: number) {
@@ -94,8 +126,8 @@ export type LogoOption = { svg: string; color: string; label: string };
 
 /** Seis opções de logo profissionais para o nicho. Não depende de IA nem de rede. */
 export function brandLogos(niche: string, name: string): LogoOption[] {
-  const glyphs = GLYPHS[niche] ?? GLYPHS.barbearia;
-  const pals = PALETTES[niche] ?? PALETTES.barbearia;
+  const glyphs = GLYPHS[nicheKey(niche)] ?? GLYPHS.barbearia;
+  const pals = PALETTES[nicheKey(niche)] ?? PALETTES.barbearia;
   const words = name.trim().split(/\s+/).filter((w) => !/^(da|de|do|das|dos|e|&)$/i.test(w));
   const initial = (words[0]?.[0] ?? "S").toUpperCase().replace(/[^A-Z0-9À-Ú]/g, "S");
   const wrap = (inner: string, defs = "") =>
@@ -104,8 +136,8 @@ export function brandLogos(niche: string, name: string): LogoOption[] {
 
   const out: LogoOption[] = [];
   for (let k = 0; k < 6; k++) {
-    const [c1, c2] = pals[k % 3];
-    const g = glyphs[k < 3 ? 0 : 1] ?? glyphs[0];
+    const [c1, c2] = pals[k % pals.length];
+    const g = glyphs[Math.floor((k * glyphs.length) / 6)];
     let svg = "";
     let label = "";
     if (k === 0 || k === 3) {

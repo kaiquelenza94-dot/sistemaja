@@ -1,6 +1,6 @@
 # SistemaJá
 
-Plataforma por assinatura onde cada assinante escolhe um nicho (barbearia, salão, estética, banho e tosa, manicure, personal trainer),
+Plataforma por assinatura onde cada assinante escolhe um nicho (barbearia, salão/estética/manicure (um nicho só), pet shop com banho e tosa, veterinário e hotel, estúdio e personal trainer, delivery próprio, clínicas e consultórios, imobiliárias e corretores, escritórios de advocacia, app de treino de musculação para o cliente final, nutrição e alimentação),
 coloca nome e logo (ou gera com IA) e recebe um sistema white-label com:
 
 - **Site do cliente**: serviços, planos mensais, agendamento online e área "Minha conta".
@@ -28,14 +28,14 @@ Sem domínio, cada sistema abre em `http://localhost:3000/s/<endereco>`. Em prod
 | `NEXT_PUBLIC_WILDCARD_SUBDOMAINS` | `true` só quando o domínio próprio e o curinga estiverem prontos; senão os sistemas abrem em `/s/endereco` |
 | `ASAAS_API_URL` | `https://api-sandbox.asaas.com/v3` (teste) ou `https://api.asaas.com/v3` |
 | `ASAAS_API_KEY` | Chave da sua conta Asaas |
-| `ASAAS_WEBHOOK_TOKEN` | Senha que você inventa e cadastra no webhook do Asaas |
+| `ASAAS_WEBHOOK_TOKEN` | Senha que você inventa para os avisos do Asaas (32 letras ou mais, sem espaço) |
 | `ANTHROPIC_API_KEY` | Opcional: gera nomes e logos com IA |
 
 ## Colocar no ar (Vercel)
 1. Importe o repositório na Vercel e cadastre as variáveis acima.
 2. Em Domains, adicione `SEU_DOMINIO` e `*.SEU_DOMINIO` (subdomínio curinga para os sistemas).
 3. No Supabase: Authentication > URL Configuration > Site URL = `https://SEU_DOMINIO` e Redirect URLs = `https://*.SEU_DOMINIO/**`.
-4. No Asaas: Integrações > Webhooks > URL `https://SEU_DOMINIO/api/asaas/webhook` com o token de `ASAAS_WEBHOOK_TOKEN`.
+4. Pagamentos: entre em `/admin/pagamentos` e clique em "Ligar os avisos de pagamento" (veja `docs/pagamentos-asaas.md`).
 5. Para virar dono da plataforma: `update profiles set is_platform_owner = true where id = '<seu id>'`.
 
 ## Estrutura
