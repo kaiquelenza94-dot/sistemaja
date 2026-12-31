@@ -43,3 +43,4 @@ Sem domínio, cada sistema abre em `http://localhost:3000/s/<endereco>`. Em prod
 - `src/app/s/[slug]`: sistema gerado (site do cliente, agendamento, minha conta, admin)
 - `src/proxy.ts`: direciona `slug.dominio` para `/s/slug`
 - `supabase/migrations`: banco de dados (tabelas, segurança RLS, funções de agendamento)
+- `central/`: PagLiber, a central de pagamentos, projeto separado (ver `central/README.md`)
