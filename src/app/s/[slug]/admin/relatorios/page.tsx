@@ -1,10 +1,12 @@
+import { isShop } from "@/lib/comercio";
+import { redirect } from "next/navigation";
 import LawReport from "@/components/advocacia/Report";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import RealtyReport from "@/components/imobiliaria/Report";
 import { isClinic } from "@/lib/clinica";
 import ClinicReport from "@/components/clinica/Report";
-import { getSystem } from "@/lib/tenant";
+import { getSystem, tenantBase } from "@/lib/tenant";
 import { createClient } from "@/lib/supabase/server";
 import { brl } from "@/lib/format";
 import { period } from "@/lib/period";
@@ -21,6 +23,7 @@ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "
 
 export default async function Relatorios({ params, searchParams }: PageProps<"/s/[slug]/admin/relatorios">) {
   const s = await getSystem((await params).slug);
+  if (isShop(s.niche_slug)) redirect(`${await tenantBase(s.slug)}/admin/loja/relatorios`);
   if (isLaw(s.niche_slug)) return <LawReport slug={s.slug} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyReport slug={s.slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicReport slug={s.slug} sp={await searchParams} />;

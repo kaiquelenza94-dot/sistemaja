@@ -1,3 +1,6 @@
+import { isShop } from "@/lib/comercio";
+import { shopAccess } from "@/lib/comercio-dados";
+import { ShopHome } from "@/components/comercio/Home";
 import LawDashboard from "@/components/advocacia/Dashboard";
 import { isLaw } from "@/lib/advocacia";
 import { ALL as LAW_ALL, lawAccess } from "@/lib/advocacia-dados";
@@ -29,6 +32,11 @@ type Appt = { id: string; starts_at: string; status: string; services: { name: s
 export default async function Dashboard({ params, searchParams }: PageProps<"/s/[slug]/admin">) {
   const { slug } = await params;
   const s = await getSystem(slug);
+  if (isShop(s.niche_slug)) {
+    const c = await shopAccess(slug);
+    const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();
+    return <ShopHome c={c} first={(c.me?.name || p?.full_name || c.user.email?.split("@")[0] || "").split(" ")[0]} sp={await searchParams} />;
+  }
   if (isLaw(s.niche_slug)) {
     const c = await lawAccess(slug, LAW_ALL);
     const { data: p } = await c.supabase.from("profiles").select("full_name").eq("id", c.user.id).maybeSingle();

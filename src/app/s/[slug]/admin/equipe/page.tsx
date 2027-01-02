@@ -1,3 +1,5 @@
+import { isShop } from "@/lib/comercio";
+import { redirect } from "next/navigation";
 import LawTeam from "@/components/advocacia/Team";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
@@ -18,6 +20,7 @@ import ConfirmButton from "@/components/ConfirmButton";
 
 export default async function Equipe({ params, searchParams }: PageProps<"/s/[slug]/admin/equipe">) {
   const s = await getSystem((await params).slug);
+  if (isShop(s.niche_slug)) redirect(`${await tenantBase(s.slug)}/admin/loja/funcionarios`);
   if (isLaw(s.niche_slug)) return <LawTeam slug={s.slug} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyTeam slug={s.slug} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicTeam slug={s.slug} sp={await searchParams} />;

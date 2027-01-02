@@ -5,11 +5,12 @@ import { nicheKey } from "@/lib/estetica";
 import { isGym } from "@/lib/musculacao";
 import { isStudio } from "@/lib/estudio";
 import { isClinic } from "@/lib/clinica";
+import { isShop } from "@/lib/comercio";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isFood } from "@/lib/restaurante";
 
-export type Tutorial = { id: string; title: string; desc: string; min: number; steps: string[]; niches?: string[] };
+export type Tutorial = { id: string; title: string; desc: string; min: number; steps: string[]; niches?: string[]; /** Ainda sem vídeo gravado: mostra só o passo a passo. */ text?: boolean };
 
 export const TUTORIAIS_SISTEMA: Tutorial[] = [
   { id: "servico", title: "Cadastrar um serviço", desc: "Nome, duração, preço e em quantos dias o cliente deve voltar.", min: 1,
@@ -342,6 +343,55 @@ export const TUTORIAIS_SISTEMA: Tutorial[] = [
     steps: ["Entre em Divulgar.", "Copie o link do site ou da bio.", "Baixe o QR code para a placa e a vitrine.", "Use os textos prontos para captar proprietários."] },
   { id: "imo-avisos", title: "Publicar avisos", desc: "Plantões, lançamentos e mudança de horário.", min: 1, niches: ["imobiliaria"],
     steps: ["Entre em Avisos.", "Escreva o título e a mensagem.", "Publique.", "O aviso aparece na área do cliente."] },
+  // ---- comércio (loja de qualquer ramo). Ainda sem vídeo: aparecem só com o passo a passo.
+  { id: "com-config", title: "Deixar a loja pronta", desc: "Ramo, empresa, pagamentos, equipe e comissão em 7 passos.", min: 1, niches: ["comercio"],
+    steps: ["No Dashboard, toque em Começar.", "Escolha o ramo da loja: categorias e variações já ficam prontas.", "Preencha os dados da empresa, as formas de pagamento e as taxas.", "Cadastre a equipe, a senha do gerente e a comissão. Dá para pular e voltar depois em Configurações."] },
+  { id: "com-produto", title: "Cadastrar um produto com variações", desc: "Tamanho, cor, voltagem ou sabor, cada um com preço e estoque.", min: 1, niches: ["comercio"],
+    steps: ["Entre em Produtos e toque em + Novo produto.", "Digite o nome, a categoria, o custo e o preço. A margem aparece na hora.", "Em variações, coloque os tamanhos e as cores: o sistema monta a grade.", "Informe o estoque de cada uma e salve. Para um parecido, use Duplicar."] },
+  { id: "com-importar", title: "Importar produtos por planilha", desc: "Traga a lista que você já tem.", min: 1, niches: ["comercio"],
+    steps: ["Em Produtos, toque em Importar.", "Baixe o modelo ou escolha o seu arquivo.", "Confira qual coluna é nome, preço, custo e estoque.", "Veja a prévia e toque em Importar."] },
+  { id: "com-etiqueta", title: "Imprimir etiquetas", desc: "Código de barras e preço em A4 ou rolo.", min: 1, niches: ["comercio"],
+    steps: ["Em Produtos, abra Etiquetas.", "Escolha quantas de cada produto.", "Escolha folha A4 ou rolo de 50 x 30 mm.", "Toque em Gerar etiquetas e imprima."] },
+  { id: "com-pdv", title: "Vender no PDV", desc: "Abra o caixa, leia o código e receba.", min: 1, niches: ["comercio"],
+    steps: ["Entre em PDV e abra o caixa com o troco inicial.", "Leia o código de barras ou digite o nome do produto.", "Escolha o vendedor e o cliente, se quiser.", "Toque em Receber, divida entre as formas de pagamento e confirme. O troco é calculado sozinho."] },
+  { id: "com-desconto", title: "Dar desconto com segurança", desc: "Limite por vendedor e liberação do gerente.", min: 1, niches: ["comercio"],
+    steps: ["Na venda, toque em Desconto e digite o valor ou a porcentagem.", "Até o limite da loja, o desconto entra direto.", "Acima dele, o gerente digita a senha ou libera do próprio celular.", "Tudo fica registrado no histórico."] },
+  { id: "com-caixa", title: "Abrir, conferir e fechar o caixa", desc: "Retiradas, reforços e diferença no fim do dia.", min: 1, niches: ["comercio"],
+    steps: ["Em Caixas, abra com o valor da gaveta.", "Registre retiradas e reforços quando acontecerem.", "No fim, conte o dinheiro e digite o valor.", "O sistema mostra a diferença e imprime o fechamento."] },
+  { id: "com-devolucao", title: "Trocar, devolver ou cancelar", desc: "O estoque e a comissão se acertam sozinhos.", min: 1, niches: ["comercio"],
+    steps: ["Em Vendas, abra a venda.", "Escolha os itens e se voltam para o estoque.", "Devolva em dinheiro ou gere um vale-troca.", "Se havia parcela em aberto, ela é abatida primeiro."] },
+  { id: "com-estoque", title: "Controlar o estoque", desc: "Entrada, perda, transferência e o que comprar.", min: 1, niches: ["comercio"],
+    steps: ["Em Estoque, veja o que está baixo, zerado ou parado.", "Use Movimentar para entrada, perda ou acerto.", "Entre lojas, use Transferir.", "Em Movimentações fica quem fez e quando."] },
+  { id: "com-inventario", title: "Fazer um inventário", desc: "Conte com o leitor e acerte a diferença.", min: 1, niches: ["comercio"],
+    steps: ["Em Inventário, abra uma contagem da loja toda ou de uma categoria.", "Leia os códigos ou digite as quantidades.", "Confira só as diferenças.", "Feche e escolha se acerta o estoque."] },
+  { id: "com-cliente", title: "Cadastrar clientes e acompanhar", desc: "Histórico, preferências, limite e retornos.", min: 1, niches: ["comercio"],
+    steps: ["Em Clientes, toque em + Novo cliente.", "Na ficha, veja compras, pontos e o que a pessoa costuma levar.", "Registre contatos e marque um retorno.", "Em Relacionamento, veja aniversariantes e quem sumiu."] },
+  { id: "com-crediario", title: "Vender fiado e no crediário", desc: "Limite, parcelas, carnê, multa e juros.", min: 1, niches: ["comercio"],
+    steps: ["Na ficha do cliente, defina o limite.", "No PDV, escolha Fiado ou Crediário e as datas.", "Em Crediário, veja quem está atrasado e cobre pelo WhatsApp.", "Receba a parcela inteira ou uma parte, ou faça um acordo."] },
+  { id: "com-compra", title: "Comprar e receber mercadoria", desc: "Pedido, entrega e conta a pagar.", min: 1, niches: ["comercio"],
+    steps: ["Em Compras, toque em + Novo pedido e escolha o fornecedor.", "Use Repor para trazer o que está acabando.", "Aprove e mande o pedido pelo WhatsApp.", "Quando chegar, confira as quantidades: o estoque, o custo médio e as contas entram sozinhos."] },
+  { id: "com-cotacao", title: "Comparar fornecedores", desc: "Peça preço para vários e escolha o melhor.", min: 1, niches: ["comercio"],
+    steps: ["Em Cotações, monte a lista de produtos.", "Coloque o preço de cada fornecedor.", "O menor preço fica marcado.", "Transforme a melhor proposta em pedido de compra."] },
+  { id: "com-financeiro", title: "Organizar as contas", desc: "Pagar, receber e conferir com o banco.", min: 1, niches: ["comercio"],
+    steps: ["Em Contas a pagar, lance a conta única, parcelada ou de todo mês.", "Dê baixa escolhendo de onde saiu o dinheiro.", "No Extrato, marque o que já apareceu no banco.", "Em Fluxo de caixa, veja o saldo previsto das próximas semanas."] },
+  { id: "com-meta", title: "Criar e acompanhar metas", desc: "Por loja, vendedor, categoria ou produto.", min: 1, niches: ["comercio"],
+    steps: ["Em Metas, toque em + Nova meta.", "Escolha de quem é, o que medir e o valor.", "Defina o prêmio de quem bater.", "Cada um vê quanto falta e quanto precisa vender por dia."] },
+  { id: "com-comissao", title: "Configurar e fechar comissões", desc: "Regras por pessoa, produto, faixa ou meta.", min: 1, niches: ["comercio"],
+    steps: ["Em Comissões, abra Regras e crie a regra geral.", "Crie regras especiais por vendedor, categoria ou produto.", "Em Cálculo do período, confira e feche.", "Aprove e marque como paga. Mudar a regra depois não altera o que já foi fechado."] },
+  { id: "com-ranking", title: "Ranking e prêmios", desc: "Motive a equipe com campanhas.", min: 1, niches: ["comercio"],
+    steps: ["Em Bonificações, crie a campanha com período e prêmio.", "Em Ranking, veja a posição de cada um.", "O vendedor vê os números dele em Meu desempenho.", "Em Configurações, escolha se todos veem os valores."] },
+  { id: "com-equipe", title: "Dar acesso para a equipe", desc: "Cada função abre só o que precisa.", min: 1, niches: ["comercio"],
+    steps: ["Em Funcionários, cadastre a pessoa e escolha a função.", "Ela cria a conta no link da loja.", "Escolha a conta dela e toque em Salvar acesso.", "Se precisar, escolha as telas uma por uma ou bloqueie o acesso."] },
+  { id: "com-promocao", title: "Criar promoções, combos e cupons", desc: "O PDV aplica sozinho.", min: 1, niches: ["comercio"],
+    steps: ["Em Promoções, escolha o tipo: porcentagem, leve e pague, combo.", "Defina os produtos e as datas.", "Em Cupons, crie um código com limite de usos.", "Em Vale-presente, venda um vale com saldo."] },
+  { id: "com-fiscal", title: "Organizar as notas", desc: "O que falta emitir, XML e PDF de cada venda.", min: 1, niches: ["comercio"],
+    steps: ["Preencha CNPJ, regime e inscrição em Configurações.", "Coloque o NCM nos produtos.", "Na venda, marque nota a emitir.", "Depois de emitir no emissor, guarde número, chave, XML e PDF em Fiscal."] },
+  { id: "com-relatorio", title: "Ver os relatórios", desc: "Vendas, lucro, curva ABC e resultado.", min: 1, niches: ["comercio"],
+    steps: ["Em Relatórios, escolha o período, a loja e o vendedor.", "Troque entre produtos, categorias, vendedores e clientes.", "Compare com o período anterior.", "Baixe a planilha ou salve em PDF."] },
+  { id: "com-filial", title: "Trabalhar com várias lojas", desc: "Estoque e caixa separados, tudo em um painel.", min: 1, niches: ["comercio"],
+    steps: ["Em Filiais, toque em + Nova loja.", "Escolha em qual loja cada pessoa trabalha.", "Transfira mercadoria entre elas em Estoque.", "No Dashboard, veja todas juntas ou uma só."] },
+  { id: "com-site", title: "Vender pelo site", desc: "Vitrine com pedido pelo WhatsApp.", min: 1, niches: ["comercio"],
+    steps: ["Coloque foto e preço nos produtos e marque Mostrar no site.", "Em Divulgar, copie o link e o QR code.", "O cliente escolhe, coloca na sacola e manda o pedido.", "Você confirma e registra a venda no PDV."] },
   // ---- escritório de advocacia
   { id: "adv-config", title: "Configurar o escritório", desc: "Dados da sociedade, prazos, multa, juros e valor da hora.", min: 1, niches: ["advocacia"],
     steps: ["Entre em Configurações.", "Preencha nome, WhatsApp, endereço, cor e logo.", "Coloque o nome da sociedade e o registro na OAB.", "Defina a margem dos prazos, a multa, os juros e o valor da hora e salve."] },
@@ -494,6 +544,8 @@ const ORDEM_CLINICA = ["cli-config", "cli-servico", "cli-equipe", "cli-acesso", 
 const ORDEM_IMOBILIARIA = ["imo-config", "imo-equipe", "imo-acesso", "imo-proprietario", "imo-imovel", "imo-disponiveis", "imo-comprador", "imo-locatario", "imo-leads", "imo-distribuicao", "imo-crm", "imo-funil", "imo-visita", "imo-proposta", "imo-contrato", "imo-locacao", "imo-repasse", "imo-comissao", "imo-documentos", "imo-site", "imo-portais", "imo-automacao", "imo-atendente", "imo-cliente", "imo-desempenho", "imo-relatorio", "imo-caixa", "imo-divulgar", "imo-avisos"];
 /** Escritório de advocacia: só vídeos gravados no próprio escritório. */
 const ORDEM_ADVOCACIA = ["adv-config", "adv-equipe", "adv-acesso", "adv-cliente", "adv-crm", "adv-processo", "adv-gestao", "adv-sigilo", "adv-prazo", "adv-publicacao", "adv-acompanhamento", "adv-audiencia", "adv-tarefa", "adv-distribuicao", "adv-documento", "adv-modelo", "adv-peca", "adv-ia", "adv-contrato", "adv-honorario", "adv-acordo", "adv-cobranca", "adv-automacao", "adv-financeiro", "adv-caixa", "adv-produtividade", "adv-relatorio", "adv-site", "adv-area", "adv-divulgar", "adv-avisos"];
+/** Comércio: passo a passo próprio. */
+const ORDEM_COMERCIO = ["com-config", "com-produto", "com-importar", "com-etiqueta", "com-pdv", "com-desconto", "com-caixa", "com-devolucao", "com-estoque", "com-inventario", "com-cliente", "com-crediario", "com-compra", "com-cotacao", "com-financeiro", "com-meta", "com-comissao", "com-ranking", "com-equipe", "com-promocao", "com-fiscal", "com-relatorio", "com-filial", "com-site"];
 /** Nutrição usa os vídeos gerais regravados no próprio sistema e mais os do diário. */
 const ORDEM_NUTRICAO = ["configuracoes", "servico", "profissional", "horarios", "comecar", "acompanhar", "ficha", "plano", "metas", "alimentos", "painel", "meta", "objetivo", "perfil", "adicionar", "sugestoes", "diario", "outra", "prato", "vitaminas", "corrigir", "salva", "rotulo", "agua", "historico", "seguir", "privacidade", "app-profissional", "agendamento", "agendamento-online", "confirmacao", "fila", "cliente", "atendimento", "comissao", "despesas", "produto", "pacotes", "planos", "fidelidade", "retornos", "campanha", "avisos", "divulgar", "relatorios", "notas-fiscais"];
 const ORDEM_ASSINANTE = ["painel-inicio", "criar-sistema", "editar-sistema", "pagina-venda", "site-vendas", "cadastrar-cliente", "clientes-assinante", "divulgar-assinante", "metricas", "plano-limites", "unidade-propria"];
@@ -524,6 +576,7 @@ export const tutoriaisDoNicho = (slug: string): Tutorial[] => {
   if (isFood(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_FOOD.includes(t.id)), ORDEM_FOOD);
   if (isGym(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_MUSCULACAO.includes(t.id)), ORDEM_MUSCULACAO);
   if (isStudio(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ESTUDIO.includes(t.id)), ORDEM_ESTUDIO);
+  if (isShop(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_COMERCIO.includes(t.id)), ORDEM_COMERCIO).map((t) => ({ ...t, text: true }));
   if (isLaw(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_ADVOCACIA.includes(t.id)), ORDEM_ADVOCACIA);
   if (isRealty(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_IMOBILIARIA.includes(t.id)), ORDEM_IMOBILIARIA);
   if (isClinic(niche)) return ordenar(TUTORIAIS_SISTEMA.filter((t) => ORDEM_CLINICA.includes(t.id)), ORDEM_CLINICA);

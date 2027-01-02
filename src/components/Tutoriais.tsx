@@ -11,7 +11,7 @@ export default function Tutoriais({ items }: { items: Tutorial[] }) {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((t, i) => (
           <button key={t.id} type="button" onClick={() => setOpen(t)} className="card group flex flex-col gap-3 p-0 text-left transition hover:-translate-y-0.5">
-            <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-slate-100">
+            {t.text ? <span className="brand-soft mx-4 mt-4 flex h-10 w-10 items-center justify-center rounded-full font-bold brand-text">{i + 1}</span> : <div className="relative aspect-video overflow-hidden rounded-t-2xl bg-slate-100">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={`/tutoriais/${t.id}.jpg`} alt="" loading="lazy" className="h-full w-full object-cover" />
               <span className="absolute inset-0 flex items-center justify-center">
@@ -20,11 +20,11 @@ export default function Tutoriais({ items }: { items: Tutorial[] }) {
                 </span>
               </span>
               <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2 py-0.5 text-xs font-semibold text-white">{i + 1}</span>
-            </div>
+            </div>}
             <div className="px-4 pb-4">
               <p className="font-bold">{t.title}</p>
               <p className="mt-1 text-sm text-slate-500">{t.desc}</p>
-              <p className="mt-2 text-xs text-slate-400">{t.min} min · {t.steps.length} passos</p>
+              <p className="mt-2 text-xs text-slate-400">{t.text ? "" : `${t.min} min · `}{t.steps.length} passos</p>
             </div>
           </button>
         ))}
@@ -32,8 +32,8 @@ export default function Tutoriais({ items }: { items: Tutorial[] }) {
       {open && (
         <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={open.title}>
           <div className="absolute inset-0 bg-black/70" onClick={() => setOpen(null)} />
-          <div className="card relative grid max-h-[92vh] w-full max-w-5xl gap-4 overflow-y-auto lg:grid-cols-[1.6fr_1fr]">
-            <video key={open.id} src={`/tutoriais/${open.id}.mp4`} poster={`/tutoriais/${open.id}.jpg`} controls autoPlay playsInline className="w-full rounded-xl bg-black" />
+          <div className={`card relative grid max-h-[92vh] w-full gap-4 overflow-y-auto ${open.text ? "max-w-lg" : "max-w-5xl lg:grid-cols-[1.6fr_1fr]"}`}>
+            {!open.text && <video key={open.id} src={`/tutoriais/${open.id}.mp4`} poster={`/tutoriais/${open.id}.jpg`} controls autoPlay playsInline className="w-full rounded-xl bg-black" />}
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <h2 className="text-lg font-bold">{open.title}</h2>

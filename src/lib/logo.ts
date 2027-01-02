@@ -76,6 +76,11 @@ const GLYPHS: Record<string, Glyph[]> = {
     { body: '<path d="M6 25h36a18 18 0 0 1-36 0zM17 43h14"/><path d="M15 25c0-7 5-12 12-14 2 6 0 11-4 14M29 25c1-4 4-7 9-8 1 3 0 6-2 8"/>' },
     { body: '<path d="M9 39C7 21 18 8 40 8c1 21-11 33-27 31z"/><path d="M8 43c4-11 11-19 21-25"/>' },
   ],
+  comercio: [
+    { body: '<path d="M9 16h30l3 26H6zM17 21v-7a7 7 0 0 1 14 0v7"/>' },
+    { body: '<path d="M7 20v22h34V20M5 20l4-13h30l4 13a6 6 0 0 1-12.700 0 6 6 0 0 1-12.600 0A6 6 0 0 1 5 20z"/><path d="M20 42V30h9v12"/>' },
+    { body: '<path d="M25 6h17v17L24 41a4 4 0 0 1-5.600 0L7 29.600A4 4 0 0 1 7 24z"/><circle cx="33.500" cy="14.500" r="2.800"/>' },
+  ],
   advocacia: [
     { body: '<path d="M24 7v33M15 41h18M9 14h30M9 14L3 28h12zM39 14l-6 14h12z"/><path d="M3 28a6 6 0 0 0 12 0M33 28a6 6 0 0 0 12 0"/>' },
     { body: '<path d="M5 18L24 7l19 11zM8 41h32M11 36h26M13 22v11M20.500 22v11M27.500 22v11M35 22v11"/>' },
@@ -98,6 +103,7 @@ const PALETTES: Record<string, [string, string][]> = {
   restaurante: [["#b91c1c", "#ffd9a8"], ["#1f1a17", "#f2a33a"], ["#14532d", "#f7e0a3"]],
   clinica: [["#0e7490", "#c5f1fa"], ["#12386b", "#bcd9ff"], ["#0f5a4a", "#b5f0da"]],
   nutricao: [["#15803d", "#d9f99d"], ["#7c2d12", "#fed7aa"], ["#134e4a", "#fde68a"]],
+  comercio: [["#0f4c5c", "#9be7dc"], ["#1f2347", "#ffb45e"], ["#7a1f3d", "#ffd6c2"]],
   advocacia: [["#1b2a4a", "#d8b46a"], ["#3a1620", "#e7c3a0"], ["#12372f", "#dcc48a"]],
   imobiliaria: [["#1d4ed8", "#cfe0ff"], ["#14342b", "#e3c27a"], ["#3b2417", "#f0c39a"]],
 };

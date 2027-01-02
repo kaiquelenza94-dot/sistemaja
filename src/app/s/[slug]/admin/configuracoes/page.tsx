@@ -1,3 +1,8 @@
+import { isShop } from "@/lib/comercio";
+import { shopGate } from "@/lib/comercio-dados";
+import { ShopConfig } from "@/components/comercio/Manage";
+import Flash from "@/components/estudio/Flash";
+import { shopAccess } from "@/lib/comercio-dados";
 import LawConfig from "@/components/advocacia/Config";
 import { isLaw } from "@/lib/advocacia";
 import { lawGate } from "@/lib/advocacia-dados";
@@ -26,7 +31,9 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
   const s = await getSystem((await params).slug);
   await clinicGate(s, []);
   await realtyGate(s, []);
-  await lawGate(s, []);
+  if (isShop(s.niche_slug)) await shopGate(s, "dono");
+  else await lawGate(s, []);
+  const shop = isShop(s.niche_slug);
   const supabase = await createClient();
   const { data: extra } = await supabase.from("systems").select("anamnesis_questions").eq("id", s.id).maybeSingle();
   const extras = Array.isArray(extra?.anamnesis_questions) ? (extra.anamnesis_questions as string[]) : [];
@@ -37,6 +44,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
   const padrao = anamnesisTemplate(s.niche_slug, []);
   return (
     <div className="space-y-6">
+      {shop && <Flash sp={await searchParams} />}
       <div className="card">
         <p className="text-sm text-slate-500">Link para divulgar</p>
         <a href={systemUrl(s.slug)} target="_blank" className="font-semibold brand-text underline">{systemUrl(s.slug)}</a>
@@ -54,7 +62,7 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
           <Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={56} />
           <div className="min-w-0"><label className="label">Trocar logo</label><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" className="w-full text-sm" /></div>
         </div>
-        {studio || food || clinic || realty || law ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
+        {studio || food || clinic || realty || law || shop ? <><input type="hidden" name="loyalty_every" value={s.loyalty_every} /><input type="hidden" name="loyalty_reward" value={s.loyalty_reward} /></> : <>
         <h2 className="mt-2 font-bold sm:col-span-2">Programa de fidelidade</h2>
         <div><label className="label">Atendimentos para ganhar a recompensa</label><input type="number" name="loyalty_every" min={3} max={30} defaultValue={s.loyalty_every} className="input" /></div>
         <div><label className="label">Recompensa</label><input name="loyalty_reward" defaultValue={s.loyalty_reward} className="input" /></div>
@@ -64,8 +72,9 @@ export default async function Config({ params, searchParams }: PageProps<"/s/[sl
 
       {pet && <PetConfig slug={s.slug} sp={await searchParams} />}
       {gymCfg && <TrainingRule systemId={s.id} back={`${await tenantBase(s.slug)}/admin/configuracoes`} open={gymCfg.open_training ?? true} />}
+      {shop && <ShopConfig c={await shopAccess(s.slug, "dono")} />}
       {law && <LawConfig slug={s.slug} sp={await searchParams} />}
-      {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : <div className="card">
+      {realty ? <RealtyConfig slug={s.slug} sp={await searchParams} /> : clinic ? <ClinicConfig slug={s.slug} sp={await searchParams} /> : food ? <FoodConfig slug={s.slug} sp={await searchParams} /> : shop ? null : <div className="card">
         <h2 className="font-bold">Receber pagamentos dos {studio && !gymCfg ? "alunos" : "clientes"}</h2>
         {s.payments_enabled ? (
           <p className="mt-2 text-sm text-green-700">✅ Pagamentos ativos. {law ? "Os honorários" : "As mensalidades"} caem direto na sua conta Asaas (Pix, boleto e cartão).</p>

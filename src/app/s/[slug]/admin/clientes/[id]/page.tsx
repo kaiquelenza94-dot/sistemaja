@@ -1,3 +1,4 @@
+import { isShop } from "@/lib/comercio";
 import LawClientPage from "@/components/advocacia/ClientPage";
 import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
@@ -31,6 +32,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const { slug, id } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  if (isShop(s.niche_slug)) redirect(`${await tenantBase(s.slug)}/admin/loja/clientes/${id}`);
   if (isPet(s.niche_slug)) return <TutorFile slug={slug} id={id} sp={sp} />;
   const base = await tenantBase(slug);
   if (isLaw(s.niche_slug)) return <LawClientPage slug={s.slug} id={id} sp={await searchParams} />;

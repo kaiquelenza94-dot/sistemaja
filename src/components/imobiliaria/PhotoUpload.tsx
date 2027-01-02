@@ -43,11 +43,11 @@ export default function PhotoUpload({ systemId, id, value }: { systemId: string;
   );
 }
 /** Uma foto só, dentro de um formulário: capa do site ou rosto de alguém da equipe. */
-export function OnePhoto({ systemId, name, value, face, bucket }: { systemId: string; name: string; value: string | null; face?: boolean; bucket?: string }) {
+export function OnePhoto({ systemId, name, value, face, bucket, icon = "🏠" }: { systemId: string; name: string; value: string | null; face?: boolean; bucket?: string; icon?: string }) {
   const [url, setUrl] = useState(value ?? ""), [msg, setMsg] = useState("");
   async function pick(f?: File) { if (!f) return; setMsg("Enviando..."); try { setUrl(await send(systemId, f, face ? 500 : 1800, bucket)); setMsg("Foto pronta. Clique em Salvar."); } catch { setMsg("Não foi possível enviar. Tente em JPG ou PNG."); } }
   return (
-    <div className="flex flex-wrap items-center gap-3"><input type="hidden" name={name} value={url} />{url ? <img src={url} alt={face ? "Foto da pessoa" : "Foto de capa"} className={face ? "h-14 w-14 rounded-full object-cover" : "h-24 w-40 rounded-2xl object-cover"} /> : <span className={`brand-soft flex items-center justify-center ${face ? "h-14 w-14 rounded-full text-xl" : "h-24 w-40 rounded-2xl text-3xl"}`}>{face ? "👤" : "🏠"}</span>}
+    <div className="flex flex-wrap items-center gap-3"><input type="hidden" name={name} value={url} />{url ? <img src={url} alt={face ? "Foto da pessoa" : "Foto de capa"} className={face ? "h-14 w-14 rounded-full object-cover" : "h-24 w-40 rounded-2xl object-cover"} /> : <span className={`brand-soft flex items-center justify-center ${face ? "h-14 w-14 rounded-full text-xl" : "h-24 w-40 rounded-2xl text-3xl"}`}>{face ? "👤" : icon}</span>}
       <label className="btn-outline cursor-pointer px-3 py-1.5 text-xs">{url ? "Trocar foto" : "Enviar foto"}<input type="file" accept="image/*" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} /></label>{url && <button type="button" className="btn-danger" onClick={() => setUrl("")}>Tirar</button>}<span role="status" className="text-xs text-slate-500">{msg}</span></div>
   );
 }
