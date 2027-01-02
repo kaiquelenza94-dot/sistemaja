@@ -1,3 +1,4 @@
+import { isShop } from "@/lib/comercio";
 import { guestCanBook } from "@/lib/agenda-regras";
 import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
@@ -41,8 +42,10 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
     name = (p?.full_name || user.email || "Cliente").split(" ")[0].split("@")[0];
   }
   const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), nutri = isNutri(s.niche_slug);
+  const shop = isShop(s.niche_slug), team = shop && user ? (await sb.rpc("is_system_admin", { sid: s.id })).data : false;
   const gym = isGym(s.niche_slug), pet = isPet(s.niche_slug);
-  const items = pet ? petSiteMenu(base, !!user, await petSettings(sb, s.id)) : nutri && user
+  const items = shop ? [{ href: base || "/", label: "Produtos", icon: "bag", group: "Menu", exact: true }, { href: `${base}/links`, label: "Contato e links", icon: "chat", group: "Menu" }, team ? { href: `${base}/admin`, label: "Painel da loja", icon: "dash", group: "Equipe" } : { href: `${base}/entrar`, label: "Entrar (equipe)", icon: "login", group: "Equipe" }]
+    : pet ? petSiteMenu(base, !!user, await petSettings(sb, s.id)) : nutri && user
     ? [
         { href: `${base}/painel`, label: "Meu painel", icon: "dash", group: "Menu" },
         { href: `${base}/diario`, label: "Meu diário", icon: "menubook", group: "Menu" },
@@ -158,15 +161,16 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
   return (
     <AdminShell
       dark
-      titles={{ ...(pet ? { [`${base}/acompanhar`]: "Acompanhar", [`${base}/hotel`]: "Hotel e creche", [`${base}/meus-pets`]: "Meus pets" } : {}), [`${base}/adicionar`]: "Adicionar", [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
+      titles={{ ...(shop ? { [`${base}/comprovante`]: "Comprovante" } : pet ? { [`${base}/acompanhar`]: "Acompanhar", [`${base}/hotel`]: "Hotel e creche", [`${base}/meus-pets`]: "Meus pets" } : {}), [`${base}/adicionar`]: "Adicionar", [`${base}/treinar`]: "Treino", [`${base}/montar`]: "Montar minha semana", [`${base}/mesa`]: "Peça pela mesa", [`${base}/pedido`]: "Acompanhar pedido", [`${base}/links`]: "Links", [`${base}/confirmar`]: "Sua consulta", [`${base}/visita`]: "Sua visita", [`${base}/compromisso`]: "Seu compromisso" }}
       install={<InstallApp />}
       systemName={s.name}
-      subtitle={s.tagline ?? (pet ? "Cuidado com hora marcada" : nutri ? "Diário alimentar" : law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : gym ? "Seu treino da semana" : studio ? "App do aluno" : "Agendamento online")}
+      subtitle={s.tagline ?? (shop ? "Loja" : pet ? "Cuidado com hora marcada" : nutri ? "Diário alimentar" : law ? "Advocacia" : realty ? "Compra, venda e aluguel" : clinic ? "Saúde com hora marcada" : food ? "Cardápio digital" : gym ? "Seu treino da semana" : studio ? "App do aluno" : "Agendamento online")}
       logo={<Logo url={s.logo_url} svg={s.logo_svg} name={s.name} size={36} />}
       items={items}
-      bottomNav={pet ? user ? [{ href: `${base}/agendar`, label: "Agendar", icon: "agenda" }, { href: `${base}/meus-pets`, label: "Meus pets", icon: "heart" }] : undefined : nutri && user ? [{ href: `${base}/painel`, label: "Início", icon: "home" }, { href: `${base}/diario`, label: "Diário", icon: "menubook" }, { href: `${base}/adicionar`, label: "Adicionar", icon: "plus", center: true }, { href: `${base}/historico`, label: "Evolução", icon: "chart" }, { href: `${base}/metas`, label: "Perfil", icon: "user" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, gym ? { href: `${base}/cargas`, label: "Evolução", icon: "chart" } : { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
+      bottomNav={shop ? [{ href: base || "/", label: "Produtos", icon: "bag" }, { href: `${base}/links`, label: "Contato", icon: "chat" }] : pet ? user ? [{ href: `${base}/agendar`, label: "Agendar", icon: "agenda" }, { href: `${base}/meus-pets`, label: "Meus pets", icon: "heart" }] : undefined : nutri && user ? [{ href: `${base}/painel`, label: "Início", icon: "home" }, { href: `${base}/diario`, label: "Diário", icon: "menubook" }, { href: `${base}/adicionar`, label: "Adicionar", icon: "plus", center: true }, { href: `${base}/historico`, label: "Evolução", icon: "chart" }, { href: `${base}/metas`, label: "Perfil", icon: "user" }] : law ? [{ href: `${base}/contato`, label: "Contato", icon: "chat" }, user ? { href: `${base}/minha-area`, label: "Processos", icon: "layers" } : { href: `${base}/entrar`, label: "Entrar", icon: "login" }] : realty ? [{ href: `${base}/imoveis`, label: "Imóveis", icon: "search" }, user ? { href: `${base}/minha-area`, label: "Minha área", icon: "layers" } : { href: `${base}/anunciar`, label: "Anunciar", icon: "megaphone" }] : clinic && user ? [{ href: `${base}/consultas`, label: "Consultas", icon: "agenda" }, { href: `${base}/saude`, label: "Saúde", icon: "heart" }] : food ? [{ href: `${base}/meus-pedidos`, label: "Pedidos", icon: "bag" }, { href: `${base}/fidelidade`, label: "Selos", icon: "gift" }] : studio && user ? [{ href: `${base}/treinos`, label: "Treino", icon: "dumbbell" }, gym ? { href: `${base}/cargas`, label: "Evolução", icon: "chart" } : { href: `${base}/carteirinha`, label: "Check-in", icon: "qr" }] : undefined}
       tip={wa
         ? { title: "Ficou com dúvida?", text: "Fale com a gente pelo WhatsApp.", href: `https://wa.me/55${wa}`, label: "Chamar no WhatsApp", icon: "site", external: true }
+        : shop ? { title: "Gostou de algo?", text: "Coloque na sacola e mande o pedido.", href: base || "/", label: "Ver produtos", icon: "bag" }
         : food ? { title: "Fome?", text: "Escolha e receba em casa.", href: base || "/", label: "Ver cardápio", icon: "menubook" }
         : gym ? { title: "Bora treinar?", text: "Seu treino da semana com cada exercício explicado.", href: user ? `${base}/treinos` : `${base}/cadastro`, label: user ? "Abrir minha semana" : "Montar meu treino", icon: "dumbbell" }
         : studio ? { title: "Conheça o estúdio", text: "Marque uma aula experimental.", href: `${base}/experimental`, label: "Quero experimentar", icon: "gift" }
@@ -176,7 +180,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/s/[
       userName={name}
       userSub={user
         ? <form action={signOut} className="inline"><input type="hidden" name="next" value={base || "/"} /><button className="hover:underline">Sair</button></form>
-        : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty || law ? "Entre na sua área" : nutri ? "Entre no seu diário" : guestCanBook(s.niche_slug) ? "A conta é opcional" : "Entre para agendar"}
+        : shop ? "Bem-vindo à loja" : food ? "Entre e junte selos" : studio ? "Entre na sua conta" : clinic || realty || law ? "Entre na sua área" : nutri ? "Entre no seu diário" : guestCanBook(s.niche_slug) ? "A conta é opcional" : "Entre para agendar"}
     >
       {children}
       {s.address && <p className="mt-10 text-center text-xs text-slate-400">{s.name} · {s.address}</p>}

@@ -1,3 +1,4 @@
+import { isShop } from "@/lib/comercio";
 import LawClients from "@/components/advocacia/Clients";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
@@ -28,6 +29,7 @@ export default async function Clientes({ params, searchParams }: PageProps<"/s/[
   const s = await getSystem(slug);
   const base = await tenantBase(slug);
   const sp = await searchParams;
+  if (isShop(s.niche_slug)) redirect(`${await tenantBase(s.slug)}/admin/loja/clientes`);
   if (isPet(s.niche_slug)) return <TutorList slug={slug} sp={sp} />;
   if (isLaw(s.niche_slug)) return <LawClients slug={s.slug} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyPeople slug={s.slug} sp={await searchParams} />;

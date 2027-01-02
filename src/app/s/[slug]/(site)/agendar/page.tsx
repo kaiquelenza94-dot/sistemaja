@@ -1,3 +1,4 @@
+import { isShop } from "@/lib/comercio";
 import { isLaw } from "@/lib/advocacia";
 import { isRealty } from "@/lib/imobiliaria";
 import { isPet } from "@/lib/petshop";
@@ -17,6 +18,7 @@ export default async function AgendarPage({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const sp = await searchParams;
   const s = await getSystem(slug);
+  if (isShop(s.niche_slug)) redirect((await tenantBase(slug)) || "/");
   if (isLaw(s.niche_slug)) redirect(`${await tenantBase(slug)}/contato`);
   if (isRealty(s.niche_slug)) redirect(`${await tenantBase(slug)}/imoveis`);
   if (isPet(s.niche_slug)) return <PetBook slug={slug} sp={sp} />;

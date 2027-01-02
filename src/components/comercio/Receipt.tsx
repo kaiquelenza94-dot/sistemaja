@@ -1,0 +1,12 @@
+import { br } from "@/lib/estudio";
+import { pctText, qtyText, type Receipt as R } from "@/lib/comercio";
+import { brl, dateTime } from "@/lib/format";
+
+/** Recibo da venda. Serve na bobina, no A4 e no link do cliente. */
+export default function Receipt({ r, name }: { r: R; name: string }) {
+  const row = (l: string, v: string, b?: boolean) => <p className={`flex justify-between gap-3 ${b ? "text-base font-bold" : ""}`}><span>{l}</span><span>{v}</span></p>, hr = <hr className="my-2 border-dashed border-current opacity-40" />;
+  return <div className="text-[12px] leading-snug"><div className="text-center"><p className="text-base font-bold">{name}</p>{r.legal && <p>{r.legal}</p>}{r.cnpj && <p>CNPJ {r.cnpj}</p>}{r.address && <p>{r.address}</p>}{r.phone && <p>{r.phone}</p>}</div>{hr}<p className="text-center font-bold">COMPROVANTE DE VENDA Nº {r.number}</p><p className="text-center">{dateTime(r.at)}{r.seller || r.operator ? `, atendido por ${r.seller ?? r.operator}` : ""}</p>{r.customer && <p className="text-center">Cliente: {r.customer}</p>}{r.status === "cancelada" && <p className="my-1 text-center font-bold">VENDA CANCELADA</p>}{hr}
+    {(r.items ?? []).map((i, k) => <div key={k} className="mb-1.5"><p className="font-semibold">{i.name}</p><p className="flex justify-between gap-3"><span>{qtyText(i.qty, i.unit)} x {brl(i.price)}</span><span>{brl(i.gross)}</span></p>{i.serial && <p>Série: {i.serial}</p>}{i.warranty && <p>Garantia até {br(i.warranty)}</p>}</div>)}{hr}
+    {(r.promo > 0 || r.discount > 0 || r.surcharge > 0) && row("Soma", brl(r.gross))}{r.promo > 0 && row("Promoções", `-${brl(r.promo)}`)}{r.discount > 0 && row("Desconto", `-${brl(r.discount)}`)}{r.surcharge > 0 && row("Acréscimo", brl(r.surcharge))}{row("TOTAL", brl(r.total), true)}{(r.pays ?? []).map((p, k) => <div key={k}>{row(`${p.label}${p.parts > 1 ? ` em ${p.parts}x` : ""}`, brl(p.amount))}</div>)}{r.returned > 0 && row("Devolvido", `-${brl(r.returned)}`)}
+    {!!r.due?.length && <>{hr}<p className="font-semibold">Parcelas a pagar</p>{r.due.map((p, k) => <div key={k}>{row(br(p.due), brl(p.amount))}</div>)}</>}{r.promo + r.discount > 0 && <p className="mt-2 text-center">Você economizou {brl(r.promo + r.discount)} ({pctText(((r.promo + r.discount) / r.gross) * 100)}).</p>}{r.earned > 0 && <p className="mt-1 text-center">Você ganhou {r.earned} pontos.</p>}{r.note && <p className="mt-2 whitespace-pre-line text-center">{r.note}</p>}{hr}<p className="text-center">Documento sem valor fiscal.</p></div>;
+}

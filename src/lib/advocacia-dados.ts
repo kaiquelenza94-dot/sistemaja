@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSystem, tenantBase, type System } from "@/lib/tenant";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { isShop } from "@/lib/comercio";
 import { allRows } from "@/lib/estudio-dados";
 import { CASE_COLS, isLaw, type Case, type LawJob, type LawSettings, type LawSite } from "@/lib/advocacia";
 
@@ -39,6 +40,8 @@ export async function lawAccess(slug: string, jobs: LawJob[]) {
 export type LawCtx = Awaited<ReturnType<typeof lawAccess>>;
 /** Telas gerais usadas também pelo escritório. Sem lista, a tela não existe nele. */
 export async function lawGate(s: System, jobs?: LawJob[]) {
+  // A loja tem telas próprias em /admin/loja. Quem também atende a loja chama shopGate no lugar deste portão.
+  if (isShop(s.niche_slug)) notFound();
   if (!isLaw(s.niche_slug)) return;
   if (!jobs) notFound();
   await lawAccess(s.slug, jobs);

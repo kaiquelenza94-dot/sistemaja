@@ -27,6 +27,7 @@ export const NICHE_SHOW: Record<string, NicheShow> = {
   clinica: { color: "#45bcd3", icon: "stetho", who: "Clínicas, dentistas, psicólogos, fisio e nutrição", points: ["Agenda por profissional e sala", "Prontuário com acesso restrito", "Receitas, convênios e recibos"] },
   imobiliaria: { color: "#7c98ff", icon: "home", who: "Imobiliárias e corretores autônomos", points: ["Site com busca de imóveis", "Leads, funil e visitas", "Contratos, aluguéis e comissões"] },
   nutricao: { color: "#86efac", icon: "menubook", who: "App para vender a quem quer comer melhor", clientPrice: 2990, points: ["Proteína, carboidrato, gordura e vitaminas", "Sugestões de refeição pelo objetivo", "Diário, água, peso e evolução no celular"] },
+  comercio: { color: "#2dd4bf", icon: "box", who: "Roupas, mercado, eletrônicos, construção e qualquer loja", points: ["PDV rápido com leitor de código de barras", "Estoque, crediário e financeiro", "Metas, comissões e ranking da equipe"] },
   advocacia: { color: "#d4b45c", icon: "layers", who: "Escritórios e advogados autônomos", points: ["Processos, prazos e audiências", "Modelos de petição e contratos", "Honorários e área do cliente"] },
 };
 

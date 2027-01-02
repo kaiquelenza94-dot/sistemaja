@@ -1,3 +1,5 @@
+import { isShop } from "@/lib/comercio";
+import ShopSite from "@/components/comercio/Site";
 import ProductsSection from "./ProductsSection";
 import { canSaveClients } from "@/lib/agenda-regras";
 import { waDigits } from "@/lib/whatsapp";
@@ -40,6 +42,7 @@ export default async function TenantHome({ params, searchParams }: PageProps<"/s
   const { user } = await getUser();
   const supabase = await createClient();
   if (isFood(s.niche_slug)) { const { repetir } = await searchParams; return <FoodHome supabase={supabase} s={s} base={base} user={user} repeat={typeof repetir === "string" ? repetir : undefined} />; }
+  if (isShop(s.niche_slug)) return <ShopSite s={s} />;
   if (isLaw(s.niche_slug)) return <LawHome s={s} base={base} sp={await searchParams} />;
   if (isRealty(s.niche_slug)) return <RealtyHome s={s} base={base} sp={await searchParams} />;
   if (isClinic(s.niche_slug)) return <ClinicHome slug={slug} sp={await searchParams} />;

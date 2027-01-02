@@ -1,3 +1,5 @@
+import { isShop } from "@/lib/comercio";
+import { shopGate } from "@/lib/comercio-dados";
 import { isNutri } from "@/lib/nutricao";
 import { isLaw } from "@/lib/advocacia";
 import { lawGate } from "@/lib/advocacia-dados";
@@ -22,14 +24,20 @@ export default async function Divulgar({ params }: PageProps<"/s/[slug]/admin/di
   const s = await getSystem((await params).slug);
   await clinicGate(s, ["recepcao"]);
   await realtyGate(s, ["gerente", "atendimento"]);
-  await lawGate(s, ["socio", "secretaria"]);
+  if (isShop(s.niche_slug)) await shopGate(s, "dono");
+  else await lawGate(s, ["socio", "secretaria"]);
   const supabase = await createClient();
   const { data: promo } = await supabase.from("campaigns").select("title, discount_pct, coupon").eq("system_id", s.id).eq("show_on_site", true).eq("active", true).limit(1).maybeSingle();
   const site = systemUrl(s.slug);
   const links = `${site}/links`;
-  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), gym = isGym(s.niche_slug), nutri = isNutri(s.niche_slug), pet = isPet(s.niche_slug), cta = food ? site : `${site}/${law ? "contato" : realty ? "imoveis" : gym ? "cadastro" : studio ? "experimental" : "agendar"}`;
+  const studio = isStudio(s.niche_slug), food = isFood(s.niche_slug), clinic = isClinic(s.niche_slug), realty = isRealty(s.niche_slug), law = isLaw(s.niche_slug), gym = isGym(s.niche_slug), nutri = isNutri(s.niche_slug), pet = isPet(s.niche_slug), shop = isShop(s.niche_slug), cta = food || shop ? site : `${site}/${law ? "contato" : realty ? "imoveis" : gym ? "cadastro" : studio ? "experimental" : "agendar"}`;
   const qr = await QRCode.toString(cta, { type: "svg", margin: 1, color: { dark: "#0b1020", light: "#ffffff" } });
-  const textos = pet ? [
+  const textos = shop ? [
+    ["Bio do Instagram", `🛍️ ${s.tagline || s.name}\n📲 Veja os produtos e peça pelo WhatsApp\nVitrine 👇\n${links}`],
+    ["Status do WhatsApp", `Os produtos da ${s.name} agora estão no site, com foto e preço. Escolha e mande o pedido em 1 minuto: ${site}`],
+    ["Resposta automática do WhatsApp", `Oi! Obrigado por chamar a ${s.name} 😊 Enquanto a gente te atende, veja os produtos e os preços aqui: ${site}`],
+    ["Para quem já é cliente", `Oi! Chegaram novidades na ${s.name}. Dá uma olhada e separe a sua: ${site}`],
+  ] : pet ? [
     ["Bio do Instagram", `🐾 ${s.tagline || s.name}\n🛁 Banho, tosa e cuidado com hora marcada\nAgende aqui 👇\n${links}`],
     ["Status do WhatsApp", `Agenda aberta na ${s.name}! Cadastre o seu pet, veja o preço pelo porte e escolha o horário: ${cta}`],
     ["Resposta automática do WhatsApp", `Oi! Obrigado por chamar a ${s.name} 🐶🐱 Para ver o preço certo do seu pet e marcar em 1 minuto: ${cta}`],
